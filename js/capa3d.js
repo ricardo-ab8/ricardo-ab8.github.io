@@ -1,0 +1,206 @@
+/* Capa 3D: esferas do mesmo tamanho (branco, preto e laranja; umas foscas, outras brilhantes) num aglomerado denso,
+   com a luz de referência do Ricardo: fundo grafite escuro, luz principal suave de cima/esquerda com sombra de contato
+   e reflexos de estúdio em faixa nas brilhantes. Física calma: juntam, batem e param; o mouse empurra e espalha.
+   (A versão com as peças 3D da Pavoni ficou guardada; os modelos leves estão em vitrine/3d/leve.) */
+import * as THREE from 'three';
+
+const box = document.getElementById('capa3d');
+if (box && !matchMedia('(prefers-reduced-motion: reduce)').matches) iniciar();
+
+function iniciar() {
+  const cel = innerWidth < 760;
+  const r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  r.setPixelRatio(Math.min(devicePixelRatio, cel ? 1.5 : 2));
+  r.toneMapping = THREE.AgXToneMapping; r.toneMappingExposure = 0.74; r.outputColorSpace = THREE.SRGBColorSpace;
+  r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+  box.querySelector('.ph')?.remove();
+  box.prepend(r.domElement); r.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y';
+
+  const scene = new THREE.Scene();
+  // fundo: degradê suave (centro mais claro), com leve tom da cor principal das bolas; ruído fino evita faixas
+  const lin = (h) => new THREE.Color(h);                 // THREE.Color já guarda em linear
+  const uFundo = { cc: { value: lin('#3a3e44') }, cm: { value: lin('#25282d') }, cb: { value: lin('#121417') }, tom: { value: lin('#ff4400') }, asp: { value: 1 } };
+  const fundo = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+    uniforms: uFundo, depthWrite: false, depthTest: false,
+    vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,.9999,1.);}',
+    fragmentShader: `varying vec2 v;uniform vec3 cc,cm,cb,tom;uniform float asp;
+      float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+      void main(){vec2 d=(v-vec2(.5,.55))*vec2(asp,1.);float r=length(d)/max(asp*.62,.8);
+        vec3 c=mix(cc,cm,smoothstep(0.,.45,r));c=mix(c,cb,smoothstep(.45,1.,r));
+        c=mix(c,c*(.4+tom*2.2),.32*(1.-smoothstep(0.,1.1,r)*.5));
+        c+=(h(gl_FragCoord.xy)-.5)*.004;gl_FragColor=vec4(c,1.);}` }));
+  fundo.frustumCulled = false; fundo.renderOrder = -1; scene.add(fundo);
+  const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 100); cam.position.set(0, 0, 15);
+
+  // luz: ambiente de estúdio (reflexos em faixa nas brilhantes) + principal suave de cima/esquerda com sombra + contraluz fraca
+  // estúdio próprio: sala cinza com softboxes compridos (faixa larga em cima, faixa vertical na esquerda, uma menor à direita)
+  const estudio = new THREE.Scene();
+  estudio.add(new THREE.Mesh(new THREE.BoxGeometry(30, 20, 30), new THREE.MeshBasicMaterial({ color: 0x1e2024, side: THREE.BackSide })));
+  const soft = (w, h, x, y, z, ry, rx, inten) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 1).multiplyScalar(inten), side: THREE.DoubleSide })); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); estudio.add(m); };
+  soft(16, 3, -2, 9.5, 4, 0, Math.PI / 2, 6);      // faixa larga em cima
+  soft(2.2, 12, -13, 2, 3, Math.PI / 2, 0, 5);     // faixa vertical à esquerda
+  soft(1.6, 8, 12, 0, -2, -Math.PI / 2, 0, 2.5);   // faixa menor à direita
+  soft(10, 2, 0, -2, 14, Math.PI, 0, 1.2);         // rebatedor fraco na frente
+  const pm = new THREE.PMREMGenerator(r); scene.environment = pm.fromScene(estudio, 0.03).texture; scene.environmentIntensity = 0.8;
+  const sol = new THREE.DirectionalLight(0xffffff, 2.1); sol.position.set(-6, 9, 10);
+  sol.castShadow = true; sol.shadow.mapSize.set(cel ? 1024 : 2048, cel ? 1024 : 2048); sol.shadow.radius = 6; sol.shadow.bias = -0.0004; if ('intensity' in sol.shadow) sol.shadow.intensity = 0.65; sol.shadow.normalBias = 0.03;
+  Object.assign(sol.shadow.camera, { left: -12, right: 12, top: 9, bottom: -9, near: 1, far: 40 }); scene.add(sol);
+  const contra = new THREE.DirectionalLight(0xffffff, 0.7); contra.position.set(7, -3, -6); scene.add(contra);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x2a2c30, 0.35));
+
+  // ---------- materiais: branco, preto e laranja, foscos e brilhantes
+  const fosco = (c, rg = 0.62) => new THREE.MeshPhysicalMaterial({ color: c, roughness: rg, metalness: 0 });
+  const brilho = (c, rg = 0.16) => new THREE.MeshPhysicalMaterial({ color: c, roughness: rg, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.06 });
+  const MAT = [
+    fosco('#d9dadc'), brilho('#e4e5e7'),          // branco
+    fosco('#0b0c0e', 0.7), brilho('#060708', 0.12), // preto
+    fosco('#ff4400', 0.55), brilho('#ff4400', 0.2),     // laranja
+    fosco('#0a1cd6', 0.5), brilho('#0a1cd6', 0.18),     // azul
+  ];
+  // clique troca as duas cores de destaque (como no Lusion); branco e preto ficam
+  const PALETAS = [['#ff4400', '#0a1cd6'], ['#5cc400', '#ff4400'], ['#0a1cd6', '#5cc400'], ['#ff1f5a', '#0a1cd6'], ['#ffb000', '#0a1cd6']];
+  let paleta = 0; const alvoCor = [new THREE.Color(PALETAS[0][0]), new THREE.Color(PALETAS[0][1])];
+  const trocaCor = () => { paleta = (paleta + 1) % PALETAS.length; alvoCor[0].set(PALETAS[paleta][0]); alvoCor[1].set(PALETAS[paleta][1]); };
+  const PESO = [3, 2, 2, 3, 2, 3, 2, 3];                // quantas de cada no sorteio (mais laranja brilhante e preto brilhante, como na referência)
+  const sorteio = PESO.flatMap((p, i) => Array(p).fill(i));
+
+  const N = cel ? 22 : 46, R = cel ? 0.85 : 1.02;   // todas do mesmo tamanho
+  // ---------- formas (2 cliques rápidos trocam o conjunto; dentro do conjunto elas se misturam)
+  const caixaRedonda = (s, rr) => {                     // cubo de cantos arredondados, sem addons
+    const g = new THREE.BoxGeometry(s, s, s, 10, 10, 10), pos = g.attributes.position, h = s / 2 - rr, v = new THREE.Vector3(), q = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i); q.set(Math.max(-h, Math.min(h, v.x)), Math.max(-h, Math.min(h, v.y)), Math.max(-h, Math.min(h, v.z)));
+      v.sub(q).normalize().multiplyScalar(rr).add(q); pos.setXYZ(i, v.x, v.y, v.z); }
+    g.computeVertexNormals(); return g; };
+  const cil = new THREE.CylinderGeometry(R * 0.36, R * 0.36, R * 2, 40);
+  const GEO = {
+    esfera: new THREE.SphereGeometry(R, 64, 48),
+    capsula: new THREE.CapsuleGeometry(R * 0.55, R * 0.9, 12, 32),
+    rosca: new THREE.TorusGeometry(R * 0.66, R * 0.32, 32, 64),
+    cubo: caixaRedonda(R * 1.45, R * 0.24),
+    cilindro: new THREE.CylinderGeometry(R * 0.62, R * 0.62, R * 1.4, 48),
+    cone: new THREE.ConeGeometry(R * 0.8, R * 1.6, 48),
+    gema: new THREE.IcosahedronGeometry(R * 1.05, 0),
+    octo: new THREE.OctahedronGeometry(R * 1.1, 0),
+    estrela: (() => { const s = new THREE.Shape(), re = R * 1.05, ri = R * 0.46;   // estrela de 5 pontas, gordinha e arredondada
+      for (let k = 0; k < 10; k++) { const a = Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? ri : re; k ? s.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : s.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+      const g = new THREE.ExtrudeGeometry(s, { depth: R * 0.32, bevelEnabled: true, bevelThickness: R * 0.16, bevelSize: R * 0.12, bevelSegments: 6, curveSegments: 1 });
+      g.center(); g.computeVertexNormals(); return g; })(),
+    disco: new THREE.CylinderGeometry(R * 0.95, R * 0.95, R * 0.45, 48),
+  };
+  const CONJUNTOS = [['esfera'], ['esfera', 'capsula', 'rosca'], ['cruz', 'cubo'], ['gema', 'octo', 'cone'], ['cilindro', 'disco', 'estrela'], ['esfera', 'capsula', 'rosca', 'cubo', 'cruz', 'cilindro', 'cone', 'gema', 'octo', 'estrela', 'disco']];
+  let conjunto = 0;
+  const fazForma = (nome, mat) => {
+    let f;
+    if (nome === 'cruz') { f = new THREE.Group(); for (const [x, z] of [[0, 0], [Math.PI / 2, 0], [0, Math.PI / 2]]) { const k = new THREE.Mesh(cil, mat); k.rotation.set(x, 0, z); f.add(k); } }
+    else f = new THREE.Mesh(GEO[nome], mat);
+    f.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    return f; };
+  const corpos = [], vRel = new THREE.Vector3(), eixo = new THREE.Vector3();
+  const trocaForma = () => {
+    conjunto = (conjunto + 1) % CONJUNTOS.length; const lista = CONJUNTOS[conjunto];
+    for (const c of corpos) {
+      const nova = fazForma(lista[Math.floor(Math.random() * lista.length)], c.mat);
+      c.o.remove(c.forma); c.o.add(nova); c.forma = nova; nova.scale.setScalar(0.01); c.cresce = 0;
+      c.v.add(new THREE.Vector3((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14, (Math.random() - 0.5) * 6));   // pulinho na troca, para misturar
+      c.w.set((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
+    } };
+  for (let i = 0; i < N; i++) {
+    const mat = MAT[sorteio[Math.floor(Math.random() * sorteio.length)]];
+    const m = new THREE.Group(), forma = fazForma('esfera', mat); m.add(forma);
+    m.position.set((Math.random() - 0.5) * 10, 9 + Math.random() * 8, (Math.random() - 0.5) * 3);
+    scene.add(m);
+    const ang = i * 2.399, rr = Math.sqrt((i + 0.5) / N);   // lugares num aglomerado denso (espiral), enchendo o quadro
+    const casa = new THREE.Vector3(Math.cos(ang) * rr * (cel ? 2.8 : 6.8), Math.sin(ang) * rr * (cel ? 3.8 : 3.3), (Math.random() - 0.5) * 2.4);
+    corpos.push({ o: m, forma, mat, cresce: 1, r: R, casa, caindo: true, v: new THREE.Vector3(0, -4, 0), w: new THREE.Vector3() });
+  }
+
+  // ---------- distorção líquida (rastro do mouse)
+  const rt = new THREE.WebGLRenderTarget(1, 1, { samples: 4 });
+  const NP = 24; const pts = Array.from({ length: NP }, () => new THREE.Vector3(-9, -9, 1));
+  const post = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+    uniforms: { tex: { value: rt.texture }, pts: { value: pts }, asp: { value: 1 } },
+    vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader: `varying vec2 v;uniform sampler2D tex;uniform vec3 pts[${NP}];uniform float asp;
+    void main(){vec2 off=vec2(0.);
+      for(int i=0;i<${NP};i++){vec3 p=pts[i];vec2 d=(v-p.xy)*vec2(asp,1.);float w=exp(-dot(d,d)*180.)*(1.-p.z);off+=d*w*.4;}
+      vec2 u=v-off/vec2(asp,1.);float ca=length(off)*.4;
+      vec3 c=vec3(texture2D(tex,u+vec2(ca,0.)).r,texture2D(tex,u).g,texture2D(tex,u-vec2(ca,0.)).b);
+      gl_FragColor=vec4(c,1.);
+      #include <tonemapping_fragment>
+      gl_FragColor.rgb=max(mix(vec3(dot(gl_FragColor.rgb,vec3(.2126,.7152,.0722))),gl_FragColor.rgb,1.25),0.);
+      #include <colorspace_fragment>
+    }`,
+    toneMapped: true,
+  }));
+  const postScene = new THREE.Scene(); postScene.add(post); const postCam = new THREE.Camera();
+
+  // ---------- tamanho, mouse e visibilidade
+  let W = 1, H = 1;
+  const medir = () => { W = box.clientWidth; H = box.clientHeight; r.setSize(W, H, false); const pr = r.getPixelRatio(); rt.setSize(W * pr, H * pr); cam.aspect = W / H; cam.fov = W / H < 1 ? 42 : 30; cam.updateProjectionMatrix(); post.material.uniforms.asp.value = W / H; };
+  medir(); new ResizeObserver(medir).observe(box);
+  const mouse = new THREE.Vector2(9, 9), mundo = new THREE.Vector3(99, 99, 0), antes = new THREE.Vector3(99, 99, 0), velM = new THREE.Vector3(), ray = new THREE.Raycaster(), plano = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+  let ultimo = null, cabeca = 0, mexeu = 0, soltou = !!document.body.classList.contains('entrou');
+  document.addEventListener('rs:entrou', () => { soltou = true; });
+  const confere = () => { if (document.body.classList.contains('entrou')) soltou = true; else if (!soltou) requestAnimationFrame(confere); }; confere(); setTimeout(() => { soltou = true; }, 4000);
+  const mover = (x, y) => {
+    const b = box.getBoundingClientRect(); const u = (x - b.left) / b.width, w = 1 - (y - b.top) / b.height;
+    if (u < 0 || u > 1 || w < 0 || w > 1) { mundo.set(99, 99, 0); return; }
+    mouse.set(u * 2 - 1, w * 2 - 1); ray.setFromCamera(mouse, cam); ray.ray.intersectPlane(plano, mundo);
+    if (!ultimo || Math.hypot(u - ultimo.x, w - ultimo.y) > 0.008) { pts[cabeca].set(u, w, 0); cabeca = (cabeca + 1) % NP; ultimo = { x: u, y: w }; mexeu = 1; }
+  };
+  addEventListener('pointermove', (e) => mover(e.clientX, e.clientY), { passive: true });
+  box.addEventListener('pointerleave', () => mundo.set(99, 99, 0));
+  let tCor = 0;                                         // 1 clique = cor · 2 cliques rápidos = formas
+  box.addEventListener('click', (e) => { if (e.target.closest('a,button')) return;
+    clearTimeout(tCor); if (e.detail >= 2) trocaForma(); else tCor = setTimeout(trocaCor, 260); });
+  box.style.cursor = 'pointer';
+  let visivel = true; new IntersectionObserver(([e]) => { visivel = e.isIntersecting; }).observe(box);
+
+  // ---------- laço (física calma: mola até o lugar, atrito forte; o mouse empurra conforme a velocidade dele)
+  const relogio = new THREE.Clock(); const tmp = new THREE.Vector3();
+  const passo = () => {
+    requestAnimationFrame(passo);
+    if (!visivel || document.hidden) { relogio.getDelta(); return; }
+    const dt = Math.min(relogio.getDelta(), 1 / 30);
+    { const k = 1 - Math.exp(-6 * dt); for (let i = 4; i < 8; i++) MAT[i].color.lerp(alvoCor[i < 6 ? 0 : 1], k); uFundo.tom.value.lerp(alvoCor[0], k); uFundo.asp.value = cam.aspect; }   // cor desliza para a nova paleta
+    if (!soltou) { r.setRenderTarget(rt); r.render(scene, cam); r.setRenderTarget(null); r.render(postScene, postCam); return; }
+    const raioMouse = cel ? 2.6 : 3.4;
+    const paredeY = Math.tan(cam.fov * Math.PI / 360) * cam.position.z, paredeX = paredeY * cam.aspect;
+    if (mundo.x < 90 && antes.x < 90) velM.subVectors(mundo, antes).divideScalar(Math.max(dt, 1e-3)); else velM.set(0, 0, 0);
+    antes.copy(mundo); const vm = Math.min(velM.length(), 40);
+    for (const c of corpos) {
+      const p = c.o.position;
+      c.v.x -= p.x * 1.6 * dt; c.v.y -= p.y * 3.2 * dt; c.v.z -= p.z * 2.4 * dt;                 // gravidade para o centro: juntam e se misturam
+      tmp.copy(p).sub(mundo); tmp.z = 0; const d = tmp.length();
+      if (d < raioMouse) {                                                                            // o mouse repele forte e rápido
+        const f = 1 - d / raioMouse;
+        c.v.addScaledVector(tmp.normalize(), (0.35 + f) * 520 * dt);   // mesma pancada com mouse lento ou rápido: espirra
+        c.v.z += (Math.random() - 0.5) * 40 * f * dt;
+      }
+      if (d < raioMouse) {                                                                             // o tapa do mouse também faz girar, no sentido do empurrão
+        tmp.copy(p).sub(mundo); tmp.z = 0; tmp.normalize();
+        c.w.x += (-tmp.y * 2 + (Math.random() - 0.5)) * 70 * dt; c.w.y += (tmp.x * 2 + (Math.random() - 0.5)) * 70 * dt; c.w.z += (Math.random() - 0.5) * 50 * dt;
+      }
+      if (c.w.lengthSq() > 144) c.w.setLength(12);
+      c.w.multiplyScalar(Math.exp(-(0.9 + 1.5 / (1 + c.w.lengthSq())) * dt));                                                         // giro livre, mas vai perdendo força até parar                                                         // giro (só aparece nas formas que não são esfera)
+      c.o.rotation.x += c.w.x * dt; c.o.rotation.y += c.w.y * dt; c.o.rotation.z += c.w.z * dt;
+      if (c.cresce < 1) { c.cresce = Math.min(1, c.cresce + dt * 3); const s = c.cresce; c.forma.scale.setScalar(1 + 2.7 * Math.pow(s - 1, 3) + 1.7 * Math.pow(s - 1, 2)); }
+      c.v.multiplyScalar(Math.exp(-1.7 * dt));                                                        // leves: deslizam mais e depois assentam
+      p.addScaledVector(c.v, dt);
+      const lx = paredeX + c.r * 3, ly = paredeY + c.r * 3;                                            // paredes da caixa
+      if (p.x > lx || p.x < -lx) { p.x = Math.sign(p.x) * lx; c.v.x *= -0.4; }
+      if ((p.y > ly && !c.caindo) || p.y < -ly) { p.y = Math.max(-ly, Math.min(ly, p.y)); c.v.y *= -0.4; }
+      if (c.caindo && p.y < ly) c.caindo = false;
+      if (Math.abs(p.z) > 2.6) { p.z = Math.sign(p.z) * 2.6; c.v.z *= -0.4; }
+    }
+    for (let i = 0; i < corpos.length; i++) for (let j = i + 1; j < corpos.length; j++) {        // esferas batem entre si
+      const a = corpos[i], b = corpos[j]; tmp.subVectors(b.o.position, a.o.position); const d = tmp.length(), m = a.r + b.r;
+      if (d < m && d > 1e-4) { tmp.multiplyScalar((m - d) / d * 0.5); a.o.position.sub(tmp); b.o.position.add(tmp); const imp = tmp.length() * 9; a.v.addScaledVector(tmp, -imp); b.v.addScaledVector(tmp, imp);
+        vRel.subVectors(b.v, a.v); const vr = vRel.length(); if (vr > 4) { eixo.crossVectors(tmp, vRel).multiplyScalar(0.12 * (1 - 4 / vr) / Math.max(tmp.length(), 1e-3)); a.w.sub(eixo); b.w.add(eixo); } else { const atr = Math.exp(-5 * dt); a.w.multiplyScalar(atr); b.w.multiplyScalar(atr); } }   // encostadas: o atrito freia o giro   // batida passa giro
+    }
+    for (const p of pts) p.z = Math.min(1, p.z + dt * 0.8);  // rastro some
+    r.setRenderTarget(rt); r.render(scene, cam); r.setRenderTarget(null); r.render(postScene, postCam);
+  };
+  passo();
+  window.RS_CAPA = { giro: () => corpos.reduce((s, c) => s + c.w.length(), 0) / corpos.length, corpos: () => corpos.length, mexeu: () => mexeu };
+}

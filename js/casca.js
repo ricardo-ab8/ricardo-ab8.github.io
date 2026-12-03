@@ -1,0 +1,56 @@
+/* Casca do site: a página raiz nunca recarrega, então a música de fundo nunca para.
+   As páginas do site trocam dentro de um iframe de tela cheia; a casca segura a música
+   e espelha o endereço da página atual (#/projeto/x.html) para o link poder ser compartilhado. */
+(() => {
+  const f = document.getElementById('pg');
+  const raizURL = new URL('./', location.href);
+  // só caminhos internos simples (nada de "..", protocolo ou javascript:)
+  const valido = (p) => /^[\w-]+(\/[\w-]+)*\.html(#[\w-]*)?$/.test(p) && p !== 'index.html';
+  const pedido = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
+  const ext = new Audio().canPlayType('audio/ogg; codecs="opus"') ? '.ogg' : '.mp3';
+
+  // ---------- música (única para o site inteiro)
+  const VOL = 0.05, ls = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+  const musica = new Audio('assets/sfx/musica-ambiente' + ext); musica.loop = true; musica.preload = 'auto'; musica.volume = 0;
+  let ligado = ls.get('rs-som') !== '0', abafado = false, fadeId = 0;
+  const avisos = new Set();
+  const fade = (alvo, ms) => {
+    const id = ++fadeId, de = musica.volume, t0 = performance.now();
+    const passo = (t) => { if (id !== fadeId) return; const k = Math.min(1, Math.max(0, (t - t0) / ms)); musica.volume = Math.min(1, Math.max(0, de + (alvo - de) * k)); if (k < 1) requestAnimationFrame(passo); else if (!alvo) musica.pause(); };
+    requestAnimationFrame(passo);
+  };
+  const tocar = () => { if (!ligado) return Promise.resolve(false); return musica.play().then(() => { fade(abafado ? 0.015 : VOL, 1800); return true; }).catch(() => false); };
+  window.RS_SHELL = {
+    get ligado() { return ligado; },
+    definir(v) { ligado = v; ls.set('rs-som', v ? '1' : '0'); if (v) tocar(); else fade(0, 700); avisos.forEach((fn) => { try { fn(ligado); } catch {} }); },
+    tocar, duck(sim) { abafado = sim; if (ligado && !musica.paused) fade(sim ? 0.015 : VOL, 600); },
+    aoMudar(fn) { avisos.add(fn); return () => avisos.delete(fn); },
+    estado: () => ({ ligado, tocando: !musica.paused, volume: +musica.volume.toFixed(3), tempo: +musica.currentTime.toFixed(1) }),
+  };
+  tocar();   // tenta já; se o navegador bloquear, começa no 1º clique/tecla/toque dentro do site
+
+  // ---------- páginas dentro da casca
+  const gesto = () => { if (ligado && musica.paused) tocar(); };
+  f.addEventListener('load', () => {
+    let w; try { w = f.contentWindow; void w.location.href; } catch { return; }
+    const u = new URL(w.location.href);
+    if (u.origin !== location.origin) return;
+    let rel = u.pathname.startsWith(raizURL.pathname) ? u.pathname.slice(raizURL.pathname.length) : u.pathname;
+    if (rel === '' || rel === 'index.html') { f.src = 'inicio.html'; return; }   // nunca uma casca dentro da outra
+    ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => w.addEventListener(ev, gesto, true));
+    document.title = w.document.title;
+    const alvo = rel === 'inicio.html' ? raizURL.pathname : '#/' + rel + (u.hash || '');
+    history.replaceState(null, '', alvo);
+  });
+  ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => addEventListener(ev, gesto, true));
+  f.src = valido(pedido) ? pedido : 'inicio.html';
+})();
+
+// Esc/Backspace com o foco na casca (fora da página): repassa para a página, que trata como o botão "Voltar"
+(() => {
+  const f = document.getElementById('pg'); if (!f) return;
+  addEventListener('keydown', (e) => {
+    if ((e.key !== 'Backspace' && e.key !== 'Escape') || e.altKey || e.ctrlKey || e.metaKey) return;
+    try { const v = f.contentDocument && f.contentDocument.querySelector('a.voltar'); if (v) { e.preventDefault(); v.click(); } } catch {}
+  });
+})();

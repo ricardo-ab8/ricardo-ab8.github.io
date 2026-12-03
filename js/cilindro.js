@@ -1,0 +1,61 @@
+// Cilindro emborrachado: ao rolar, todo o conteúdo curva como a face de um cilindro (a roda do mouse).
+// Blocos perto do centro da tela ficam de frente; os de cima e de baixo inclinam, encolhem e se aproximam do centro.
+// A curvatura e um pequeno atraso seguem a velocidade da rolagem numa mola frouxa: ao parar, passa um pouco e assenta.
+// Usa as propriedades individuais rotate/scale/translate, que se somam ao transform das animações de entrada.
+(() => {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const lenis = window.RS && window.RS.lenis; if (!lenis) return;
+  const TH = 0.62;                 // meia-abertura do cilindro (rad) na altura da tela
+  const MAXV = 0.16;               // curvatura máxima (mesma escala da mola dos cards)
+  let blocos = [];
+  const temFixo = (el) => [...el.querySelectorAll('*')].some((d) => getComputedStyle(d).position === 'fixed');
+  const coletar = () => {
+    const c = [...document.querySelectorAll('main [data-rv], footer [data-rv], .cardp, .proj .info > *')]
+      .filter((el) => !el.closest('.hero') && !temFixo(el));
+    const set = new Set(c);
+    blocos = c.filter((el) => { for (let p = el.parentElement; p; p = p.parentElement) if (set.has(p)) return false; return true; })
+      .map((el) => ({ el, y: 0, h: 0 }));
+    medir();
+  };
+  const medir = () => {
+    const s = lenis.scroll || scrollY;
+    for (const b of blocos) {
+      const st = b.el.style; const r0 = [st.rotate, st.scale, st.translate]; st.rotate = st.scale = st.translate = '';
+      const r = b.el.getBoundingClientRect(); b.y = r.top + s + r.height / 2; b.h = r.height;
+      [st.rotate, st.scale, st.translate] = r0;
+    }
+  };
+  // mola de 2ª ordem frouxa (borracha)
+  let x = 0, v = 0, vel = 0, ligado = false;
+  lenis.on('scroll', (e) => { vel = e.velocity || 0; });
+  const aplica = (a) => {
+    const H = innerHeight, s = lenis.scroll || scrollY, C = Math.min(1, Math.abs(a) / MAXV), R = (H / 2) / TH;
+    for (const b of blocos) {
+      const n = (b.y - s - H / 2) / (H / 2);
+      const st = b.el.style;
+      if (C < 0.002 || Math.abs(n) > 1.8) { if (st.rotate) st.rotate = st.scale = st.translate = ''; continue; }
+      const nn = Math.max(-1.35, Math.min(1.35, n)), phi = nn * TH * C;
+      const dy = (R * Math.sin(phi) - R * phi)                 // aproxima do centro, como na superfície do cilindro
+        + a / MAXV * 34 * (0.35 + 0.65 * Math.min(1, Math.abs(nn)));   // borracha: as bordas atrasam mais
+      const esc = 1 - 0.09 * (1 - Math.cos(phi)) / (1 - Math.cos(TH));
+      st.rotate = `x ${(-phi * 57.2958).toFixed(2)}deg`;
+      st.scale = esc.toFixed(4);
+      st.translate = `0 ${dy.toFixed(1)}px`;
+    }
+  };
+  let tp = performance.now();
+  const passo = (t) => {
+    const T = Math.min(0.05, Math.max(0.001, (t - tp) / 1000)); tp = t;
+    vel *= Math.exp(-T * 9);
+    const alvo = Math.max(-MAXV, Math.min(MAXV, vel * 0.0035));
+    const w = 2 * Math.PI * 1.6, z = 0.36;                     // 1,6 Hz, amortecimento baixo → passa e volta
+    v += (w * w * (alvo - x) - 2 * z * w * v) * T; x += v * T;
+    const mexendo = Math.abs(x) > 0.0004 || Math.abs(v) > 0.002 || Math.abs(alvo) > 0.0004;
+    if (mexendo || ligado) { aplica(x); ligado = mexendo; }
+    requestAnimationFrame(passo);
+  };
+  const iniciar = () => { coletar(); requestAnimationFrame(passo); };
+  if (document.readyState === 'complete') iniciar(); else addEventListener('load', iniciar, { once: true });
+  addEventListener('resize', () => medir());
+  setInterval(medir, 3000);        // imagens que carregam depois mudam a altura da página
+})();

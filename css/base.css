@@ -5,7 +5,7 @@
 @font-face{font-family:"Satoshi";src:url(../fonts/satoshi-bold.woff2) format("woff2");font-weight:700;font-display:swap}
 
 :root{
-  --bg:#0e0f13;--card:#16181e;--line:#262932;--ink:#f1efe9;--mut:#8b8f9a;--or:#ff6a1a;--amb:#ffb020;
+  --bg:#0a0f1c;--card:#111a2b;--line:#1f2a3f;--ink:#f1efe9;--mut:#8b8f9a;--or:#ff6a1a;--amb:#ffb020;
   --disp:"Uni Sans","Arial Black",Impact,sans-serif;--body:"Satoshi",system-ui,"Segoe UI",sans-serif;
   --px:max(6vw,60px);--gap:4vw;--r:15px;
   --ease:cubic-bezier(.35,0,0,1);--ease2:cubic-bezier(.4,0,.1,1);
@@ -127,8 +127,9 @@ main{position:relative}
 .cards a:hover .img img{transform:scale(1.05)}
 .cards .tags{margin:1.1em 0 .4em}
 .cards h3{margin:0;font:600 clamp(1.1rem,1.5vw,1.5rem)/1.2 var(--body)}
-.cards h3::before{content:"→";margin-right:.6em;display:inline-block;transition:transform .4s var(--ease)}
-.cards a:hover h3::before{transform:translateX(.3em)}
+.cards h3{display:flex;align-items:baseline}
+.cards h3::before{content:"→";display:inline-block;width:0;opacity:0;transform:translateX(-.6em);overflow:hidden;transition:width .45s var(--ease),opacity .3s var(--ease2),transform .45s var(--ease)}
+.cards a:hover h3::before,.cards a:focus-visible h3::before{width:1.3em;opacity:1;transform:none}
 .trab .mais{display:flex;justify-content:center;margin-top:9vh}
 @media (max-width:760px){.cards{grid-template-columns:1fr}.trab .head{flex-direction:column;align-items:flex-start}}
 
@@ -158,3 +159,698 @@ main{position:relative}
 .rv-on [data-rv]{transition:opacity 1s var(--ease),transform 1.1s var(--ease)}
 .rv-on [data-rv].in{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){[data-rv]{opacity:1;transform:none}.loader,.curtain{display:none}}
+
+/* ---------- etapa 6: capa 3D e reel */
+.hero .box canvas{border-radius:inherit}
+.reel{overflow:hidden}
+.reel .thumb{cursor:pointer;will-change:transform;z-index:2}
+.reel .thumb.som .play{background:var(--or)}
+.reel .row{position:relative}
+
+/* ---------- etapa 7: cards (letras, foco) e transição de zoom */
+.cardp h3 .l{display:inline-block;overflow:hidden;height:1.2em;line-height:1.2;vertical-align:top}
+.cardp h3 .l>span{display:block;transition:transform .5s var(--ease) calc(var(--i)*20ms)}
+.cardp h3 .l>span::after{content:attr(data-t);display:block}
+.cardp h3 .sp{display:inline-block;width:.28em}
+.cardp:hover h3 .l>span{transform:translateY(-100%)}
+.cards .cardp .img img{transition:none;will-change:transform}
+.cards .cardp .img{transition:filter .6s var(--ease),opacity .6s var(--ease)}
+@media (hover:hover) and (pointer:fine){.cards:hover .cardp:not(:hover) .img{filter:brightness(.55) saturate(.7)}}
+.zoomcard{position:fixed;z-index:98;background-size:cover;background-position:center;border-radius:15px;pointer-events:none}
+
+/* ---------- etapa 7: página de projeto com trilho horizontal */
+@media (min-width:1000px){
+  .pg-proj{overflow:hidden;height:100vh}
+  .proj{display:grid;grid-template-columns:min(34em,38vw) 1fr;height:100vh}
+  .proj .info{position:relative;z-index:3;padding-top:15vh;padding-bottom:6vh;display:flex;flex-direction:column;gap:1.1em;background:linear-gradient(90deg,var(--bg) 82%,transparent);overflow:auto}
+  .trilho{position:relative;height:100vh;overflow:hidden;display:flex;align-items:center;cursor:grab;margin-left:-6vw}
+  .trilho.arrastando{cursor:grabbing}
+  .faixa{display:flex;gap:24px;height:72vh;padding:0 var(--px) 0 8vw;will-change:transform;transform-origin:50% 50%}
+  .it{height:100%}
+  .it img{height:100%;width:auto}
+  .prog{position:fixed;left:min(34em,38vw);right:var(--px);bottom:28px;height:2px;background:var(--line);z-index:3}
+  .prog i{display:block;height:100%;background:var(--or);transform-origin:left;transform:scaleX(0)}
+}
+.proj .voltar{align-self:flex-start;margin-bottom:2vh}
+.proj h1{font-size:clamp(2.6rem,4.4vw,5.2rem)}
+.proj .desc{margin:0;color:#cfcac0;max-width:30em}
+.proj dl{display:grid;grid-template-columns:1fr 1fr;gap:1.2em 2em;margin:.6em 0 0}
+.proj dd{margin:.4em 0 0;font-weight:600;font-size:.95rem}
+.proj .dica{margin-top:auto}
+.it{position:relative;margin:0;border-radius:var(--r);overflow:hidden;flex:none;background:var(--card)}
+.it img{object-fit:cover;display:block;user-select:none;-webkit-user-drag:none}
+.it.vid video{width:100%;height:100%;object-fit:cover;background:#000}
+.it.txt{width:min(340px,30vw);padding:28px;display:flex;flex-direction:column;gap:.8em}
+.it.txt p{margin:0}.it.txt p+p{font-size:1.15rem;line-height:1.45}
+.it.vit{aspect-ratio:4/3;background:#000}
+.it.vit iframe{width:100%;height:100%;border:0;display:block}
+.it.vit figcaption{position:absolute;left:20px;bottom:18px;color:#48ff00;pointer-events:none}
+.it.prox{width:min(520px,40vw);display:flex;flex-direction:column;justify-content:flex-end;gap:.6em;padding:28px;isolation:isolate}
+.it.prox img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.4;z-index:-1;transition:opacity .6s var(--ease),transform 1s var(--ease)}
+.it.prox:hover img{opacity:.65;transform:scale(1.05)}
+.it.prox .disp{font-size:clamp(2rem,3.4vw,3.6rem)}
+@media (max-width:999px){
+  .proj .info{padding-top:96px;display:flex;flex-direction:column;gap:1em}
+  .trilho{padding:6vh 0 10vh}
+  .faixa{display:flex;flex-direction:column;gap:16px;padding-inline:var(--px)}
+  .it,.it.txt,.it.prox,.it.vit{width:100%;height:auto}
+  .it img{width:100%;height:auto}
+  .it.vid{max-height:80vh;margin-inline:auto}
+  .it.prox{min-height:260px}
+  .prog,.proj .dica{display:none}
+}
+
+/* ---------- revisão 02/12: fita, cartão-gelatina e reel como no lusion */
+.gl-fita{position:fixed;inset:0;width:100vw;height:100vh;z-index:40;pointer-events:none}
+.manifesto .card{background:#16181e00;border-radius:var(--r);aspect-ratio:14/9}
+.reel{padding-block:6vh 12vh}
+.reel .box{position:relative;display:block;width:100%;height:min(78vh,56.25vw);border:0;padding:0;border-radius:var(--r);overflow:hidden;background:transparent;cursor:none;color:#fff}
+.reel .box video{width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .35s}
+.reel.pronto .box{background:#000}
+.reel.pronto .box video{opacity:1}
+.reel .titulo{position:absolute;inset:0;z-index:41;display:flex;align-items:center;justify-content:center;gap:1.6vw;font-size:clamp(2.6rem,7.4vw,8rem);letter-spacing:-.01em;pointer-events:none;text-shadow:0 2px 30px #0006}
+.reel .titulo .pl,.reel .titulo .rl{display:inline-block;clip-path:inset(0 0 0 0);transform:translateY(110%);transition:transform 1s var(--ease)}
+.reel .titulo .rl{transition-delay:.08s}
+.reel.viu .titulo .pl,.reel.viu .titulo .rl{transform:none}
+.reel .titulo .play{position:static;translate:none;flex:none;margin-inline:.12em;width:1.5em;height:.95em;border-radius:99px;background:#fff;display:grid;place-items:center;transform:scale(0);transition:transform .8s var(--ease) .15s}
+.reel.viu .titulo .play{transform:none}
+.reel .titulo .play::after{content:"";border-left:.24em solid var(--or);border-block:.15em solid transparent;margin-left:.06em}
+.marq{overflow:hidden;white-space:nowrap;display:flex;font:700 .62rem/1 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--mut);padding:12px 0}
+.marq span{flex:none;padding-right:1em;animation:marq 26s linear infinite}
+.marq+.box+.marq span{animation-direction:reverse}
+@keyframes marq{to{transform:translateX(-100%)}}
+.cursor-reel{position:fixed;left:0;top:0;z-index:60;pointer-events:none;display:flex;align-items:center;gap:.5em;padding:.7em 1em;border-radius:99px;background:var(--or);color:#1a0a00;font:800 .7rem/1 var(--body);letter-spacing:.1em;text-transform:uppercase;translate:-50% -50%;scale:0;transition:scale .35s var(--ease)}
+.cursor-reel.on{scale:1}
+.cursor-reel i{border-left:7px solid #1a0a00;border-block:5px solid transparent}
+.modal-reel{position:fixed;inset:0;z-index:90;background:#000;display:grid;place-items:center;opacity:0;transition:opacity .45s var(--ease)}
+.modal-reel.on{opacity:1}
+.modal-reel video{width:100%;height:100%;object-fit:contain}
+.modal-reel .fechar{position:absolute;top:max(22px,env(safe-area-inset-top,0px));right:var(--px);z-index:2}
+@media (hover:none){.reel .box{cursor:pointer}}
+
+.zoomveu{position:fixed;inset:0;z-index:97;background:var(--bg);pointer-events:none;opacity:0}
+.zoomcard{z-index:98}
+
+/* ---------- header que some ao descer e volta ao subir */
+.hdr{transition:transform .6s var(--ease),opacity .4s var(--ease2)}
+.hdr.some{transform:translateY(-140%);opacity:0}
+.hdr .intro{transition:opacity .4s var(--ease2),transform .5s var(--ease)}
+.hdr:not(.topo) .intro{opacity:0;transform:translateY(-8px);pointer-events:none}
+.pg-proj .hdr .intro{display:none}
+
+/* ---------- revisão 02/12: página de projeto (ficha rola junto, dispositivos, próximo projeto) */
+.proj .it.info{display:flex;flex-direction:column;gap:1.1em;background:none;border-radius:0;overflow:visible;padding:0}
+.it.disp-cel,.it.disp-nav{background:transparent;display:grid;place-items:center;cursor:pointer}
+.cel{position:relative;height:100%;aspect-ratio:9/19.5;border-radius:46px;background:#050506;padding:10px;box-shadow:0 0 0 2px #2c2f38,0 0 0 9px #111216,0 40px 90px #000c}
+.cel::before{content:"";position:absolute;top:22px;left:50%;translate:-50% 0;width:28%;height:22px;border-radius:12px;background:#000;z-index:2}
+.cel video{width:100%;height:100%;object-fit:cover;border-radius:36px;display:block;background:#000}
+.nav{border-radius:14px;overflow:hidden;background:#16181e;box-shadow:0 0 0 1px #2c2f38,0 40px 90px #000c;position:relative}
+.nav .barra{height:36px;display:flex;align-items:center;gap:7px;padding:0 14px;background:#1d2027}
+.nav .barra i{width:10px;height:10px;border-radius:50%;background:#3a3e48}.nav .barra i:first-child{background:var(--or)}
+.nav .barra span{margin-left:12px;font:600 .72rem/1 var(--body);color:var(--mut);background:#0e0f13;padding:6px 14px;border-radius:99px;flex:1;max-width:340px}
+.nav video{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#000}
+.som-vid{position:absolute;left:50%;bottom:22px;translate:-50% 0;z-index:3;padding:.55em 1em;border-radius:99px;background:#000a;backdrop-filter:blur(8px);font:700 .62rem/1 var(--body);letter-spacing:.1em;text-transform:uppercase;transition:opacity .4s}
+.com-som .som-vid{opacity:0}
+.it.pecas3d{background:#000;position:relative}
+.it.pecas3d canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.it.pecas3d figcaption{position:absolute;left:24px;right:24px;bottom:22px;z-index:2;display:flex;align-items:flex-end;gap:16px;pointer-events:none}
+.it.pecas3d figcaption .eyebrow{color:#48ff00}
+.it.pecas3d .nome{font:800 clamp(1.2rem,1.8vw,1.8rem)/1 var(--disp);text-transform:uppercase;flex:1}
+.it.pecas3d .aviso{font-size:.68rem;color:var(--mut)}
+.it.prox{background:#ece8df;color:var(--bg)}
+.it.prox img{opacity:.9}
+.it.prox::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#ece8dff2 22%,#ece8df00 70%);z-index:-1}
+.it.prox .eyebrow{color:#6b6d74}
+.prox-barra{position:fixed;right:var(--px);bottom:26px;z-index:45;display:flex;align-items:center;gap:14px;opacity:0;transform:translateY(8px);transition:opacity .4s var(--ease2),transform .5s var(--ease);pointer-events:none}
+.prox-barra.on{opacity:1;transform:none}
+.prox-barra b{display:block;width:min(180px,40vw);height:3px;border-radius:2px;background:#ffffff22;overflow:hidden}
+.prox-barra i{display:block;height:100%;background:var(--or);transform-origin:left;transform:scaleX(0)}
+@media (min-width:1000px){
+  .pg-proj .proj{display:block;height:100vh}
+  .pg-proj .trilho{margin-left:0;height:100vh;display:flex;align-items:center}
+  .pg-proj .faixa{height:74vh;gap:32px;padding:0 var(--px)}
+  .proj .it.info{width:min(30em,36vw);height:100%;justify-content:flex-start;padding-top:1vh;margin-right:3vw}
+  .it.disp-cel{padding:0 2vw}
+  .it.disp-nav .nav{width:min(64vw,calc((74vh - 36px)*16/9))}
+  .it.pecas3d{width:min(72vw,1120px)}
+  .it.prox{width:min(44vw,700px)}
+}
+@media (max-width:999px){
+  .proj .it.info{padding:96px 0 2vh}
+  .it.disp-cel{padding:4vh 0}
+  .cel{height:auto;width:min(78vw,360px)}
+  .it.disp-nav .nav{width:100%}
+  .it.pecas3d{aspect-ratio:4/5}
+  .it.prox{min-height:60vh}
+  .prox-barra{left:50%;right:auto;translate:-50% 0;bottom:max(18px,env(safe-area-inset-bottom,0px))}
+}
+.it.disp-cel{display:flex;align-items:center;justify-content:center}
+@media (min-width:1000px){.it.disp-cel .cel{height:100%;width:auto;aspect-ratio:9/19.5}}
+.proc .linha{display:none}
+
+.reel.gl .box video{opacity:0!important}
+.reel.gl.pronto .box{background:transparent}
+
+.manifesto .card{grid-column:1/span 5}
+.manifesto .txt{grid-column:8/span 4}
+@media (max-width:760px){.manifesto .card,.manifesto .txt{grid-column:1/-1}}
+
+/* a fita fica atrás do texto e dos botões (como no original); o conteúdo fica por cima da tela WebGL */
+.gl-fita{z-index:0}
+main{position:relative;z-index:1}
+.hdr{z-index:50}
+
+/* cartão do manifesto do tamanho da laçada do traço do Ricardo */
+.manifesto .card{grid-column:1/span 3;margin-top:14vh}
+.manifesto .txt{grid-column:7/span 5}
+
+/* ---------- ícones Font Awesome 6 Free (OFL), só os glifos usados */
+@font-face{font-family:"FA Solid";src:url(../fonts/fa-solid.woff2) format("woff2");font-weight:900;font-display:block}
+@font-face{font-family:"FA Brands";src:url(../fonts/fa-brands.woff2) format("woff2");font-weight:400;font-display:block}
+.fa,.fab{font-style:normal;font-variant:normal;line-height:1;display:inline-block;-webkit-font-smoothing:antialiased}
+.fa{font-family:"FA Solid";font-weight:900}.fab{font-family:"FA Brands";font-weight:400}
+.cards h3::before{content:"\f061";font-family:"FA Solid";font-weight:900;font-size:.8em}
+.redes{display:flex;flex-direction:column;gap:.35em}
+.redes a{display:inline-flex;align-items:center;gap:.6em}
+.redes .fab{width:1.1em;color:var(--or)}
+
+/* ---------- blocos de processo: camadas em perspectiva e kit de marca */
+.it.camadas,.it.kit{background:#0b0c10;display:flex;flex-direction:column;padding:28px;gap:18px;overflow:hidden}
+.it.camadas figcaption,.it.kit figcaption{display:flex;flex-direction:column;gap:.4em;max-width:26em;position:relative;z-index:2}
+.it.camadas .disp,.it.kit .disp{font-size:clamp(1.8rem,2.6vw,2.8rem)}
+.pilha{position:relative;flex:1;perspective:1700px;display:grid;place-items:center}
+.cam{position:absolute;height:72%;aspect-ratio:9/16;border-radius:14px;overflow:hidden;background:#000;box-shadow:0 20px 60px #000b,0 0 0 1px #ffffff22;
+  transform:rotateX(52deg) rotateZ(-34deg) translateZ(calc(var(--i) * 14px));transition:transform 1.4s var(--ease),opacity .8s;transform-style:preserve-3d}
+.cam video{width:100%;height:100%;object-fit:cover;display:block}
+.cam:nth-child(2) video{mix-blend-mode:normal;filter:grayscale(1) contrast(1.3)}
+.cam .rot{position:absolute;left:10px;bottom:10px;padding:.4em .7em;border-radius:99px;background:#000c;font:700 .6rem/1 var(--body);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.camadas.aberto .cam{transform:rotateX(52deg) rotateZ(-34deg) translateZ(calc((var(--i) - (var(--n) - 1) / 2) * 110px)) translateY(calc((var(--i) - (var(--n) - 1) / 2) * -34px))}
+.camadas.aberto:hover .cam{transform:rotateX(46deg) rotateZ(-30deg) translateZ(calc((var(--i) - (var(--n) - 1) / 2) * 150px)) translateY(calc((var(--i) - (var(--n) - 1) / 2) * -46px))}
+.kit .grade{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-content:center}
+.kit .k{position:relative;border-radius:12px;overflow:hidden;background:#000;aspect-ratio:16/10}
+.kit .k video{width:100%;height:100%;object-fit:cover;display:block}
+.kit .k .eyebrow{position:absolute;left:10px;bottom:10px;color:#fff;background:#000b;padding:.4em .6em;border-radius:6px}
+@media (min-width:1000px){.it.camadas{width:min(78vw,1180px)}.it.kit{width:min(70vw,1080px)}}
+@media (max-width:999px){.it.camadas{min-height:120vw}.kit .grade{grid-template-columns:1fr 1fr}}
+
+/* ---------- blocos de marca (Pavoni): universo, mural de campanhas, aplicações */
+.it.marca-universo,.it.marca-mural,.it.marca-aplic{position:relative;overflow:hidden;padding:28px;display:flex;flex-direction:column;gap:14px}
+.it.marca-universo{background:radial-gradient(70% 70% at 60% 60%,#1d7a0a 0%,#062a03 55%,#020a01 100%)}
+.it.marca-universo figcaption,.it.marca-mural figcaption,.it.marca-aplic figcaption{position:relative;z-index:3;display:flex;flex-direction:column;gap:.4em;max-width:24em}
+.it.marca-universo .disp,.it.marca-mural .disp,.it.marca-aplic .disp{font-size:clamp(1.8rem,2.6vw,2.8rem)}
+.marca-universo .u{position:absolute;filter:drop-shadow(0 30px 40px #000c);will-change:transform;transition:transform .2s linear}
+.marca-universo .u1{right:4%;bottom:0;height:86%;animation:flut 6s ease-in-out infinite}
+.marca-universo .u2{left:30%;bottom:6%;width:34%;animation:flut 7s ease-in-out -2s infinite}
+.marca-universo .u3{left:4%;bottom:2%;height:58%;animation:flut 5.5s ease-in-out -1s infinite}
+.marca-universo .halo{left:35%;top:30%;width:40%;aspect-ratio:1;border-radius:50%;background:#48ff00;filter:blur(90px);opacity:.35;animation:none}
+@keyframes flut{50%{translate:0 -14px}}
+.it.marca-mural{background:#031503}
+.mural{position:absolute;inset:-20% -10%;display:flex;gap:16px;transform:rotate(-9deg);opacity:.95}
+.mural .col{flex:1;display:flex;flex-direction:column;gap:16px;animation:sobe 38s linear infinite}
+.mural .col.rev{animation-direction:reverse}
+.mural img{width:100%;border-radius:12px;display:block;box-shadow:0 10px 30px #000a}
+@keyframes sobe{to{transform:translateY(-50%)}}
+.it.marca-mural::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#031503 0,#03150300 40%);z-index:2;pointer-events:none}
+.it.marca-aplic{background:#ece8df;color:var(--bg)}
+.marca-aplic .mut{color:#555}
+.marca-aplic .ap{flex:1;display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:14px;align-items:center}
+.marca-aplic .ap img{width:100%;border-radius:12px;box-shadow:0 20px 50px #0003;object-fit:cover;max-height:100%}
+@media (min-width:1000px){.it.marca-universo{width:min(76vw,1160px)}.it.marca-mural{width:min(60vw,920px)}.it.marca-aplic{width:min(66vw,1000px)}}
+@media (max-width:999px){.it.marca-universo{aspect-ratio:4/5}.it.marca-mural{aspect-ratio:4/5}.marca-aplic .ap{grid-template-columns:1fr 1fr}}
+@media (prefers-reduced-motion:reduce){.mural .col,.marca-universo .u{animation:none}}
+
+/* ---------- revisão: título do reel acompanha a gelatina, sombra suave, play que muda de cor, mouse normal */
+.manifesto .card{grid-column:1/span 4}
+.cursor-reel{display:none!important}
+.reel .box{cursor:pointer}
+.reel .titulo{transform-origin:50% 50%;will-change:transform,opacity;text-shadow:0 0 60px #000a,0 0 18px #0006}
+.reel .titulo .pl,.reel .titulo .rl{clip-path:none;opacity:0;transform:translateY(30px);transition:transform 1s var(--ease),opacity .8s var(--ease)}
+.reel.viu .titulo .pl,.reel.viu .titulo .rl{opacity:1;transform:none}
+.reel .titulo .play{pointer-events:auto;transition:transform .8s var(--ease) .15s,background .35s var(--ease2),box-shadow .35s}
+.reel .titulo .play::after{transition:border-left-color .35s}
+.reel .box:hover .titulo .play{background:var(--or);box-shadow:0 0 0 10px #ff6a1a33}
+.reel .box:hover .titulo .play::after{border-left-color:#fff}
+.reel.gl .box{overflow:visible}
+
+/* ---------- revisão 03/12 */
+/* faixa "Play reel" só com o reel na tela cheia */
+.reel .marq{opacity:0;transition:opacity .6s var(--ease2)}
+.reel.pronto .marq{opacity:1}
+/* capa mais panorâmica e um pouco mais baixa */
+.hero .box{height:min(72vh,44vw)}
+/* logo maior */
+.logo{font-size:clamp(1.25rem,1.6vw,1.7rem);padding-top:.35em}
+/* manifesto: mais respiro entre as linhas, cartão maior e panorâmico */
+.manifesto h2{line-height:1.04;transition:opacity .2s linear}
+.manifesto .card{grid-column:1/span 5;aspect-ratio:16/9;margin-top:10vh}
+.manifesto .txt{grid-column:8/span 5}
+/* entrada depois do carregamento: letras do logo, botões do header e a caixa da capa */
+.logo .lt{display:inline-block;transform:translateY(110%);opacity:0;transition:transform .9s var(--ease),opacity .6s var(--ease2);transition-delay:calc(var(--i) * 35ms)}
+.hdr .intro,.hdr .acts>*{opacity:0;transform:translateY(-14px);transition:opacity .6s var(--ease2),transform .9s var(--ease)}
+.hdr .acts>*:nth-child(1){transition-delay:.25s}.hdr .acts>*:nth-child(2){transition-delay:.33s}.hdr .acts>*:nth-child(3){transition-delay:.41s}
+.hdr .intro{transition-delay:.15s}
+.hero .box{clip-path:inset(12% 8% 12% 8% round 30px);transition:clip-path 1.4s var(--ease)}
+.hero .cross{opacity:0;transition:opacity .8s var(--ease2) .6s}
+body.entrou .logo .lt{transform:none;opacity:1}
+body.entrou .hdr .intro,body.entrou .hdr .acts>*{opacity:1;transform:none}
+body.entrou .hero .box{clip-path:inset(0 0 0 0 round var(--r))}
+body.entrou .hero .cross{opacity:1}
+body.entrou .hdr:not(.topo) .intro{opacity:0}
+@media (prefers-reduced-motion:reduce){.logo .lt,.hdr .intro,.hdr .acts>*{opacity:1;transform:none}.hero .box{clip-path:none}}
+
+/* ---------- reel (03/12): texto leve, palavras afastadas, letras que trocam, play que carrega em laranja */
+.reel .titulo{gap:clamp(2rem,9vw,10rem);font:500 clamp(2.6rem,7.4vw,8rem)/1 var(--body);letter-spacing:.02em;text-transform:uppercase;text-shadow:0 0 80px #0009}
+.reel .titulo .lt{display:inline-block;overflow:hidden;height:1.02em;vertical-align:top}
+.reel .titulo .lt>span{display:block;transition:transform .55s var(--ease)}
+.reel .titulo .lt>span::after{content:attr(data-t);display:block}
+.reel .titulo .lt.troca>span{transform:translateY(-50%)}
+.reel .titulo .lt>span{height:2.04em}
+.reel .titulo .play{position:relative;overflow:hidden;width:1.55em;height:.92em;border-radius:99px;background:#fff;display:grid;place-items:center;font-size:inherit;box-shadow:none!important;cursor:pointer}
+.reel .titulo .play::after{content:none!important}
+.reel .titulo .play .fa{position:relative;z-index:1;font-size:.32em;color:#0e0f13;transition:color .3s var(--ease2)}
+.reel .titulo .play .carga{position:absolute;inset:0;background:var(--or);transform:scaleX(0);transform-origin:left;transition:transform .7s var(--ease)}
+.reel .titulo .play:hover .carga{transform:scaleX(1)}
+.reel .titulo .play:hover .fa{color:#fff}
+.reel .box:hover .titulo .play{background:#fff}
+/* faixa "Play reel": só com o mouse no botão play; menos repetições, mais espaço */
+.reel .marq{opacity:0!important;transition:opacity .4s var(--ease2)}
+.reel.hover-play .marq{opacity:1!important}
+.reel .marq b{font-weight:700;padding:0 4.5em}
+.reel .marq b::before{content:"●";color:var(--or);margin-right:1.2em}
+/* cruzinhas em cima e embaixo do vídeo */
+.cruzes{display:flex;justify-content:space-between;color:var(--mut);font-size:1rem;line-height:1;padding:10px 0}
+.cruzes i{font-style:normal}
+.reel .titulo .play{left:auto!important;top:auto!important;translate:none!important;margin:0 .1em}
+.reel .titulo{text-shadow:none!important}
+
+/* ---------- reel (03/12 b): centralizado e junto, esfumado suave atrás das palavras, faixa no lugar das cruzinhas */
+.reel .titulo{gap:clamp(.8rem,1.6vw,1.8rem)}
+.reel .titulo::before{content:"";position:absolute;left:50%;top:50%;width:min(1100px,90%);height:220%;translate:-50% -50%;z-index:-1;pointer-events:none;
+  background:radial-gradient(closest-side,#000a 0%,#0006 45%,#0000 100%);opacity:0;transition:opacity .8s var(--ease2)}
+.reel.pronto .titulo::before{opacity:1}
+.linha-cruz{position:relative;height:42px;display:flex;align-items:center}
+.linha-cruz .cruzes{position:absolute;inset:0;align-items:center;font:300 2rem/1 var(--body);color:#c9c6bf;transition:opacity .35s var(--ease2)}
+.linha-cruz .cruzes i{display:inline-block;transform:scale(0) rotate(-90deg);transition:transform .8s var(--ease)}
+.reel.pronto .linha-cruz .cruzes i{transform:none}
+.reel.pronto .linha-cruz .cruzes i:nth-child(2){transition-delay:.06s}.reel.pronto .linha-cruz .cruzes i:nth-child(3){transition-delay:.12s}
+.reel.pronto .linha-cruz .cruzes i:nth-child(4){transition-delay:.18s}.reel.pronto .linha-cruz .cruzes i:nth-child(5){transition-delay:.24s}
+.linha-cruz .marq{position:absolute;inset:0;align-items:center;padding:0}
+.reel.hover-play .linha-cruz .cruzes{opacity:0}
+
+/* ---------- títulos grandes finos, como na referência (03/12) */
+.h-xl{font-family:var(--body)!important;font-weight:500!important;text-transform:none!important;letter-spacing:-.035em!important;line-height:1.02!important;font-size:clamp(3.2rem,8.4vw,10.5rem)!important}
+.manifesto h2{grid-column:2/span 11}
+.proc h2{grid-column:1/span 11}
+.trab .head .h-xl{font-size:clamp(3rem,6.6vw,8.5rem)!important}
+/* parágrafo do manifesto logo abaixo do título (a fita passa por baixo dele, sem deformar o traço) */
+.manifesto .grid{align-items:start}
+.manifesto .txt{grid-column:8/span 5;grid-row:2;margin-top:3vh;position:relative;z-index:2}
+.manifesto .card{grid-row:3;margin-top:6vh}
+@media (max-width:760px){.manifesto .txt,.manifesto .card{grid-row:auto}}
+
+/* ---------- ajustes finos 03/12 (Ricardo aprovou a direção) */
+.manifesto h2.h-xl{font-size:clamp(3.6rem,9.6vw,12rem)!important}
+.manifesto .card{grid-column:1/span 6}
+.manifesto .txt{grid-column:7/span 6;margin-top:4vh}
+.manifesto .txt p{font-size:clamp(1.15rem,1.65vw,1.9rem);line-height:1.38;max-width:24em;font-weight:500}
+.manifesto .txt .pill{font-size:clamp(.85rem,1vw,1.1rem);height:3.1em;padding:0 1.5em;background:var(--ink);color:var(--bg);margin-top:.6em}
+.manifesto .txt .pill .dot{background:var(--or)}
+/* cruzinhas da capa entram com animação */
+.hero .cross i{display:inline-block;transform:scale(0) rotate(-90deg);transition:transform .8s var(--ease);font:300 1.6rem/1 var(--body);color:#c9c6bf}
+body.entrou .hero .cross i{transform:none}
+body.entrou .hero .cross i:nth-of-type(2){transition-delay:.08s}body.entrou .hero .cross i:nth-of-type(3){transition-delay:.16s}body.entrou .hero .cross i:nth-of-type(4){transition-delay:.24s}
+.hero .cross span{opacity:0;transition:opacity .8s var(--ease2) .5s}body.entrou .hero .cross span{opacity:1}
+/* play: laranja sobe de baixo para cima */
+.reel .titulo .play .carga{transform:scaleY(0);transform-origin:bottom}
+.reel .titulo .play:hover .carga{transform:scaleY(1)}
+/* faixa do hover: poucas repetições, bem grande, com 3 botõezinhos de play laranja entre as palavras */
+.reel .marq{font:500 clamp(1.3rem,2vw,2.1rem)/1 var(--body);letter-spacing:.02em;color:var(--ink)}
+.reel .marq b{font-weight:500;padding:0 1.2em}
+.reel .marq b::before{content:"\f04b\00a0\f04b\00a0\f04b";font-family:"FA Solid";font-weight:900;font-size:.55em;color:var(--or);margin-right:1.4em;vertical-align:.18em;letter-spacing:.15em}
+.linha-cruz{height:56px}
+/* header em destaque: frase maior (até 3 linhas) e botões maiores */
+.hdr .intro{font-size:clamp(1.05rem,1.45vw,1.75rem)!important;line-height:1.25!important;font-weight:500;max-width:21em!important;letter-spacing:-.01em}
+.hdr .acts{gap:.7rem}
+.hdr .pill{font-size:clamp(.8rem,.95vw,1.05rem);height:3.2em;padding:0 1.4em}
+.hdr .pill .dot{width:8px;height:8px}
+.hdr .som{width:clamp(2.6rem,3.2vw,3.4rem);height:clamp(2.6rem,3.2vw,3.4rem)}
+.hdr .som i{height:14px;gap:3px}.hdr .som i b{width:3px}
+.manifesto .txt p{font-size:clamp(1.25rem,2vw,2.3rem)!important;max-width:22em}
+.hero{padding-top:clamp(118px,9.6vw,150px)}
+@media (max-width:1000px){.hero{padding-top:84px}}
+.hero .cross i{font:300 2rem/1 var(--body)!important;color:#c9c6bf!important}
+.hero .cross{padding-top:16px;align-items:center}
+/* faixa "Play reel" do hover: menor, bem espaçada e rápida */
+.reel .marq{font-size:clamp(.95rem,1.2vw,1.25rem)!important}
+.reel .marq b{padding:0 7em!important}
+.reel .marq span{animation-duration:9s!important}
+
+/* ---------- sombras elaboradas do PLAY ▶ REEL (03/12) */
+.reel .titulo .pl,.reel .titulo .rl{filter:drop-shadow(0 2px 3px rgba(0,0,0,.35)) drop-shadow(0 10px 28px rgba(0,0,0,.42)) drop-shadow(0 0 60px rgba(0,0,0,.25))}
+.reel .titulo .play{box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 -4px 10px rgba(0,0,0,.10) inset,0 3px 6px rgba(0,0,0,.28),0 14px 34px rgba(0,0,0,.38),0 30px 70px rgba(0,0,0,.22)!important;
+  transition:transform .8s var(--ease) .15s,box-shadow .5s var(--ease2)!important}
+.reel .titulo .play:hover{box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 -4px 10px rgba(120,30,0,.25) inset,0 3px 8px rgba(255,90,0,.35),0 14px 38px rgba(255,106,26,.45),0 30px 80px rgba(255,106,26,.28)!important}
+.reel .titulo .play .fa{filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+.reel .titulo::before{width:min(1300px,96%)!important;height:260%!important;
+  background:radial-gradient(ellipse 50% 42% at 50% 50%,rgba(0,0,0,.40) 0%,rgba(0,0,0,.24) 38%,rgba(0,0,0,.10) 62%,rgba(0,0,0,0) 82%)!important}
+
+/* ---------- botões: o texto nunca some; o botão se destaca (03/12) */
+.roll{overflow:visible!important;height:auto!important;line-height:inherit!important}
+.roll>span::after{content:none!important}
+a:hover .roll>span,button:hover .roll>span{transform:none!important}
+.roll>span{transition:letter-spacing .35s var(--ease)!important}
+.pill{transition:background .3s var(--ease2),color .3s var(--ease2),transform .45s var(--ease),box-shadow .45s var(--ease2)}
+.pill:hover{background:var(--or)!important;color:#1a0a00!important;transform:translateY(-2px) scale(1.04);box-shadow:0 10px 28px rgba(255,106,26,.38)}
+.pill:hover .dot{background:#1a0a00!important;transform:scale(1.4)}
+.pill:hover .roll>span{letter-spacing:.11em}
+.pill.or:hover{background:var(--ink)!important;color:var(--bg)!important;box-shadow:0 10px 28px rgba(241,239,233,.22)}
+.pill.or:hover .dot{background:var(--or)!important}
+.pill.light:hover{background:var(--or)!important;color:#1a0a00!important}
+/* menu: a linha inteira acende em laranja, como num computador antigo */
+.menu nav a{margin:0 -.7em;padding:.6em .7em!important;border-radius:6px;transition:background .12s linear,color .12s linear}
+.menu nav a::after{content:"\f061";font-family:"FA Solid";font-weight:900;font-size:.8em;opacity:0;transform:translateX(-6px);transition:opacity .2s,transform .3s var(--ease)}
+.menu nav a[aria-current]::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--or);opacity:1;transform:none;font-size:0}
+.menu nav a:hover{background:var(--or);color:#1a0a00}
+.menu nav a:hover::after{content:"\f061";opacity:1;transform:none;width:auto;height:auto;background:none;font-size:.8em}
+.menu nav a:hover .roll>span{letter-spacing:.12em}
+.menu .curso{transition:background .2s,color .2s}
+.menu .curso:hover{background:var(--ink);color:var(--bg)}
+/* setinha surgindo no fim das pílulas, no hover */
+.pill::after{content:"\f061";font-family:"FA Solid";font-weight:900;font-size:.85em;display:inline-block;width:0;opacity:0;overflow:hidden;transform:translateX(-8px);transition:width .4s var(--ease),opacity .25s var(--ease2),transform .45s var(--ease),margin .4s var(--ease)}
+.pill:hover::after{width:1.05em;opacity:1;transform:none;margin-left:.35em}
+/* menu maior e legível */
+.menu .c{padding:22px 24px}
+.menu nav a{font-size:clamp(1rem,1.2vw,1.35rem)!important;padding:.7em .75em!important;margin:0 -.75em!important}
+.menu .news p{font-size:clamp(1.4rem,1.7vw,2rem)!important}
+.menu .news input{font-size:1rem;padding:1em 1.1em}
+.menu .news button{font-size:1.1rem;padding:0 1.2em}
+.menu .curso{font-size:clamp(.9rem,1vw,1.1rem)!important;padding:26px 24px!important}
+/* header: a setinha surge num espaço reservado (o botão não muda de largura, o painel do menu alinha sempre) */
+.hdr .pill{position:relative;padding-right:2.5em}
+.hdr .pill::after{position:absolute;right:1.05em;top:50%;width:auto!important;margin:0!important;translate:0 -50%}
+.hdr .pill:hover .roll>span{letter-spacing:normal!important}
+
+/* ---------- pílulas sem expandir: bolinha some, texto desliza, setinha surge no espaço livre (03/12) */
+.pill{position:relative;padding:0 1.15em!important;transform:none!important}
+.pill:hover{transform:none!important}
+.pill .dot{transition:opacity .25s var(--ease2),transform .4s var(--ease)!important}
+.pill:hover .dot{opacity:0;transform:scale(0)!important}
+.pill .roll{transition:transform .45s var(--ease)}
+.pill:hover .roll{transform:translateX(calc(-6px - .6em))}
+.pill:hover .roll>span{letter-spacing:inherit!important}
+.pill::after{position:absolute!important;right:1.15em;top:50%;translate:0 -50%;width:auto!important;margin:0!important;opacity:0;transform:translateX(-10px)!important;transition:opacity .3s var(--ease2),transform .45s var(--ease)!important}
+.pill:hover::after{opacity:1;transform:none!important}
+.hdr .pill{padding:0 1.15em!important}
+/* botão de som: hover laranja, barrinhas suaves (ondulam ligado, viram linha reta desligado) */
+.som{transition:background .3s var(--ease2),color .3s var(--ease2)}
+.som:hover{background:var(--or)!important;color:#1a0a00}
+.som:hover i b{background:#1a0a00}
+.som i b{height:2px!important;border-radius:2px;transition:height .9s cubic-bezier(.45,0,.55,1),background .3s}
+.som.on i b{height:60%!important;animation:eqSuave 1.6s cubic-bezier(.45,0,.55,1) infinite alternate}
+.som.on i b:nth-child(2){animation-delay:-.55s}.som.on i b:nth-child(3){animation-delay:-1.1s}
+@keyframes eqSuave{0%{height:25%}50%{height:100%}100%{height:40%}}
+html .hdr .pill:hover .roll>span{letter-spacing:inherit!important}
+
+/* ---------- botão Menu/Fechar: largura fixa, sem setinha, troca de baixo para cima */
+#btnMenu{width:8.4em;justify-content:center;padding:0 1em!important}
+#btnMenu::after{content:none!important}
+#btnMenu .troca{display:block;height:1.05em;overflow:hidden;line-height:1.05em}
+#btnMenu .troca>span{display:flex;align-items:center;gap:.6em;height:1.05em;transition:transform .55s var(--ease)}
+#btnMenu .troca .dot{display:inline-block;width:7px;height:7px;border-radius:50%;transition:opacity .25s,transform .4s var(--ease)}
+#btnMenu .troca .fa{font-size:.95em}
+#btnMenu.aberto .troca>span{transform:translateY(-100%)}
+#btnMenu:hover .troca .dot{opacity:0;transform:scale(0)}
+/* som: barrinhas animando (ligado) e descendo devagar até a linha reta (desligado) */
+.som i b{height:2px!important;transition:height 1.1s cubic-bezier(.45,0,.55,1)!important}
+.som.on i b{animation:eqSuave 1.3s cubic-bezier(.45,0,.55,1) infinite alternate!important}
+/* som (definitivo): barras com altura fixa e animação por escala vertical */
+.hdr .som i{height:16px!important;align-items:center}
+.hdr .som i b{height:100%!important;transform-origin:50% 50%;transform:scaleY(.13);transition:transform 1.1s cubic-bezier(.45,0,.55,1)!important;animation:none!important}
+.hdr .som.on i b{animation:eqEscala 1.25s cubic-bezier(.45,0,.55,1) infinite alternate!important}
+.hdr .som.on i b:nth-child(2){animation-delay:-.45s!important}.hdr .som.on i b:nth-child(3){animation-delay:-.9s!important}
+@keyframes eqEscala{0%{transform:scaleY(.3)}50%{transform:scaleY(1)}100%{transform:scaleY(.45)}}
+
+/* ---------- entrada do menu: desce torto/quebrado e se alinha com balanço (03/12) */
+.menu .c{transform-origin:85% 0;opacity:0;transition:opacity .25s var(--ease2),transform .35s var(--ease)!important}
+.menu .c:nth-child(1){transform:translateY(-46px) rotate(-7deg) skewX(4deg) scale(.94)}
+.menu .c:nth-child(2){transform:translateY(-70px) rotate(5deg) skewX(-3deg) scale(.92)}
+.menu .c:nth-child(3){transform:translateY(-90px) rotate(-4deg) skewX(3deg) scale(.9)}
+.menu.open .c{opacity:1;transform:none!important;transition:opacity .35s var(--ease2),transform .85s cubic-bezier(.34,1.45,.5,1)!important}
+.menu.open .c:nth-child(1){transition-delay:0s,0s!important}
+.menu.open .c:nth-child(2){transition-delay:.07s,.07s!important}
+.menu.open .c:nth-child(3){transition-delay:.14s,.14s!important}
+.menu .c:nth-child(1){transform:translateY(-52px) rotate(-9deg) skewX(5deg) scale(.93)}
+.menu .c:nth-child(2){transform:translateY(-78px) rotate(7deg) skewX(-4deg) scale(.91)}
+.menu .c:nth-child(3){transform:translateY(-100px) rotate(-6deg) skewX(4deg) scale(.89)}
+.menu.open .c{transition:opacity .4s var(--ease2),transform 1.05s cubic-bezier(.34,1.42,.5,1)!important}
+/* botões do header com fundo cinza sólido (sem transparência) */
+.hdr .som,.hdr .pill:not(.or):not(.light){background:#2c2f37!important;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.hdr .som:hover,.hdr .pill:not(.or):not(.light):hover{background:var(--or)!important}
+
+/* ---------- entrada em sequência (03/12): 1) botões sobem · 2) frase linha a linha · 3) Ricardo Studio */
+.hdr .acts>*{opacity:0;transform:translateY(26px)!important;transition:opacity .7s var(--ease2),transform 1.1s var(--ease)!important}
+body.entrou .hdr .acts>*{opacity:1;transform:none!important}
+body.entrou .hdr .acts>*:nth-child(1){transition-delay:.25s!important}
+body.entrou .hdr .acts>*:nth-child(2){transition-delay:.45s!important}
+body.entrou .hdr .acts>*:nth-child(3){transition-delay:.65s!important}
+.hdr .intro{opacity:1!important;transform:none!important}
+.hdr .intro .ln{display:block;overflow:hidden;padding-bottom:.06em}
+.hdr .intro .ln>span{display:block;transform:translateY(110%);transition:transform 1.1s var(--ease)}
+body.entrou .hdr .intro .ln>span{transform:none;transition-delay:calc(1.05s + var(--l) * .16s)}
+body.entrou .hdr:not(.topo) .intro{opacity:0!important}
+.logo .lt{transition:transform 1s var(--ease),opacity .7s var(--ease2)!important}
+body.entrou .logo .lt{transition-delay:calc(1.7s + var(--i) * 45ms)!important}
+
+/* manifesto v2: título mais fino e menor, desliza da esquerda até alinhar com o texto; parágrafo mais abaixo, perto da fita */
+@font-face{font-family:"Satoshi";src:url(../fonts/satoshi-light.woff2) format("woff2");font-weight:300;font-display:swap}
+.manifesto h2.h-xl{font-weight:300!important;font-size:clamp(3.6rem,9.2vw,11.5rem)!important;letter-spacing:-.03em!important;grid-column:1/-1;justify-self:start;width:max-content;max-width:100%;will-change:transform}
+.manifesto .txt{margin-top:16vh}
+@media (max-width:760px){.manifesto h2.h-xl{width:auto}.manifesto .txt{margin-top:8vh}}
+
+/* reel v3: no hover do play as cruzes encolhem girando para dentro (em direção ao vídeo) e o "Play reel" nasce de dentro para fora */
+.reel>.linha-cruz:first-child{--dir:1}.reel>.linha-cruz:last-child{--dir:-1}
+.reel.hover-play .linha-cruz .cruzes{opacity:1}
+.reel.pronto.hover-play .linha-cruz .cruzes i{transform:translateY(calc(var(--dir,1)*26px)) scale(0) rotate(135deg);transition:transform .45s cubic-bezier(.55,0,.8,.2);transition-delay:0s!important}
+.reel .linha-cruz .marq{transform:translateY(calc(var(--dir,1)*34px)) scaleY(.2) scaleX(.85);transform-origin:50% calc(50% + var(--dir,1)*50%);transition:opacity .3s var(--ease2),transform .35s cubic-bezier(.55,0,.8,.2)!important}
+.reel.hover-play .linha-cruz .marq{transform:none;transition:opacity .45s var(--ease2) .22s,transform .8s cubic-bezier(.16,1,.3,1) .22s!important}
+
+/* título do manifesto: entrada letra a letra (cada letra sobe por trás da máscara da linha), depois o deslize por linha (fita.js) */
+.h-letras .ln{display:block;overflow:hidden;padding:0 .04em .16em;margin-bottom:-.16em;will-change:transform}
+.h-letras .ln>span{display:inline-block;white-space:pre}
+.h-letras .lt{display:inline-block;transform:translateY(120%) rotate(12deg);opacity:0;transform-origin:0 100%;transition:transform 1s cubic-bezier(.16,1,.3,1),opacity .5s linear;transition-delay:calc(var(--n)*.028s)}
+.h-letras.entra .lt{transform:none;opacity:1}
+
+/* títulos com entrada letra a letra que repete ao voltar o scroll (main.js / fita.js) + texto do Trabalhos maior */
+.h-letras.entra .lt{transition-delay:calc(var(--n)*.028s)}
+.h-letras:not(.entra) .lt{transition-duration:.35s,.25s;transition-delay:0s}
+.trab .head p{max-width:21em;font:500 clamp(1.1rem,1.55vw,1.75rem)/1.35 var(--body);letter-spacing:0;text-transform:none;color:var(--ink)}
+
+/* transição do card: a imagem cobre a tela já no 1º quadro da página nova (classe .cz posta no <head>) e depois encolhe revelando a página */
+html.cz::before{content:"";position:fixed;inset:0;z-index:2147483000;background:var(--cz) center/cover no-repeat #0e0f13;transform:scale(1.06)}
+.zoomcard.chegada{inset:0;border-radius:0;z-index:2147483001;transform:scale(1.06);background-size:cover;background-position:center}
+
+/* cards v2: título bem maior, tags maiores com efeito de escrita, entrada do centro para as laterais, gelatina no scroll (cards.js) */
+.rv-on .cardp[data-rv]{opacity:1;transform:none}
+.cards .cardp h3{font:500 clamp(2rem,3.7vw,4.4rem)/1.04 var(--body);letter-spacing:-.025em;margin-top:.05em}
+.cards .cardp h3::before{font-size:.6em;align-self:center}
+.cardp h3 .l{height:1.08em;line-height:1.08}
+.cards .cardp .tags{font:600 clamp(.8rem,1.05vw,1.15rem)/1.2 var(--body);letter-spacing:.1em;margin:1.3em 0 .5em;min-height:1.2em;white-space:nowrap;overflow:hidden;color:#9b988f}
+.cards .cardp .img{will-change:transform,clip-path;clip-path:inset(0 50% 0 50% round var(--r));transition:clip-path 1.35s cubic-bezier(.76,0,.24,1),filter .6s var(--ease),opacity .6s var(--ease)}
+.cards .cardp.vis .img{clip-path:inset(0 0 0 0 round var(--r))}
+.cards .cardp h3{opacity:0;transform:translateY(.5em);transition:opacity .7s var(--ease2) .35s,transform 1s var(--ease) .35s}
+.cards .cardp.vis h3{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.cards .cardp .img{clip-path:none}.cards .cardp h3{opacity:1;transform:none}}
+/* "Role para explorar" maior */
+.hero .cross span{font:600 clamp(.85rem,1.05vw,1.15rem)/1 var(--body);letter-spacing:.14em;color:#b9b6ae}
+/* cards v2: título quebra a linha (sem espremer letras) e as letras não cortam as pernas (p, ç, g) */
+.cards .cardp h3{display:block;font-size:clamp(1.9rem,3.3vw,3.9rem)}
+.cards .cardp h3::before{display:inline-block;vertical-align:.12em;white-space:nowrap}
+.cardp h3 .l{height:1.2em;line-height:1.2;vertical-align:bottom}
+.cardp h3 .sp{width:.26em}
+
+/* cards v3: entrada de borracha pelo JS (sem recorte); palavras inteiras na quebra de linha */
+.cards .cardp .img{clip-path:none!important;transition:filter .6s var(--ease)!important}
+.cardp h3 .w{display:inline-block;white-space:nowrap}
+/* cards: tipografia como a da referência (Aeonik → Satoshi, a substituta livre mais próxima): título regular grande numa linha, tags regulares em maiúsculas */
+.cards .cardp h3{font:400 clamp(2.2rem,3.7vw,4.7rem)/1.1 var(--body)!important;letter-spacing:-.035em}
+.cards .cardp .tags{font:400 clamp(.85rem,1vw,1.15rem)/1.2 var(--body)!important;letter-spacing:.04em;color:#a19e96}
+
+/* cilindro no scroll: sombra nas bordas de cima e de baixo, que "dobram para trás" (cards.js controla --cil) */
+.cards .cardp .img{position:relative}
+.cards .cardp .img::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:var(--cil,0);background:linear-gradient(to bottom,rgba(8,9,12,.75),rgba(8,9,12,0) 32%,rgba(8,9,12,0) 68%,rgba(8,9,12,.75))}
+
+/* transição ida/volta do card: o quadro que cobre a tela é sempre a imagem torta (para o lado do vizinho) com blur */
+html.cz::before{transform:rotate(calc(var(--cz-rot,3)*1deg)) scale(1.12);filter:blur(6px)}
+.zoomcard.chegada{transform:none}
+
+/* volta: tela escura (no clique em Voltar e no 1º quadro da página de origem) */
+.veu-volta{position:fixed;inset:0;z-index:2147483000;background:#0e0f13;pointer-events:none}
+html.cz-escuro::before{content:"";position:fixed;inset:0;z-index:2147483000;background:#0e0f13}
+/* sem escurecer os outros cards no hover (brigava com o filtro do cilindro e piscava) */
+@media (hover:hover) and (pointer:fine){.cards:hover .cardp:not(:hover) .img{filter:none}}
+
+/* entrada: os blocos rolam de baixo do cilindro e assentam com um leve passe de borracha */
+[data-rv]:not(.cardp){transform:perspective(900px) translateY(70px) rotateX(-38deg);transform-origin:50% 0%}
+.rv-on [data-rv]:not(.cardp){transition:opacity .9s var(--ease),transform 1.35s cubic-bezier(.3,1.42,.55,1)}
+.rv-on [data-rv]:not(.cardp).in{transform:none}
+@media (prefers-reduced-motion:reduce){[data-rv]:not(.cardp){transform:none}}
+
+/* títulos dos cards: um pouco menores para caber na linha com a seta; seta mais afastada da palavra */
+.cards .cardp h3{font-size:clamp(1.8rem,2.9vw,3.7rem)!important}
+.cards a:hover h3::before,.cards a:focus-visible h3::before{width:2.2em}
+
+/* nome do card: entra quando aparece na rolagem (classe .txt), independente da abertura da imagem */
+.cards .cardp h3,.cards .cardp.vis h3{opacity:0;transform:translateY(.55em);transition:opacity .6s var(--ease2) .12s,transform .9s var(--ease) .12s}
+.cards .cardp.txt h3{opacity:1;transform:none}
+.cards .cardp .tags:empty::before{content:"\00a0"}
+@media (prefers-reduced-motion:reduce){.cards .cardp h3{opacity:1!important;transform:none!important}}
+
+/* página de projeto: nome na mesma fonte fina dos títulos (Satoshi Light), sem caixa alta, com mais espaço entre as linhas */
+.proj .info h1{font:300 clamp(2.6rem,4.4vw,5.2rem)/1.12 var(--body);text-transform:none;letter-spacing:-.035em;text-wrap:balance}
+.proj .info .il,.proj .info .iw{will-change:transform,opacity}
+
+.proj .info h1 .ln-info{display:block;will-change:transform,opacity}
+.proj .info dl>div,.proj .info .desc,.proj .info .eyebrow,.proj .info .voltar{will-change:transform,opacity}
+
+/* página da marca: cabeçalho com o case + galeria dos trabalhos */
+.marca-head{padding-top:clamp(120px,17vh,190px);padding-bottom:7vh;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);column-gap:6vw;row-gap:1.3em;align-items:end}
+.marca-head .voltar,.marca-head .eyebrow{grid-column:1/-1;justify-self:start}
+.marca-head h1{font:300 clamp(3.2rem,7.4vw,8.6rem)/1.02 var(--body);letter-spacing:-.04em;margin:0;text-wrap:balance}
+.marca-head .resumo{font:500 clamp(1.05rem,1.4vw,1.5rem)/1.4 var(--body);margin:0;max-width:30em;color:var(--fg,#e9e9ec)}
+.marca-head dl{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.2em 3vw;margin:3vh 0 0;padding-top:1.6em;border-top:1px solid var(--line)}
+.marca-head dd{margin:.35em 0 0;font-weight:500}
+@media (max-width:900px){.marca-head{grid-template-columns:1fr}.marca-head dl{grid-template-columns:1fr 1fr}}
+
+/* ambientação da marca: nome da empresa e detalhes na cor dela */
+[data-marca] .marca-head h1{color:var(--or)}
+[data-marca] .pill.or{color:#071300}[data-marca] .pill.or .dot{background:#071300}
+[data-marca] ::selection{background:var(--or);color:#071300}
+
+/* mural de campanhas: de volta ao mosaico denso, muitas peças pequenas */
+.mural{inset:-30% -14%;gap:10px}
+.mural .col{gap:10px}
+.mural img{border-radius:8px;box-shadow:0 6px 18px #000a}
+
+/* camadas: legenda de cada etapa ao lado da pilha */
+.it.camadas{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,19em);grid-template-rows:auto 1fr;column-gap:24px}
+.it.camadas figcaption{grid-column:1/-1}
+.it.camadas .leg{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;justify-content:center;gap:14px;position:relative;z-index:2;counter-reset:none}
+.it.camadas .leg li{display:flex;flex-direction:column;gap:3px;padding-left:12px;border-left:2px solid var(--line);opacity:.45;transform:translateX(10px);transition:opacity .6s var(--ease2) calc(var(--i)*90ms),transform .8s var(--ease) calc(var(--i)*90ms),border-color .6s}
+.it.camadas .leg b{font:600 .8rem/1.2 var(--body);letter-spacing:.04em;text-transform:uppercase}
+.it.camadas .leg span{font-size:.95rem;line-height:1.4;color:var(--mut)}
+.camadas.aberto .leg li{opacity:1;transform:none}
+.camadas.aberto .leg li:nth-child(4){border-color:var(--or)}
+@media (max-width:999px){.it.camadas{grid-template-columns:1fr}.it.camadas .leg{margin-top:12px}}
+.it.txt.txt3d{width:min(420px,34vw)}
+
+/* página da marca: fundo vivo, capítulos e mural */
+.fundo-marca{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none;display:block}
+.pg-marca main{position:relative;z-index:1}
+.cap .head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:6vw;row-gap:.6em;align-items:end;margin-bottom:5vh}
+.cap .head .eyebrow{grid-column:1/-1}
+.cap .head h2{font:300 clamp(2.6rem,5.6vw,6.4rem)/1.02 var(--body);letter-spacing:-.04em;margin:0}
+.cap .head p:not(.eyebrow){margin:0;font:500 clamp(1rem,1.3vw,1.35rem)/1.45 var(--body);max-width:28em}
+.cap{padding-top:16vh}
+/* entradas diferentes por capítulo (repetem quando o capítulo sai da tela) */
+.rv-on .cap[data-ent] .cardp{transition:transform 1.3s var(--ease),opacity .9s var(--ease2)}
+.rv-on .cap[data-ent="fundo"] .cardp{transform:perspective(1200px) translateZ(-420px) translateY(8vh);opacity:0}
+.rv-on .cap[data-ent="lado"] .cardp:nth-child(odd){transform:translateX(-22vw) rotate(-6deg);opacity:0}
+.rv-on .cap[data-ent="lado"] .cardp:nth-child(even){transform:translateX(22vw) rotate(6deg);opacity:0}
+.rv-on .cap[data-ent="flip"] .cardp:nth-child(odd){transform:perspective(1300px) rotateY(-62deg);transform-origin:0 50%;opacity:0}
+.rv-on .cap[data-ent="flip"] .cardp:nth-child(even){transform:perspective(1300px) rotateY(62deg);transform-origin:100% 50%;opacity:0}
+.rv-on .cap[data-ent] .cardp:nth-child(even){transition-delay:.12s}
+.rv-on .cap[data-ent] .cardp.vis{transform:none!important;opacity:1!important}
+.mural-marca{padding:16vh 0 10vh;overflow:hidden}
+.mural-marca .fila-mural{display:flex;gap:14px;width:max-content;margin-top:14px;animation:corre-mural 70s linear infinite}
+.mural-marca .fila-mural.rev{animation-direction:reverse}
+.mural-marca .fila-mural img{height:clamp(200px,24vw,320px);width:auto;border-radius:10px;display:block;box-shadow:0 10px 30px #000b}
+@keyframes corre-mural{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.mural-marca .fila-mural{animation:none}}
+
+/* cabeçalho das páginas de projeto/marca: fica sempre, com "Voltar" no centro; nome do estúdio na cor da marca */
+.hdr .voltar-topo{position:absolute;left:50%;top:max(26px,env(safe-area-inset-top,0px));translate:-50% 0;opacity:0;transform:translateY(-14px);transition:opacity .6s var(--ease2) .3s,transform .9s var(--ease) .3s}
+body.entrou .hdr .voltar-topo{opacity:1;transform:none}
+.com-voltar .hdr.some{transform:none;opacity:1}
+.pg-marca .hdr .intro{display:none}
+[data-marca] .logo{color:var(--or)}
+@media (max-width:640px){.hdr .voltar-topo{left:auto;right:auto;position:static;translate:none;margin-left:auto}}
+
+/* camadas na horizontal: empilhadas no 1º lugar; ao entrar na tela abrem lado a lado, cada uma com a explicação embaixo */
+.it.camadas{display:flex;flex-direction:column;gap:22px}
+.it.camadas .pilha{position:relative;flex:1;display:flex;flex-direction:row;align-items:flex-start;gap:26px;perspective:none;place-items:initial}
+.it.camadas .cam{position:relative;height:auto;aspect-ratio:auto;width:auto;background:none;box-shadow:none;border-radius:0;overflow:visible;z-index:calc(10 - var(--i));
+  transform:translateX(calc(var(--i) * (-100% - 26px))) translateY(calc(var(--i) * 10px)) rotate(calc(var(--i) * -1.5deg));transition:transform 1.3s var(--ease) calc(var(--i) * 110ms)}
+.it.camadas .cam .v{height:min(34vh,420px);aspect-ratio:9/16;border-radius:14px;overflow:hidden;background:#000;box-shadow:0 18px 50px #000b,0 0 0 1px #ffffff1f}
+.it.camadas .cam .v video{width:100%;height:100%;object-fit:cover;display:block}
+.it.camadas .cam:nth-child(2) .v video{filter:grayscale(1) contrast(1.3)}
+.it.camadas .cap-cam{margin:12px 0 0;display:flex;flex-direction:column;gap:4px;width:calc(min(34vh,420px) * .5625);opacity:0;transform:translateY(8px);transition:opacity .6s var(--ease2) calc(.5s + var(--i) * 110ms),transform .8s var(--ease) calc(.5s + var(--i) * 110ms)}
+.it.camadas .cap-cam b{font:600 .78rem/1.2 var(--body);letter-spacing:.05em;text-transform:uppercase}
+.it.camadas .cap-cam span{font-size:.9rem;line-height:1.4;color:var(--mut)}
+.it.camadas .cam:nth-child(4) .cap-cam b{color:var(--or)}
+.camadas.aberto .cam,.camadas.aberto:hover .cam{transform:none}
+.camadas.aberto .cap-cam{opacity:1;transform:none}
+@media (min-width:1000px){.it.camadas{width:auto}}
+@media (max-width:999px){.it.camadas{min-height:0}.it.camadas .pilha{overflow-x:auto;padding-bottom:8px}.it.camadas .cam{transform:none}.it.camadas .cap-cam{opacity:1;transform:none}}
+
+/* ambientação da marca: fundo verde bem escuro, fechado, que conversa com o preto */
+body[data-marca]{--bg:#03100a;--card:#071a0f;--line:#123a20;background:var(--bg)}
+[data-marca] .it.camadas,[data-marca] .it.kit{background:#05150c}
+[data-marca] .it.txt{background:transparent}
+
+/* título do projeto na cor da marca, um pouco mais grosso (pedido do Ricardo, 03/12/2026) */
+.proj .info h1{color:var(--or);font-weight:400!important}
+/* "Ricardo Studio" do cabeçalho: laranja no site, na cor da marca nas páginas das marcas (verde na Pavoni, laranja na Media Portal) */
+/* "Voltar" do centro do cabeçalho: igual ao "Voltar" da página (bolinha, sem a seta fixa do cabeçalho) */
+.hdr .pill.voltar-topo{font-size:.72rem;height:2.6em;padding:0 1.15em!important}
+.hdr .pill.voltar-topo .dot{width:6px;height:6px}
+.hdr .pill.voltar-topo::after{position:static;translate:none;width:0!important;margin:0!important}
+.hdr .pill.voltar-topo:hover::after{width:1.05em!important;margin-left:.35em!important}
+
+/* galerias da página da marca */
+.gal{padding-top:16vh}
+.gal .head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:6vw;row-gap:.6em;align-items:end;margin-bottom:5vh}
+.gal .head .eyebrow{grid-column:1/-1}
+.gal .head h2{font:300 clamp(2.6rem,5.6vw,6.4rem)/1.02 var(--body);letter-spacing:-.04em;margin:0}
+.gal .head p:not(.eyebrow){margin:0;font:500 clamp(1rem,1.3vw,1.35rem)/1.45 var(--body);max-width:30em}
+.gal-ia{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.gal-ia figure{margin:0;position:relative;border-radius:14px;overflow:hidden;background:var(--card);box-shadow:0 14px 40px #000a}
+.gal-ia img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;display:block;transition:transform 1.2s var(--ease)}
+.gal-ia figure:hover img{transform:scale(1.05)}
+.gal-ia figcaption{position:absolute;left:0;right:0;bottom:0;padding:28px 14px 12px;background:linear-gradient(transparent,#000c);font:500 .9rem/1.2 var(--body)}
+.gal-ia figcaption b{color:var(--or);margin-right:.4em;font-weight:700}
+.sec-fila{overflow:hidden}
+.sec-fila .fila-mural{display:flex;gap:14px;width:max-content;margin-top:14px;animation:corre-mural 80s linear infinite}
+.sec-fila .fila-mural.rev{animation-direction:reverse}
+.sec-fila .fila-mural img{height:clamp(220px,26vw,360px);width:auto;border-radius:10px;display:block;box-shadow:0 10px 30px #000b}
+.gal-grade{columns:4 240px;column-gap:14px}
+.gal-grade figure{margin:0 0 14px;break-inside:avoid;border-radius:12px;overflow:hidden;background:var(--card);box-shadow:0 14px 40px #000a}
+.gal-grade img{width:100%;height:auto;display:block}
+.sec-cards{overflow:hidden}
+.sec-cards .fila-cards{display:flex;gap:10px;width:max-content;margin-top:10px;animation:corre-mural 90s linear infinite}
+.sec-cards .fila-cards.rev{animation-direction:reverse;animation-duration:110s}
+.sec-cards .fila-cards img{height:clamp(90px,9vw,130px);width:auto;border-radius:14px;display:block}
+.sec-cards .diag{margin-top:8vh}
+.sec-cards .diag img{width:100%;height:auto;border-radius:14px;display:block;box-shadow:0 20px 60px #000b}
+.sec-cards .diag p{margin:.8em 0 0}
+@media (max-width:900px){.gal-ia{grid-template-columns:repeat(2,minmax(0,1fr))}.gal .head{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.sec-fila .fila-mural,.sec-cards .fila-cards{animation:none}}
+
+/* "Ricardo Studio" laranja em todo o site (pedido do Ricardo, 03/12/2026); nas marcas, a cor da marca */
+.logo{color:var(--or)}
+/* título da página Trabalhos na letra fina, igual aos títulos da home */
+.pg-head .disp{font-family:var(--body)!important;font-weight:300!important;text-transform:none!important;letter-spacing:-.04em!important;line-height:1!important}
+
+/* cruzinhas do reel: maiores e mais compridas, entram rápido assim que o vídeo enquadra */
+.linha-cruz .cruzes{font:200 3.4rem/1 var(--body)!important;color:#e9e6df!important}
+.linha-cruz .cruzes i{transform:scale(0) rotate(-90deg);transition:transform .45s cubic-bezier(.2,1.4,.4,1)!important}
+.reel.pronto .linha-cruz .cruzes i{transform:none}
+.reel.pronto .linha-cruz .cruzes i:nth-child(2){transition-delay:.03s!important}.reel.pronto .linha-cruz .cruzes i:nth-child(3){transition-delay:.06s!important}
+.reel.pronto .linha-cruz .cruzes i:nth-child(4){transition-delay:.09s!important}.reel.pronto .linha-cruz .cruzes i:nth-child(5){transition-delay:.12s!important}
+
+/* reel (03/12 b): cruzes (sinal de mais) desenhadas com largura = altura; caixa do reel continua wide */
+.linha-cruz .cruzes i{font-size:0!important;width:30px;height:30px;flex:none;color:#e9e6df;background:linear-gradient(currentColor,currentColor) center/100% 2px no-repeat,linear-gradient(currentColor,currentColor) center/2px 100% no-repeat}
+/* play do reel: vídeo inteiro (sem corte), grande, com folga para o botão Fechar não cobrir a imagem */
+.modal-reel{padding:clamp(56px,8vh,84px) clamp(12px,3vw,48px) clamp(16px,3vh,32px)}
+.modal-reel video{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;border-radius:12px}
+.modal-reel{--pt:clamp(56px,8vh,84px);--pb:clamp(16px,3vh,32px);padding-top:var(--pt);padding-bottom:var(--pb)}
+.modal-reel video{width:min(100%,calc((100vh - var(--pt) - var(--pb))*16/9));height:auto;aspect-ratio:16/9;max-height:none}
