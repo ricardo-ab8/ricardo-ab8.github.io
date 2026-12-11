@@ -261,7 +261,11 @@ main{position:relative}
 /* ---------- revisão 02/12: página de projeto (ficha rola junto, dispositivos, próximo projeto) */
 .proj .it.info{display:flex;flex-direction:column;gap:1.1em;background:none;border-radius:0;overflow:visible;padding:0}
 .it.disp-cel,.it.disp-nav{background:transparent;display:grid;place-items:center;cursor:pointer}
-.cel{position:relative;height:100%;aspect-ratio:9/19.5;border-radius:46px;background:#050506;padding:10px;box-shadow:0 0 0 2px #2c2f38,0 0 0 9px #111216,0 40px 90px #000c}
+.it.disp-cel{overflow:visible}   /* a sombra do celular não pode ser cortada pela caixa (ficava quadrada) */
+.cel{position:relative;height:100%;aspect-ratio:9/19.5;border-radius:46px;background:#050506;padding:10px;
+  box-shadow:0 0 0 2px #2c2f38,0 0 0 9px #111216,0 2px 3px 9px #0007,0 10px 22px 6px #0006,0 28px 50px -4px #0007,0 60px 110px -20px #0009}
+/* sombra de contato no chão: elipse suave colada na base do aparelho */
+.cel::after{content:"";position:absolute;left:6%;right:6%;bottom:-34px;height:46px;border-radius:50%;background:radial-gradient(closest-side,#000d,#0006 55%,#0000);filter:blur(8px);z-index:-1;pointer-events:none}
 .cel::before{content:"";position:absolute;top:22px;left:50%;translate:-50% 0;width:28%;height:22px;border-radius:12px;background:#000;z-index:2}
 .cel video{width:100%;height:100%;object-fit:cover;border-radius:36px;display:block;background:#000}
 .nav{border-radius:14px;overflow:hidden;background:#16181e;box-shadow:0 0 0 1px #2c2f38,0 40px 90px #000c;position:relative}
@@ -770,7 +774,7 @@ html.cz-escuro::before{content:"";position:fixed;inset:0;z-index:2147483000;back
 /* cabeçalho das páginas de projeto/marca: fica sempre, com "Voltar" no centro; nome do estúdio na cor da marca */
 .hdr .voltar-topo{position:absolute;left:50%;top:max(26px,env(safe-area-inset-top,0px));translate:-50% 0;opacity:0;transform:translateY(-14px);transition:opacity .6s var(--ease2) .3s,transform .9s var(--ease) .3s}
 body.entrou .hdr .voltar-topo{opacity:1;transform:none}
-.com-voltar .hdr.some{transform:none;opacity:1}
+/* (03/12) projeto/marca: cabeçalho some ao rolar para baixo, como no início */
 .pg-marca .hdr .intro{display:none}
 [data-marca] .logo{color:var(--or)}
 @media (max-width:640px){.hdr .voltar-topo{left:auto;right:auto;position:static;translate:none;margin-left:auto}}
@@ -854,3 +858,475 @@ body[data-marca]{--bg:#03100a;--card:#071a0f;--line:#123a20;background:var(--bg)
 .modal-reel video{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;border-radius:12px}
 .modal-reel{--pt:clamp(56px,8vh,84px);--pb:clamp(16px,3vh,32px);padding-top:var(--pt);padding-bottom:var(--pb)}
 .modal-reel video{width:min(100%,calc((100vh - var(--pt) - var(--pb))*16/9));height:auto;aspect-ratio:16/9;max-height:none}
+/* celular: o título do manifesto cabe na tela (antes saía cortado) */
+@media (max-width:760px){.manifesto h2.h-xl{font-size:9.4vw!important;max-width:100%}}
+/* Próximo projeto: gradiente na cor da marca/projeto de destino (--pc, vem do gerador) */
+.it.prox[style*="--pc"]{background:#0b0c0e;color:#f4f1ea}
+.it.prox[style*="--pc"] img{opacity:.55}
+.it.prox[style*="--pc"]::after{background:linear-gradient(0deg,color-mix(in srgb,var(--pc) 92%,#000) 0%,color-mix(in srgb,var(--pc) 62%,transparent) 34%,color-mix(in srgb,var(--pc) 18%,transparent) 62%,transparent 86%)}
+.it.prox[style*="--pc"]::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(120% 70% at 0% 100%,#0006,transparent 60%);pointer-events:none}
+.it.prox[style*="--pc"] .eyebrow{color:#f4f1eacc}
+.it.prox[style*="--pc"] .disp{text-shadow:0 2px 24px #0005}
+.it.prox[style*="--pc"]:hover img{opacity:.75}
+/* menu maior (pedido 03/12/2026) */
+.menu .c{padding:26px 28px}
+.menu nav a{font-size:clamp(1.25rem,1.6vw,1.8rem)!important;padding:.62em .75em!important}
+@media (max-width:760px){.menu nav a{font-size:1.3rem!important}}
+/* Voltar (no topo e na página): maior, e a seta aponta para trás, surgindo no lugar da bolinha (03/12) */
+.pill.voltar,.hdr .pill.voltar-topo{font-size:.95rem!important;height:3.1em!important;padding:0 1.4em!important;gap:.7em}
+.pill.voltar .dot,.hdr .pill.voltar-topo .dot{width:8px!important;height:8px!important}
+.pill.voltar::after,.hdr .pill.voltar-topo::after{content:"\f060"!important;position:absolute!important;left:1.3em!important;right:auto!important;top:50%!important;translate:0 -50%!important;width:auto!important;margin:0!important;opacity:0;transform:translateX(10px)!important}
+.pill.voltar:hover::after,.hdr .pill.voltar-topo:hover::after{opacity:1;transform:none!important;width:auto!important;margin:0!important}
+.pill.voltar:hover .roll,.hdr .pill.voltar-topo:hover .roll{transform:translateX(.35em)!important}
+@media (max-width:640px){.hdr .pill.voltar-topo{font-size:.8rem!important}}
+/* (03/12 v2) Próximo projeto: gradiente mais suave e escuro, mostrando mais a imagem */
+.it.prox[style*="--pc"]{--pe:color-mix(in srgb,var(--pc) 55%,#000)}
+.it.prox[style*="--pc"] img{opacity:.88}
+.it.prox[style*="--pc"]::after{background:linear-gradient(0deg,color-mix(in srgb,var(--pe) 88%,transparent) 0%,color-mix(in srgb,var(--pe) 50%,transparent) 24%,color-mix(in srgb,var(--pe) 12%,transparent) 44%,transparent 58%)}
+.it.prox[style*="--pc"]:hover img{opacity:1}
+/* ---------- fundo da home com a marca (03/12): luzes de estúdio, facho, monograma RS, visor e grão */
+body[data-page="inicio"]{background:transparent}
+.fundo-home{--mx:72%;--my:30%;--sc:0;position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:radial-gradient(120% 90% at 50% 0%,#0f1830 0%,var(--bg) 60%)}
+.fundo-home .luz{position:absolute;border-radius:50%;will-change:transform}
+.fundo-home .l1{width:70vmax;height:70vmax;left:calc(var(--mx) - 35vmax);top:calc(var(--my) - 35vmax);background:radial-gradient(closest-side,#ff6a1a2e,#ff6a1a10 45%,transparent 72%);mix-blend-mode:screen}
+.fundo-home .l2{width:80vmax;height:80vmax;left:-30vmax;bottom:-45vmax;background:radial-gradient(closest-side,#2f5bff1f,#2f5bff0a 50%,transparent 75%);animation:fm-deriva 22s ease-in-out infinite alternate}
+.fundo-home .facho{position:absolute;left:-10vw;top:-20vh;width:90vw;height:140vh;background:conic-gradient(from 118deg at 0 0,transparent 0deg,#ffb02012 6deg,#ffb02008 14deg,transparent 22deg);transform-origin:0 0;animation:fm-facho 9s ease-in-out infinite alternate;mix-blend-mode:screen}
+.fundo-home .mono{position:absolute;right:-4vw;top:calc(18vh - var(--sc) * 40vh);font:900 clamp(18rem,46vw,52rem)/.8 var(--disp);letter-spacing:-.06em;color:transparent;-webkit-text-stroke:1.5px #ffffff0d;user-select:none}
+.fundo-home .cantos{position:absolute;inset:clamp(70px,9vh,110px) clamp(14px,2.2vw,36px) clamp(18px,3vh,36px);--c:#ffffff1f;--t:1.5px;--l:28px;
+  background:linear-gradient(var(--c),var(--c)) 0 0/var(--l) var(--t),linear-gradient(var(--c),var(--c)) 0 0/var(--t) var(--l),
+  linear-gradient(var(--c),var(--c)) 100% 0/var(--l) var(--t),linear-gradient(var(--c),var(--c)) 100% 0/var(--t) var(--l),
+  linear-gradient(var(--c),var(--c)) 0 100%/var(--l) var(--t),linear-gradient(var(--c),var(--c)) 0 100%/var(--t) var(--l),
+  linear-gradient(var(--c),var(--c)) 100% 100%/var(--l) var(--t),linear-gradient(var(--c),var(--c)) 100% 100%/var(--t) var(--l);background-repeat:no-repeat}
+.fundo-home .cantos::after{content:"● REC";position:absolute;right:42px;bottom:10px;font:700 .62rem/1 var(--body);letter-spacing:.14em;color:#ff6a1a66;animation:fm-rec 1.6s steps(1) infinite}
+.fundo-home .grao{position:absolute;inset:-50%;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:fm-grao .6s steps(3) infinite}
+@keyframes fm-deriva{to{transform:translate(18vw,-12vh) scale(1.15)}}
+@keyframes fm-facho{from{transform:rotate(-3deg);opacity:.75}to{transform:rotate(4deg);opacity:1}}
+@keyframes fm-rec{50%{opacity:0}}
+@keyframes fm-grao{33%{transform:translate(-3%,2%)}66%{transform:translate(2%,-3%)}}
+@media (max-width:760px){.fundo-home .mono{right:-12vw;top:calc(48vh - var(--sc) * 30vh)}.fundo-home .cantos{--l:18px}.fundo-home .grao{animation:none}}
+@media (prefers-reduced-motion:reduce){.fundo-home *{animation:none!important}}
+/* (03/12) botões do topo afastados entre si: o grupo tem a largura do quadro do menu, que fica rente a ele */
+@media (min-width:761px){.hdr .acts{min-width:clamp(340px,24vw,420px);justify-content:space-between}}
+/* (03/12 v3) Próximo projeto: a imagem aparece inteira (sem cortar logo/arte), centrada no alto; o fundo do card é a cor do projeto */
+.it.prox[style*="--pc"]{background:radial-gradient(120% 80% at 50% 30%,color-mix(in srgb,var(--pe) 55%,#0b0c0e),#0b0c0e 85%)}
+.it.prox[style*="--pc"] img{object-fit:contain;object-position:50% 38%;padding:4% 4% 26%;box-sizing:border-box;filter:drop-shadow(0 18px 40px #0008)}
+.it.prox[style*="--pc"]:hover img{transform:scale(1.03)}
+/* (03/12 v4) Próximo projeto: card maior, imagem preenchendo (corte mínimo, assunto centralizado) e gradiente por cima da imagem */
+.it.prox[style*="--pc"]{background:#0b0c0e}
+.it.prox[style*="--pc"] img{object-fit:cover;object-position:50% 45%;padding:0;filter:none;opacity:.95}
+.it.prox[style*="--pc"]:hover img{opacity:1;transform:scale(1.04)}
+.it.prox[style*="--pc"]::after{background:linear-gradient(0deg,color-mix(in srgb,var(--pe) 92%,transparent) 0%,color-mix(in srgb,var(--pe) 55%,transparent) 22%,color-mix(in srgb,var(--pe) 14%,transparent) 42%,transparent 58%)}
+@media (min-width:1000px){.it.prox{width:min(72vw,calc(74vh * 1.42))!important}}
+@media (max-width:999px){.it.prox{min-height:0!important;aspect-ratio:1210/800}}
+/* (03/12) fundo WebGL da home: partículas do R + fumaça colorida no mouse; o RS em CSS sai quando o WebGL entra */
+.fundo-home .fm-gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.fundo-home.com-gl .mono{display:none}
+/* (03/12 v2) óleo na água por cima de tudo (discreto, não bloqueia clique); facho de luz removido (tinha corte seco) */
+.fm-oleo{position:fixed;inset:0;width:100vw;height:100vh;z-index:9990;pointer-events:none;mix-blend-mode:screen;display:block}
+.fundo-home .facho{display:none}
+/* (03/12 v3) fundo: sem monograma/partículas; luz laranja fixa e grande; sombras do Play Reel mais macias */
+.fundo-home .mono{display:none!important}
+.fundo-home .l1{width:130vmax;height:130vmax;left:calc(68% - 65vmax);top:calc(22% - 65vmax);background:radial-gradient(closest-side,#ff6a1a24,#ff6a1a12 38%,#ff6a1a05 62%,transparent 80%)}
+.reel .titulo .pl,.reel .titulo .rl{filter:drop-shadow(0 8px 30px rgba(0,0,0,.3)) drop-shadow(0 0 70px rgba(0,0,0,.18))!important}
+.reel .titulo .play{box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 -6px 14px rgba(0,0,0,.06) inset,0 12px 40px rgba(0,0,0,.2),0 30px 90px rgba(0,0,0,.16)!important}
+.reel .titulo .play:hover{box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 12px 44px rgba(255,106,26,.32),0 30px 90px rgba(255,106,26,.2)!important}
+.reel .titulo .play .fa{filter:none!important}
+/* (03/12 v4) Play Reel sem sombra: o escurecido atrás das palavras era recortado pela borda do quadro (corte seco ao rolar) */
+.reel .titulo::before{display:none!important}
+.reel .titulo .pl,.reel .titulo .rl,.reel .titulo .play .fa{filter:none!important}
+.reel .titulo{text-shadow:none!important}
+.reel .titulo .play{box-shadow:0 1px 0 rgba(255,255,255,.6) inset!important}
+.reel .titulo .play:hover{box-shadow:0 1px 0 rgba(255,255,255,.3) inset!important}
+/* (03/12 v5) rastro do mouse: gotas de "lente líquida" (o efeito da capa 3D no site todo) */
+.lente-rastro{position:fixed;inset:0;z-index:9990;pointer-events:none;overflow:hidden}
+.lente-rastro i{position:absolute;left:0;top:0;width:74px;height:74px;border-radius:50%;opacity:0;will-change:transform,opacity;
+  -webkit-backdrop-filter:blur(2.5px) saturate(1.7) contrast(1.08) brightness(1.06);backdrop-filter:blur(2.5px) saturate(1.7) contrast(1.08) brightness(1.06);
+  box-shadow:inset 2px 0 3px -1px rgba(255,60,60,.35),inset -2px 0 3px -1px rgba(60,140,255,.35),inset 0 2px 6px rgba(255,255,255,.08)}
+.fm-oleo{display:none!important}
+.lente-rastro i{width:90px;height:90px;-webkit-mask-image:radial-gradient(closest-side,#000 35%,#0008 65%,transparent 100%);mask-image:radial-gradient(closest-side,#000 35%,#0008 65%,transparent 100%);
+  box-shadow:inset 3px 0 8px -2px rgba(255,60,60,.3),inset -3px 0 8px -2px rgba(60,140,255,.3)}
+/* (03/12) texto escrito na fita: discreto, escuro sobre o laranja, por cima da fita */
+.fita-txt{position:fixed;left:0;top:0;width:1px;height:1px;overflow:visible;z-index:0;pointer-events:none;will-change:transform}
+.fita-txt text{font-family:var(--body);font-weight:700;letter-spacing:.22em;fill:#3a1200;fill-opacity:.5}
+/* (03/12) fundo da home: no lugar do laranja, uma iluminação azul clara sobre o azul-escuro */
+.fundo-home .l1{background:radial-gradient(closest-side,#5aa8ff26,#4a90ff14 38%,#3a7bff06 62%,transparent 80%)!important}
+.fundo-home .l2{background:radial-gradient(closest-side,#7cc4ff1c,#5aa8ff0c 50%,transparent 75%)!important}
+body[data-page="inicio"] .fim{background:radial-gradient(50% 60% at 30% 55%,#5aa8ff26,transparent 70%)!important}
+.hero .box{background:radial-gradient(60% 70% at 50% 50%,#5aa8ff40,#0f1a2c00 75%),#0f1a2c!important}
+.hero .box{background:radial-gradient(40% 50% at 50% 55%,#4a7fc055,#17284400 80%),#0d1628!important}
+.hero .box{background:radial-gradient(75% 85% at 50% 55%,#2a4a7640,#17284400 85%),#0d1628!important}
+/* (03/12) cards com profundidade: camada da frente recortada por cima do fundo; desfoque + pulinho ao entrar */
+.cardp .img{position:relative}
+.cardp .img img.frente{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;will-change:transform;filter:drop-shadow(0 18px 24px rgba(0,0,0,.28))}
+.cardp .img.pulo{animation:card-pulo .55s cubic-bezier(.2,.8,.2,1)}
+@keyframes card-pulo{0%{filter:blur(0)}25%{filter:blur(5px);transform:scale(.975)}60%{filter:blur(1px);transform:scale(1.01)}100%{filter:blur(0);transform:none}}
+/* (03/12) card com profundidade: tela WebGL por cima da imagem só durante o hover */
+.cardp .img .prof-gl{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .25s;pointer-events:none}
+.cardp .img .prof-gl.on{opacity:1}
+
+/* próximo projeto (04/12/2026): faixa estreita de cima a baixo, como uma divisão da tela.
+   Só o nome e um vislumbre escuro da imagem, para despertar curiosidade; o hover revela um pouco mais. */
+@media (min-width:1000px){
+  .pg-proj .it.prox,.pg-proj .it.prox[style*="--pc"]{width:clamp(220px,19vw,330px)!important;height:100vh;margin-block:-13vh;border-radius:0;
+    padding:0 clamp(20px,2vw,34px) 11vh;background:#08090b;justify-content:flex-end;gap:.7em;border-left:1px solid #ffffff1c;overflow:hidden}
+  .pg-proj .it.prox img,.pg-proj .it.prox[style*="--pc"] img{object-fit:cover;object-position:50% 50%;padding:0;opacity:.28;filter:grayscale(.5) blur(3px) brightness(.8);scale:1.15;
+    transition:opacity .8s var(--ease),filter .8s var(--ease),scale 1.2s var(--ease)}
+  .pg-proj .it.prox:hover img,.pg-proj .it.prox[style*="--pc"]:hover img{opacity:.6;filter:none;scale:1.04;transform:none}
+  .pg-proj .it.prox::after,.pg-proj .it.prox[style*="--pc"]::after{background:linear-gradient(0deg,#08090b 8%,color-mix(in srgb,var(--pc,#08090b) 30%,#08090b00) 45%,#08090b00 75%)}
+  .pg-proj .it.prox::before{display:none}
+  .pg-proj .it.prox .disp{font-size:clamp(1.6rem,2.1vw,2.5rem);line-height:1;color:#f4f1ea;text-shadow:none}
+  .pg-proj .it.prox .eyebrow{color:#f4f1ea99;display:flex;align-items:center;gap:.7em}
+  .pg-proj .it.prox .eyebrow::after{content:"→";font-size:1.2em;transition:translate .5s var(--ease)}
+  .pg-proj .it.prox:hover .eyebrow::after{translate:6px 0}
+}
+@media (min-width:1000px){
+  .pg-proj .faixa{padding-right:0}   /* a faixa do próximo projeto encosta na borda direita da tela */
+  .pg-proj .prox-barra .eyebrow{display:none}   /* o rótulo já está na faixa; fica só a barra de progresso */
+  .pg-proj .prox-barra{right:clamp(20px,2vw,34px);bottom:calc(11vh - 34px)}
+  .pg-proj .prox-barra b{width:calc(clamp(220px,19vw,330px) - 2 * clamp(20px,2vw,34px))}
+}
+
+/* camada "Áudio aprimorado" (04/12/2026): ondas antes/depois em dB, play e chave de comparação */
+.it.camadas .cam .v.aud{position:relative;display:flex;flex-direction:column;justify-content:center;gap:10%;padding:18% 9% 30%;box-sizing:border-box;
+  background:radial-gradient(120% 70% at 50% 0%,#14301f,#07120c 70%)}
+.aud-l{position:relative;display:flex;flex-direction:column;gap:6px;transition:opacity .4s}
+.aud-l span{font:700 .56rem/1 var(--body);letter-spacing:.14em;text-transform:uppercase;color:#ffffff88}
+.aud-l canvas{width:100%;height:clamp(34px,6vh,64px);display:block}
+.aud[data-q="antes"] .depois,.aud[data-q="depois"] .antes{opacity:.35}
+.aud-play{position:absolute;left:50%;bottom:15%;translate:-50% 0;width:46px;height:46px;border-radius:50%;border:0;background:var(--or,#8bd448);color:#05150c;cursor:pointer;display:grid;place-items:center;transition:scale .2s}
+.aud-play:hover{scale:1.08}
+.aud-play svg{width:16px;height:16px}
+.aud.toca .aud-play{animation:aud-pulso 1.6s infinite}
+@keyframes aud-pulso{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--or,#8bd448) 55%,transparent)}100%{box-shadow:0 0 0 16px transparent}}
+.aud-ch{position:absolute;left:50%;bottom:5%;translate:-50% 0;display:flex;padding:3px;border-radius:99px;background:#ffffff14}
+.aud-ch button{border:0;background:none;color:#ffffffaa;font:700 .55rem/1 var(--body);letter-spacing:.1em;text-transform:uppercase;padding:.6em .9em;border-radius:99px;cursor:pointer;transition:background .3s,color .3s}
+.aud-ch button.on{background:#fff;color:#05150c}
+
+/* kit camisa e pistão em 3D guiado pela rolagem (04/12/2026): o bloco é largo e o palco fica preso na tela */
+.it.kit3d{background:transparent;overflow:visible;border-radius:0;position:relative}
+@media (min-width:1000px){.pg-proj .it.kit3d{width:400vw;height:100vh;margin-block:-13vh}}
+@media (max-width:999px){.it.kit3d{height:320vh;width:100%}}
+.k3-palco{position:absolute;top:0;left:0;width:100vw;height:100vh;will-change:transform;overflow:hidden;
+  background:radial-gradient(70% 80% at 66% 55%,color-mix(in srgb,var(--or,#48ff00) 9%,#0a0d0b),#050806 75%)}
+@media (min-width:1000px){.k3-palco{width:100vw}}
+.k3-palco canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.k3-passos{position:absolute;left:clamp(28px,7vw,120px);top:50%;translate:0 -50%;width:min(30vw,440px);height:40vh;pointer-events:none}
+.k3-passo{position:absolute;inset:auto 0 auto 0;top:50%;translate:0 -50%;display:flex;flex-direction:column;gap:.7em;opacity:0;filter:blur(8px);
+  transform:translateY(26px);transition:opacity .6s ease,filter .6s ease,transform .9s cubic-bezier(.16,1,.3,1)}
+.k3-passo.on{opacity:1;filter:none;transform:none;transition-delay:.15s}
+.k3-passo .eyebrow{color:var(--or)}
+.k3-passo .disp{margin:0;font-size:clamp(2.2rem,3.6vw,4rem);line-height:.98}
+.k3-passo p:last-child{margin:0;color:var(--mut,#a7aba5);font-size:1.02rem;line-height:1.5;max-width:26em}
+.k3-rots{position:absolute;inset:0;pointer-events:none}
+.k3-rot{position:absolute;left:0;top:0;display:flex;align-items:center;gap:10px;white-space:nowrap;opacity:0;
+  font:600 .7rem/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:#f4f1ea;margin:-.5em 0 0 -4px}
+.k3-rot i{width:8px;height:8px;border-radius:50%;background:var(--or);box-shadow:0 0 0 4px color-mix(in srgb,var(--or) 25%,transparent);flex:none}
+.k3-rot::before{content:"";position:absolute;left:8px;top:50%;width:18px;height:1px;background:#ffffff44;translate:0 -50%;z-index:-1}
+.k3-pe{position:absolute;left:clamp(28px,7vw,120px);right:clamp(28px,4vw,60px);bottom:6vh;display:flex;align-items:center;gap:16px}
+.k3-pe .eyebrow{color:#ffffff66;flex:none}
+.k3-barra{flex:1;max-width:280px;height:2px;background:#ffffff1a;border-radius:2px;overflow:hidden}
+.k3-barra i{display:block;height:100%;background:var(--or);transform-origin:left;transform:scaleX(0)}
+.k3-pe .eyebrow:last-child{margin-left:auto}
+@media (max-width:999px){.k3-passos{left:20px;right:20px;width:auto;top:9vh;translate:none;height:auto}.k3-passo{top:0;translate:none}.k3-passo .disp{font-size:2rem}}
+
+/* entrada dos blocos nas páginas de projeto (04/12/2026): nasce pequeno e arredondado e cresce até o lugar */
+.it.anima-it{opacity:0;scale:.72;translate:0 40px;border-radius:40px;transition:opacity .6s ease,scale 1.1s cubic-bezier(.16,1,.3,1),translate 1.1s cubic-bezier(.16,1,.3,1),border-radius 1.1s cubic-bezier(.16,1,.3,1)}
+.it.anima-it.ent{opacity:1;scale:none;translate:none;border-radius:var(--r)}
+.it.anima-it > *{transition:opacity .7s ease .25s,translate .9s cubic-bezier(.16,1,.3,1) .25s}
+.it.anima-it:not(.ent) > *{opacity:0;translate:0 18px}
+/* John Deere 100 · camadas 2D v2: bloco mais longo (5 cenas) e painel de camadas no estilo do After */
+@media (min-width:1000px){.pg-proj .it.kit3d.jd2d{width:640vw}}
+@media (max-width:999px){.it.kit3d.jd2d{height:520vh}}
+.jd-ae{position:absolute;right:clamp(28px,4vw,60px);bottom:13vh;width:min(300px,24vw);background:#0b0f0bcc;border:1px solid #ffffff14;border-radius:10px;
+  backdrop-filter:blur(10px);font:500 11px/1.3 ui-monospace,SFMono-Regular,Consolas,monospace;color:#cfd3cc;pointer-events:none;opacity:0;overflow:hidden;
+  box-shadow:0 20px 50px -20px #000}
+.jd-ae-top{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border-bottom:1px solid #ffffff12;background:#ffffff08}
+.jd-ae-top b{font-weight:600;color:#fff;letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jd-tc{color:var(--or);font-variant-numeric:tabular-nums}
+.jd-ae-cena{display:flex;align-items:center;gap:8px;padding:8px 12px 4px;color:#ffffff99;text-transform:uppercase;letter-spacing:.08em;font-size:10px}
+.jd-ae-cena i{width:8px;height:8px;border-radius:2px}
+.jd-ae ol{list-style:none;margin:0;padding:4px 6px 8px}
+.jd-ae li{display:grid;grid-template-columns:14px 16px 10px 1fr;align-items:center;gap:8px;padding:5px 6px;border-radius:5px}
+.jd-ae li:nth-child(odd){background:#ffffff06}
+.jd-ae .olho{width:10px;height:6px;border:1.5px solid #ffffffaa;border-radius:50%}
+.jd-ae .n{color:#ffffff55;text-align:right}
+.jd-ae .ch{width:10px;height:10px;border-radius:2px}
+.jd-ae .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jd-ae.troca li{animation:jd-li .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d)}
+.jd-ae.troca .jd-ae-cena{animation:jd-li .4s both}
+@keyframes jd-li{from{opacity:0;transform:translateX(14px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+@media (max-width:999px){.jd-ae{display:none}}
+/* (04/12) Play Reel: sombra de volta, só nesta frase. Em camadas (contato → média → ambiente), macia e justa às letras,
+   para ler sobre as partes brancas do vídeo sem o halo grande que a borda do quadro cortava */
+.reel .titulo .pl,.reel .titulo .rl{filter:
+  drop-shadow(0 1px 1px rgba(0,0,0,.22))
+  drop-shadow(0 3px 6px rgba(0,0,0,.20))
+  drop-shadow(0 10px 18px rgba(0,0,0,.18))
+  drop-shadow(0 22px 34px rgba(0,0,0,.14))!important}
+.reel .titulo .play{box-shadow:
+  inset 0 1px 0 rgba(255,255,255,.75),
+  inset 0 -5px 12px rgba(0,0,0,.08),
+  0 1px 2px rgba(0,0,0,.20),
+  0 4px 8px rgba(0,0,0,.16),
+  0 12px 22px rgba(0,0,0,.16),
+  0 26px 42px rgba(0,0,0,.12)!important;
+  transition:transform .8s var(--ease) .15s,background .35s var(--ease2),box-shadow .45s var(--ease2)}
+.reel .titulo .play:hover{box-shadow:
+  inset 0 1px 0 rgba(255,255,255,.35),
+  0 1px 2px rgba(120,30,0,.25),
+  0 5px 10px rgba(255,106,26,.25),
+  0 14px 26px rgba(255,106,26,.24),
+  0 30px 48px rgba(255,106,26,.16)!important}
+.reel .titulo .play .fa{filter:drop-shadow(0 1px 1px rgba(0,0,0,.18))!important}
+/* (04/12 b) um pouco mais densa: sobre o branco do vídeo as letras ainda sumiam */
+.reel .titulo .pl,.reel .titulo .rl{filter:
+  drop-shadow(0 1px 1px rgba(0,0,0,.30))
+  drop-shadow(0 0 10px rgba(0,0,0,.22))
+  drop-shadow(0 6px 14px rgba(0,0,0,.24))
+  drop-shadow(0 18px 32px rgba(0,0,0,.18))!important}
+/* (08/12) fundo mais escuro (perto do azul-marinho da Media Portal) + a marca RAB8 em quadradinhos atrás (js/fundo-rab8.js) */
+:root{--bg:#03060d;--card:#0a1020;--line:#161f35}
+html,body{background:var(--bg)}
+.fundo-home{background:radial-gradient(120% 90% at 50% 0%,#0a1428 0%,var(--bg) 62%)!important}
+#fundoRab8{position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;pointer-events:none;display:block}
+.fundo-home #fundoRab8{position:absolute;z-index:0}
+.fundo-home .luz,.fundo-home .facho{z-index:1}
+/* marca RAB8 ao lado do nome (cor da página: laranja; nas marcas, a cor delas) */
+.logo{display:inline-flex;align-items:center;gap:.5em}
+.logo .marca{display:block;flex:none;height:1.18em;aspect-ratio:391/257;background:currentColor;
+  -webkit-mask:url(../assets/img/marca-rs/rab8-branco.svg) center/contain no-repeat;mask:url(../assets/img/marca-rs/rab8-branco.svg) center/contain no-repeat;
+  transform:translateY(60%);opacity:0;transition:transform .9s var(--ease),opacity .6s var(--ease2);transition-delay:1.55s}
+body.entrou .logo .marca{transform:none;opacity:1}
+body.ld-voa .logo .marca{opacity:0!important;transition:none!important}
+/* carregamento: logo no centro enchendo de laranja, contagem no centro; no fim o logo voa para o lado do nome */
+.loader{background:#03060d;transition:clip-path 1s var(--ease),background-color .7s var(--ease2)}
+.loader .ld-centro{display:flex;flex-direction:column;align-items:center;gap:clamp(18px,3vh,30px)}
+.loader .ld-logo{position:relative;display:block;width:clamp(150px,15vw,220px);aspect-ratio:391/257;transform-origin:0 0;transition:transform 1s cubic-bezier(.75,0,.2,1)}
+.loader .ld-logo b{position:absolute;inset:0;-webkit-mask:url(../assets/img/marca-rs/rab8-branco.svg) center/contain no-repeat;mask:url(../assets/img/marca-rs/rab8-branco.svg) center/contain no-repeat}
+.loader .ld-logo .base{background:#ffffff1c}
+.loader .ld-logo .enche{background:linear-gradient(0deg,#ff6a1a,#ff9a3c);clip-path:inset(calc(100% - var(--p,0%)) 0 0 0);filter:drop-shadow(0 0 18px #ff6a1a55)}
+.loader .num{position:static;font-size:clamp(1.5rem,2.6vw,2.4rem);letter-spacing:.04em;color:#ffffffd9;transition:opacity .4s var(--ease2)}
+.loader .bar{position:absolute;left:50%;bottom:clamp(28px,6vh,60px);translate:-50% 0;width:min(140px,30vw);height:2px}
+.loader.voa{background-color:transparent;pointer-events:none}
+.loader.voa .num,.loader.voa .bar{opacity:0}
+.loader.voa .ld-logo .base{opacity:0;transition:opacity .3s}
+/* (08/12 b) mais escuro de verdade: grão e luzes mais baixos; o nome do cabeçalho volta a ser uma palavra só */
+:root{--bg:#02040a}
+.fundo-home{background:radial-gradient(110% 80% at 50% 0%,#06101f 0%,var(--bg) 58%)!important}
+.fundo-home .grao{opacity:.035!important}
+.fundo-home .l1{opacity:.6}
+.fundo-home .l2{opacity:.45}
+.logo .nome{display:inline-block;white-space:nowrap}
+/* (08/12) páginas de marca com logo 3D no topo (js/marca3d.js) */
+.marca-head.com3d .marca-3d{position:relative;width:100%;height:min(58vh,600px);margin:1vh 0 2vh}
+.marca-head.com3d .marca-3d canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.marca-head.com3d h1 .palavra{display:block;height:clamp(46px,6.5vw,104px);width:auto;max-width:100%}
+.marca-head.com3d h1{line-height:1}
+/* Media Portal: azul-marinho do manual, logo branco, padrão do símbolo bem fraco ao fundo */
+body[data-marca="media-portal"]{background-color:var(--bg);background-image:url(../assets/marca/media-portal/mp-padrao.svg);background-size:280px;background-attachment:fixed}
+body[data-marca="media-portal"] .logo{color:#fff}
+/* (08/12 b) o logo 3D ocupa a largura toda do topo, com espaço para as ondas */
+.marca-head.com3d .marca-3d{grid-column:1/-1;height:min(64vh,660px);margin:-2vh 0 1vh}
+.marca-head.com3d{padding-top:clamp(90px,12vh,140px)}
+/* (08/12 c) bloco 3D da Media Portal no azul-marinho da marca */
+body[data-marca="media-portal"] .k3-palco{background:radial-gradient(70% 80% at 66% 55%,#1f3d63,#14273f 55%,#0c1a2c 100%)}
+
+/* 08/12 · menu "por cima": sombra suave em camadas sobre o conteúdo */
+.menu.open .c,.menu .c{box-shadow:0 2px 4px #0000002e,0 10px 24px #00000038,0 28px 60px #00000047,0 50px 110px #0000003d}
+
+/* 08/12 · troca de página: logo RAB8 no centro enche de laranja e vira a máscara que abre a página nova */
+.tr-veu{position:fixed;inset:0;z-index:2147483001;background:#05070c;pointer-events:none;display:grid;place-items:center;opacity:0;transition:opacity .4s cubic-bezier(.45,0,.25,1)}
+.tr-veu.on,.tr-veu.cheio{opacity:1}
+.tr-veu.cheio{transition:none}
+.tr-centro{display:flex;flex-direction:column;align-items:center;gap:clamp(16px,2.6vh,26px);transform:scale(.92);transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+.tr-veu.on .tr-centro,.tr-veu.cheio .tr-centro{transform:none}
+.tr-logo{position:relative;display:block;width:clamp(150px,15vw,220px);aspect-ratio:391/257}
+.tr-logo b{position:absolute;inset:0;-webkit-mask:url(../assets/img/marca-rs/rab8-branco.svg) center/contain no-repeat;mask:url(../assets/img/marca-rs/rab8-branco.svg) center/contain no-repeat}
+.tr-logo .base{background:#ffffff1c}
+.tr-logo .enche{background:linear-gradient(0deg,#ff6a1a,#ff9a3c);clip-path:inset(calc(100% - var(--p,0%)) 0 0 0);filter:drop-shadow(0 0 18px #ff6a1a55)}
+.tr-num{font:700 .72rem/1 var(--body);letter-spacing:.24em;color:#ffffff73;font-variant-numeric:tabular-nums}
+.tr-veu.abre .tr-centro{opacity:0;transition:opacity .25s}
+html.cz-escuro::before{background:#05070c!important}
+/* 08/12 · Trabalhos com o mesmo fundo da home */
+body[data-page="trabalhos"]:not(.pg-proj):not(.pg-marca){background:transparent}
+/* 08/12 · Media Portal mais fechado: marinho profundo com brilho que clareia para o azul (paleta do site: branco, azul claro, laranja, marinho) */
+body[data-marca="media-portal"]{--bg:#0b1628;--card:#0a1424;--line:#1d355a}
+body[data-marca="media-portal"] .k3-palco{background:radial-gradient(55% 65% at 66% 52%,#1d3d68 0%,#12284a 38%,#0b1a31 68%,#060e1c 100%)!important}
+body[data-marca="media-portal"] .k3-palco::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(30% 22% at 66% 80%,#e85a1814,transparent 70%)}
+/* 08/12 · topo da Media Portal "na frente do acervo": cena em tela cheia (parede de telas + símbolo à direita), texto à esquerda */
+body[data-marca="media-portal"] .marca-head.com3d{position:relative;min-height:100vh;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-content:center;row-gap:1.1em;padding-top:clamp(110px,14vh,150px);padding-bottom:5vh}
+body[data-marca="media-portal"] .marca-head.com3d .marca-3d{position:absolute;top:0;bottom:0;left:50%;width:100vw;height:auto;margin:0;transform:translateX(-50%);z-index:0;
+  background:radial-gradient(55% 65% at 66% 52%,#1d3d68 0%,#12284a 38%,#0b1a31 68%,#060e1c 100%)}
+body[data-marca="media-portal"] .marca-head.com3d .marca-3d::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(90deg,#060e1ccc 0%,#060e1c66 32%,transparent 55%),linear-gradient(0deg,var(--bg) 0%,transparent 22%),radial-gradient(30% 20% at 68% 86%,#e85a1814,transparent 70%)}
+body[data-marca="media-portal"] .marca-head.com3d>*:not(.marca-3d){position:relative;z-index:1;grid-column:1}
+body[data-marca="media-portal"] .marca-head.com3d dl{grid-column:1/-1;margin-top:auto}
+body[data-marca="media-portal"] .marca-head.com3d .voltar{position:absolute;top:clamp(100px,13vh,140px)}
+@media (max-width:900px){body[data-marca="media-portal"] .marca-head.com3d{grid-template-columns:1fr;align-content:end}body[data-marca="media-portal"] .marca-head.com3d .marca-3d::after{background:linear-gradient(0deg,var(--bg) 8%,#060e1ccc 45%,transparent 75%)}}
+body[data-marca="media-portal"] .marca-head.com3d>a.voltar{display:none}
+body[data-marca="media-portal"] .marca-head.com3d>dl{grid-column:1/-1!important;margin-top:4vh}
+/* 08/12 · cor mais forte (paleta do site da Media Portal: azul forte #2563eb, azul claro, laranja #e85a18, marinho) */
+body[data-marca="media-portal"] .marca-head.com3d .marca-3d{background:radial-gradient(52% 62% at 64% 50%,#2a63d6 0%,#1a46a8 30%,#10307a 55%,#0a1d4d 78%,#050f2b 100%)}
+body[data-marca="media-portal"] .marca-head.com3d .marca-3d::after{background:linear-gradient(90deg,#050f2be6 0%,#050f2b80 30%,transparent 55%),linear-gradient(0deg,var(--bg) 0%,transparent 22%),radial-gradient(28% 18% at 66% 88%,#e85a1833,transparent 70%)}
+body[data-marca="media-portal"] .k3-palco{background:radial-gradient(52% 62% at 64% 50%,#2a63d6 0%,#1a46a8 30%,#10307a 55%,#0a1d4d 78%,#050f2b 100%)!important}
+body[data-marca="media-portal"] .k3-palco::after{background:radial-gradient(28% 18% at 66% 88%,#e85a1833,transparent 70%)}
+/* 08/12 · laranja da marca na Media Portal (o logo principal tem a palavra em laranja) */
+body[data-marca="media-portal"] .eyebrow,body[data-marca="media-portal"] [style*="color:var(--or)"]{color:#ff7a30!important}
+body[data-marca="media-portal"] .marca-head.com3d>dl{border-top:1px solid transparent;border-image:linear-gradient(90deg,#ff7a30,#ff7a3033 60%,transparent) 1}
+body[data-marca="media-portal"] .marca-head.com3d>dl dd{text-shadow:0 1px 12px #050f2b}
+body[data-marca="media-portal"] .marca-head.com3d h1 .palavra{filter:drop-shadow(0 6px 24px #e85a1840)}
+body[data-marca="media-portal"] .marca-head.com3d .marca-3d::after{background:linear-gradient(90deg,#050f2be6 0%,#050f2b80 30%,transparent 55%),linear-gradient(0deg,var(--bg) 0%,#071637cc 18%,transparent 38%),radial-gradient(30% 20% at 66% 84%,#ff6a2440,transparent 70%)}
+body[data-marca="media-portal"] .k3-palco::after{background:radial-gradient(30% 20% at 64% 84%,#ff6a2440,transparent 70%)}
+body[data-marca="media-portal"] .dot{background:#ff7a30}
+/* 08/12 · padrão de logos sem emenda e mais claro */
+body[data-marca="media-portal"]{background-image:url(../assets/marca/media-portal/mp-padrao.svg?v=3)}
+/* 08/12 · bloco 3D entra com borda esfumada (sem linha dura cortando o padrão de logos) */
+body[data-marca="media-portal"] .k3-palco{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 10%,#000 90%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 10%,#000 90%,transparent 100%)}
+/* 08/12 · topo da ORAYON no mesmo formato da Media Portal: texto à esquerda (logo em cima), estrela 3D menor à direita */
+body[data-marca="orayon"] .marca-head.com3d{position:relative;min-height:100vh;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-content:center;row-gap:1.1em;padding-top:clamp(110px,14vh,150px);padding-bottom:5vh}
+body[data-marca="orayon"] .marca-head.com3d .marca-3d{position:absolute;top:0;bottom:0;left:50%;width:100vw;height:auto;margin:0;transform:translateX(-50%);z-index:0;
+  background:radial-gradient(34% 46% at 67% 50%,#3a1d7a99 0%,#24124f66 40%,transparent 72%),radial-gradient(22% 28% at 72% 42%,#ff6fc426,transparent 70%)}
+body[data-marca="orayon"] .marca-head.com3d .marca-3d::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,var(--bg) 0%,transparent 25%)}
+body[data-marca="orayon"] .marca-head.com3d>*:not(.marca-3d){position:relative;z-index:1;grid-column:1}
+body[data-marca="orayon"] .marca-head.com3d>a.voltar{display:none}
+body[data-marca="orayon"] .marca-head.com3d>dl{grid-column:1/-1!important;margin-top:4vh;border-top:1px solid transparent;border-image:linear-gradient(90deg,#ff6fc4,#a26bff66 50%,transparent) 1}
+body[data-marca="orayon"] .marca-head.com3d h1 .palavra{height:clamp(54px,7vw,112px);filter:drop-shadow(0 8px 30px #a26bff55)}
+@media (max-width:900px){body[data-marca="orayon"] .marca-head.com3d{grid-template-columns:1fr;align-content:end}}
+/* (08/12) Media Portal · "A marca fora da tela": impressos aprovados como mockups 3D aplicados (etapa7/mp_mockups.py) */
+.mk-grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.mk{margin:0}
+.mk-palco{position:relative;aspect-ratio:16/10;border-radius:16px;overflow:hidden;container-type:inline-size;perspective:1500px;
+  background:radial-gradient(90% 75% at 50% 30%,#1b3f86 0%,#0d2557 45%,#061433 100%);box-shadow:0 24px 60px #0009,inset 0 0 0 1px #ffffff12}
+.mk-palco::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(40% 30% at 50% 0%,#ff7a3014,transparent 70%)}
+.mk-cena{--rx:0deg;--ry:0deg;position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(var(--rx)) rotateY(var(--ry));transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+.mk-cena img{display:block;width:100%;height:100%;object-fit:cover}
+.mk-cena i{display:block;font-style:normal}
+.mk figcaption{display:flex;flex-direction:column;gap:3px;margin-top:12px}
+.mk figcaption b{font-weight:600;color:#fff;font-size:1.02rem}
+.mk figcaption span{color:#a9bfe0;font-size:.86rem}
+.mk-chao{display:none}
+.mk-stand .mk-palco,.mk-rollups .mk-palco{background:linear-gradient(180deg,transparent 69.6%,#ffffff14 69.7%,#0b1d46 70%,#040b1d 100%),radial-gradient(90% 75% at 50% 30%,#1b3f86 0%,#0d2557 45%,#061433 100%)}
+.mk-sombra{position:absolute;height:3cqw;border-radius:50%;background:radial-gradient(closest-side,#000c,transparent);filter:blur(4px)}
+/* stand: parede com a lona (e uma TV no lugar marcado na arte) + balcão com o adesivo na frente */
+.mk-parede{position:absolute;left:25cqw;top:3.5cqw;width:32.4cqw;height:40.5cqw;transform:translateZ(-60px) rotateY(-14deg);box-shadow:0 30px 60px #000a;transform-style:preserve-3d}
+.mk-tv{position:absolute;left:22%;top:23%;width:56%;height:18%;background:#000;border:.5cqw solid #111;border-radius:.6cqw;overflow:hidden;box-shadow:0 1cqw 2cqw #000b;transform:translateZ(10px)}
+.mk-balcao{position:absolute;left:52cqw;top:31cqw;width:18cqw;height:18cqw;transform-style:preserve-3d;transform:translateZ(80px) rotateY(-24deg)}
+.mk-balcao .f,.mk-balcao .t,.mk-balcao .l{position:absolute}
+.mk-balcao .f{inset:0;transform:translateZ(4.5cqw);box-shadow:inset 0 0 0 1px #ffffff14}
+.mk-balcao .t{left:0;right:0;top:calc(50% - 4.5cqw);height:9cqw;background:linear-gradient(#2a3a5c,#141d33);transform:rotateX(90deg) translateZ(9cqw)}
+.mk-balcao .l{top:0;bottom:0;left:calc(50% - 4.5cqw);width:9cqw;background:linear-gradient(90deg,#070b16,#0f1626);transform:rotateY(-90deg) translateZ(9cqw)}
+.mk-sombra.s1{left:47cqw;top:51cqw;width:28cqw}
+/* roll-ups: lona, barra em cima e base metálica embaixo */
+.mk-roll{position:absolute;top:5cqw;width:15.5cqw;height:38.75cqw;transform-style:preserve-3d}
+.mk-roll img{box-shadow:0 20px 40px #000a}
+.mk-roll .barra{position:absolute;left:-2%;right:-2%;top:-.5cqw;height:.7cqw;border-radius:.4cqw;background:linear-gradient(#e8edf5,#8a94a6)}
+.mk-roll .base{position:absolute;left:-9%;right:-9%;bottom:-1.9cqw;height:2cqw;border-radius:.5cqw .5cqw .9cqw .9cqw;background:linear-gradient(#f2f4f8 0%,#a3acbb 45%,#5c6577 100%);box-shadow:0 .8cqw 1.4cqw #000b}
+.mk-roll.r1{left:27cqw;transform:translateZ(30px) rotateY(22deg)}
+.mk-roll.r2{left:56cqw;transform:translateZ(0) rotateY(-20deg)}
+.mk-sombra.s2{left:24cqw;top:44.5cqw;width:22cqw}
+.mk-sombra.s3{left:53cqw;top:44.5cqw;width:22cqw}
+/* flyer: frente e verso deitados na mesa */
+.mk-flyer .mk-palco{background:radial-gradient(80% 70% at 50% 40%,#22406f 0%,#13284b 50%,#081428 100%)}
+.mk-mesa{position:absolute;inset:0;transform-style:preserve-3d;transform:translateY(4cqw) rotateX(52deg)}
+.mk-folha{position:absolute;width:27cqw;height:38.2cqw;box-shadow:0 2.5cqw 4cqw #000b,0 .3cqw .6cqw #0008}
+.mk-folha.v{left:44cqw;top:3cqw;transform:rotateZ(14deg)}
+.mk-folha.f{left:26cqw;top:6cqw;transform:rotateZ(-9deg) translateZ(2px)}
+/* perfume de carro: duas tags penduradas por um fio, balançando */
+.mk-fio{position:absolute;top:-2cqw;width:1px;height:14cqw;background:linear-gradient(#ffffff00,#d9dfe8);transform-origin:top}
+.mk-tag{position:absolute;width:15cqw;height:18.75cqw;border-radius:1.2cqw;overflow:hidden;box-shadow:0 2cqw 3.5cqw #000b;transform-origin:50% -12cqw}
+.mk-tag .furo{position:absolute;left:calc(50% - .7cqw);top:.8cqw;width:1.4cqw;height:1.4cqw;border-radius:50%;background:#061433;box-shadow:inset 0 0 0 .25cqw #ffffffaa}
+.mk-fio.f1{left:39.5cqw}.mk-tag.t1{left:32cqw;top:12cqw;animation:mk-balanca 5.5s ease-in-out infinite;transform:translateZ(40px)}
+.mk-fio.f2{left:60.5cqw;height:18cqw}.mk-tag.t2{left:53cqw;top:16cqw;animation:mk-balanca 6.5s ease-in-out -2s infinite;transform:translateZ(-30px)}
+@keyframes mk-balanca{0%,100%{rotate:-4deg}50%{rotate:4deg}}
+@media (max-width:760px){.mk-grade{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.mk-tag{animation:none!important}.mk-cena{transition:none}}
+/* (08/12) cards de soluções: uma linha fina, sem fundo preto (PNG transparente); feed mais rápido */
+.sec-cards .fila-cards{gap:8px;animation-duration:70s}
+.sec-cards .fila-cards img{height:clamp(48px,4.4vw,64px);border-radius:0;filter:drop-shadow(0 6px 10px #0007)}
+.sec-fila .fila-mural{animation-duration:48s}
+/* (08/12 b) mockups realistas (Flow) com parallax de profundidade (js/prof-mk.js); o perfume pende do retrovisor do carro */
+.mk-palco{perspective:none}
+.mk-foto-box{position:absolute;inset:0}
+.mk-foto-box .mk-foto{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.064)}
+.mk-foto-box .mk-gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.mk-foto-box.com-gl .mk-foto{visibility:hidden}
+.mk-palco::after{background:linear-gradient(0deg,#0614337a,transparent 30%)}
+.mk-penduricalho{position:absolute;inset:0;pointer-events:none;transform:translate(calc(var(--mx,0) * -1.6cqw),calc(var(--my,0) * -.8cqw))}
+.mk-perfume .mk-fio{top:7.5cqw;height:10cqw;background:linear-gradient(#2a2a2a,#d9dfe8)}
+.mk-perfume .mk-fio.f1{left:45cqw}.mk-perfume .mk-fio.f2{left:55.5cqw;height:11.5cqw}
+.mk-perfume .mk-tag{width:15cqw;height:18.75cqw;transform-origin:50% -10cqw}
+.mk-perfume .mk-tag.t1{left:37.5cqw;top:17.5cqw;transform:none;animation:mk-balanca 4.8s ease-in-out infinite}
+.mk-perfume .mk-tag.t2{left:48cqw;top:19cqw;transform:scale(.92);filter:brightness(.82);animation:mk-balanca 5.6s ease-in-out -1.7s infinite}
+.mk-perfume .mk-tag{box-shadow:0 1.6cqw 3cqw #000c,0 0 0 1px #ffffff1a}
+
+/* (08/12) cordinhas com física (js/mk-corda.js): o script posiciona e gira as etiquetas; os fios rígidos saem */
+.mk-penduricalho.com-corda{transform:none}
+.mk-penduricalho.com-corda .mk-fio{display:none}
+.mk-penduricalho.com-corda .mk-tag{left:0!important;top:0!important;animation:none!important;transform-origin:50% 1.5cqw!important}
+.mk-penduricalho.com-corda .mk-tag.t2{z-index:1}.mk-penduricalho.com-corda .mk-tag.t1{z-index:2}
+.mk-corda{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
+/* (08/12 b) uma etiqueta só, frente e verso: a caixa é 3D (sem recorte), cada face tem o próprio cantinho e sombra */
+.mk-perfume .mk-tag.dupla{width:17cqw;height:21.25cqw;overflow:visible;border-radius:0;box-shadow:none;background:none;transform-style:preserve-3d}
+.mk-tag.dupla .face{position:absolute;inset:0;border-radius:1.2cqw;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 1.6cqw 3cqw #000a,0 0 0 1px #ffffff1a}
+.mk-tag.dupla .face img{display:block;width:100%;height:100%;object-fit:cover}
+.mk-tag.dupla .face.ve{transform:rotateY(180deg)}
+.mk-tag.dupla .face::after{content:"";position:absolute;inset:0;background:#000;opacity:var(--sombra,0);pointer-events:none}
+/* (08/12 d) perfume "na mão": clique traz a etiqueta para a frente, fundo desfocado, botões Virar e ✕ */
+.mk-perfume .mk-palco{cursor:pointer}
+.mk-perfume .mk-foto-box{transition:filter .6s ease}
+.mk-perfume .mk-palco.vendo .mk-foto-box{filter:blur(9px) brightness(.62) saturate(1.1)}
+.mk-corda{transition:opacity .35s}
+.mk-palco.vendo .mk-corda{opacity:0}
+.mk-palco.vendo .mk-tag.dupla{z-index:4}
+.mk-ver-ctl{position:absolute;left:50%;bottom:2.6cqw;transform:translate(-50%,1cqw);display:flex;gap:.8cqw;z-index:5;opacity:0;pointer-events:none;transition:opacity .35s,transform .35s}
+.mk-palco.vendo .mk-ver-ctl{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.mk-ver-ctl button{font:600 clamp(12px,1.5cqw,15px)/1 inherit;color:#fff;background:#ffffff22;border:1px solid #ffffff44;border-radius:99px;padding:.9em 1.4em;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:background .2s}
+.mk-ver-ctl button:hover{background:var(--or,#ff7a30);border-color:transparent}
+.mk-ver-ctl .fecha{padding:.9em 1.1em}
+.mk-dica{position:absolute;right:2cqw;bottom:2cqw;z-index:5;font:500 clamp(11px,1.3cqw,13px)/1 inherit;color:#fff;background:#00000059;border:1px solid #ffffff2e;border-radius:99px;padding:.75em 1.1em;opacity:0;transition:opacity .3s;pointer-events:none;backdrop-filter:blur(6px)}
+.mk-palco:hover .mk-dica{opacity:1}.mk-palco.vendo .mk-dica{opacity:0}
+.mk-perfume .mk-penduricalho{z-index:3}
+/* (08/12 e) etiqueta desenhada 2× (o JS encolhe pela metade): nítida quando vem para a frente */
+.mk-perfume .mk-tag.dupla{width:34cqw;height:42.5cqw}
+.mk-penduricalho.com-corda .mk-tag.dupla{transform-origin:50% 3cqw!important}
+.mk-tag.dupla .face{border-radius:2.4cqw;box-shadow:0 3.2cqw 6cqw #000a,0 0 0 2px #ffffff1a}
+.mk-tag.dupla .furo{left:calc(50% - 1.4cqw);top:1.6cqw;width:2.8cqw;height:2.8cqw;box-shadow:inset 0 0 0 .5cqw #ffffffaa}
+/* (08/12 f) "ver de perto" genérico (js/mk-perto.js): flyer e outras peças com frente e verso */
+.mk-palco[data-perto]{cursor:pointer}
+.mk-palco .mk-foto-box{transition:filter .6s ease}
+.mk-palco.vendo .mk-foto-box{filter:blur(9px) brightness(.6) saturate(1.1)}
+.mk-perto{position:absolute;inset:0;z-index:4;pointer-events:none}
+.mk-perto .carta{position:absolute;left:50%;top:44%;height:101.2cqw;aspect-ratio:1061/1500;transform-style:preserve-3d;pointer-events:auto}
+.mk-perto .face{position:absolute;inset:0;border-radius:1.1cqw;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 6.6cqw 13cqw #000b,0 0 0 1px #ffffff14;background:#0b1a3a}
+.mk-perto .face img{display:block;width:100%;height:100%;object-fit:cover}
+.mk-perto .face.ve{transform:rotateY(180deg)}
+.mk-palco:not(.vendo) .mk-perto .carta{pointer-events:none}
+
+/* (10/12) virar intuitivo: em cima da peça aberta o cursor vira o ícone de girar (clique vira); fora dela, afastar (clique fecha) */
+.mk-palco.vendo{cursor:zoom-out}
+.mk-palco.vendo .carta,.mk-palco.vendo .mk-tag.dupla{cursor:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='34' height='34' viewBox='0 0 34 34'><circle cx='17' cy='17' r='15' fill='%23ff7a30' stroke='white' stroke-width='2'/><path d='M10.5 17a6.5 6.5 0 0 1 11.6-4' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round'/><path d='M23.5 17a6.5 6.5 0 0 1-11.6 4' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round'/><path d='M23.6 8.6v4.8h-4.8' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/><path d='M10.4 25.4v-4.8h4.8' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/></svg>") 17 17,pointer}
+.mk-palco.vendo .mk-tag.dupla{pointer-events:auto}
+.mk-palco.vendo .mk-ver-ctl button{cursor:pointer}
+/* (10/12) subtítulo pequeno (tags) em destaque: na tela de Trabalhos, sempre o laranja da minha marca;
+   dentro da página de um cliente, a cor do cliente (--or da página: ORAYON roxo, Pavoni verde, Media Portal laranja) */
+.cards .cardp .tags{color:var(--or)!important}
+body[data-marca] .eyebrow.tags{color:var(--or)}
+
+/* (10/12) saída: enquanto o logo vazado fecha, o logo do centro fica escondido; ao fechar, aparece */
+.tr-veu.fecha .tr-centro{opacity:0;transition:none}
+/* (10/12 b) troca de página sem piscar: a página nova já nasce com o logo cinza no mesmo lugar do véu (antes do JS);
+   cinza mais suave; ao fechar o logo vazado na saída, o logo cinza entra num fade curto */
+.tr-logo .base{background:#ffffff12}
+/* (10/12 c) enchimento do logo por transform (compositor): a camada laranja sobe dentro do logo */
+.tr-logo .enche{background:none;clip-path:none;overflow:hidden}
+.tr-logo .enche>i{position:absolute;inset:0;display:block;background:linear-gradient(0deg,#ff6a1a,#ff9a3c);transform:translateY(calc(100% - var(--p,0%)));will-change:transform}
+/* 10/12 · topo da Pavoni no formato da ORAYON: texto à esquerda (logo tradicional em cima), espiral 3D à direita sobre o verde da marca */
+body[data-marca="pavoni-tratorpe-as"] .marca-head.com3d{position:relative;min-height:100vh;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-content:center;row-gap:1.1em;padding-top:clamp(110px,14vh,150px);padding-bottom:5vh}
+body[data-marca="pavoni-tratorpe-as"] .marca-head.com3d .marca-3d{position:absolute;top:0;bottom:0;left:50%;width:100vw;height:auto;margin:0;transform:translateX(-50%);z-index:0;
+  background:radial-gradient(40% 55% at 67% 50%,#1f7a0a 0%,#0f4a06 38%,#072a05 66%,transparent 100%),radial-gradient(20% 26% at 70% 40%,#48ff0024,transparent 70%)}
+body[data-marca="pavoni-tratorpe-as"] .marca-head.com3d .marca-3d::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#050a06cc 0%,#050a0666 30%,transparent 55%),linear-gradient(0deg,var(--bg) 0%,transparent 25%)}
+body[data-marca="pavoni-tratorpe-as"] .marca-head.com3d>*:not(.marca-3d){position:relative;z-index:1;grid-column:1}
+body[data-marca="pavoni-tratorpe-as"] .marca-head.com3d>a.voltar{display:none}
+body[data-marca="pavoni-tratorpe-as"] .marca-head.com3d>dl{grid-column:1/-1!important;margin-top:4vh;border-top:1px solid transparent;border-image:linear-gradient(90deg,#48ff00,#48ff0044 50%,transparent) 1}
+body[data-marca="pavoni-tratorpe-as"] .marca-head.com3d h1 .palavra{height:clamp(70px,9vw,150px);filter:drop-shadow(0 8px 30px #48ff0040)}
+@media (max-width:900px){body[data-marca="pavoni-tratorpe-as"] .marca-head.com3d{grid-template-columns:1fr;align-content:end}}

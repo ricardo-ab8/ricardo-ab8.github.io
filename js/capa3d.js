@@ -9,26 +9,30 @@ if (box && !matchMedia('(prefers-reduced-motion: reduce)').matches) iniciar();
 
 function iniciar() {
   const cel = innerWidth < 760;
-  const r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  r.setPixelRatio(Math.min(devicePixelRatio, cel ? 1.5 : 2));
+  const leve = cel || matchMedia('(pointer: coarse)').matches;   // celular/tablet: modo leve (menos pixels, sombra simples, sem a 2ª passada)
+  const r = new THREE.WebGLRenderer({ antialias: true, powerPreference: leve ? 'default' : 'high-performance' });
+  r.setPixelRatio(Math.min(devicePixelRatio, leve ? 1.25 : 2));
   r.toneMapping = THREE.AgXToneMapping; r.toneMappingExposure = 0.74; r.outputColorSpace = THREE.SRGBColorSpace;
-  r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+  r.shadowMap.enabled = true; r.shadowMap.type = leve ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
   box.querySelector('.ph')?.remove();
   box.prepend(r.domElement); r.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y';
 
   const scene = new THREE.Scene();
-  // fundo: degradê suave (centro mais claro), com leve tom da cor principal das bolas; ruído fino evita faixas
+  // fundo (03/12): iluminação azul clara no centro indo para o azul-escuro nas bordas; ruído fino evita faixas
   const lin = (h) => new THREE.Color(h);                 // THREE.Color já guarda em linear
-  const uFundo = { cc: { value: lin('#3a3e44') }, cm: { value: lin('#25282d') }, cb: { value: lin('#121417') }, tom: { value: lin('#ff4400') }, asp: { value: 1 } };
+  const uFundo = { cc: { value: lin('#1d3558') }, cm: { value: lin('#122039') }, cb: { value: lin('#080e1a') }, tom: { value: lin('#5aa8ff') }, asp: { value: 1 } };
   const fundo = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     uniforms: uFundo, depthWrite: false, depthTest: false,
     vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,.9999,1.);}',
     fragmentShader: `varying vec2 v;uniform vec3 cc,cm,cb,tom;uniform float asp;
       float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
-      void main(){vec2 d=(v-vec2(.5,.55))*vec2(asp,1.);float r=length(d)/max(asp*.62,.8);
-        vec3 c=mix(cc,cm,smoothstep(0.,.45,r));c=mix(c,cb,smoothstep(.45,1.,r));
-        c=mix(c,c*(.4+tom*2.2),.32*(1.-smoothstep(0.,1.1,r)*.5));
-        c+=(h(gl_FragCoord.xy)-.5)*.004;gl_FragColor=vec4(c,1.);}` }));
+      void main(){vec2 d=(v-vec2(.5,.55))*vec2(asp,1.);float r=length(d*vec2(.75,1.))/max(asp*.62,.8);
+        float k=1.-exp(-r*r*2.2);vec3 c=mix(mix(cm,tom*.11,.35),cm,smoothstep(0.,.9,k));   // o miolo do degradê é a cor principal, bem escura e dissipada
+        c=mix(c,cb,smoothstep(.55,1.,k));
+        c+=(h(gl_FragCoord.xy)-.5)*.004;gl_FragColor=vec4(c,1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        }` }));
   fundo.frustumCulled = false; fundo.renderOrder = -1; scene.add(fundo);
   const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 100); cam.position.set(0, 0, 15);
 
@@ -43,14 +47,14 @@ function iniciar() {
   soft(10, 2, 0, -2, 14, Math.PI, 0, 1.2);         // rebatedor fraco na frente
   const pm = new THREE.PMREMGenerator(r); scene.environment = pm.fromScene(estudio, 0.03).texture; scene.environmentIntensity = 0.8;
   const sol = new THREE.DirectionalLight(0xffffff, 2.1); sol.position.set(-6, 9, 10);
-  sol.castShadow = true; sol.shadow.mapSize.set(cel ? 1024 : 2048, cel ? 1024 : 2048); sol.shadow.radius = 6; sol.shadow.bias = -0.0004; if ('intensity' in sol.shadow) sol.shadow.intensity = 0.65; sol.shadow.normalBias = 0.03;
+  sol.castShadow = true; sol.shadow.mapSize.set(leve ? 512 : 2048, leve ? 512 : 2048); sol.shadow.radius = 6; sol.shadow.bias = -0.0004; if ('intensity' in sol.shadow) sol.shadow.intensity = 0.65; sol.shadow.normalBias = 0.03;
   Object.assign(sol.shadow.camera, { left: -12, right: 12, top: 9, bottom: -9, near: 1, far: 40 }); scene.add(sol);
   const contra = new THREE.DirectionalLight(0xffffff, 0.7); contra.position.set(7, -3, -6); scene.add(contra);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x2a2c30, 0.35));
 
   // ---------- materiais: branco, preto e laranja, foscos e brilhantes
-  const fosco = (c, rg = 0.62) => new THREE.MeshPhysicalMaterial({ color: c, roughness: rg, metalness: 0 });
-  const brilho = (c, rg = 0.16) => new THREE.MeshPhysicalMaterial({ color: c, roughness: rg, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.06 });
+  const fosco = (c, rg = 0.62) => new (leve ? THREE.MeshStandardMaterial : THREE.MeshPhysicalMaterial)({ color: c, roughness: rg, metalness: 0 });
+  const brilho = (c, rg = 0.16) => (leve ? new THREE.MeshStandardMaterial({ color: c, roughness: Math.max(0.08, rg * 0.6), metalness: 0 }) : new THREE.MeshPhysicalMaterial({ color: c, roughness: rg, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.06 }));
   const MAT = [
     fosco('#d9dadc'), brilho('#e4e5e7'),          // branco
     fosco('#0b0c0e', 0.7), brilho('#060708', 0.12), // preto
@@ -60,11 +64,12 @@ function iniciar() {
   // clique troca as duas cores de destaque (como no Lusion); branco e preto ficam
   const PALETAS = [['#ff4400', '#0a1cd6'], ['#5cc400', '#ff4400'], ['#0a1cd6', '#5cc400'], ['#ff1f5a', '#0a1cd6'], ['#ffb000', '#0a1cd6']];
   let paleta = 0; const alvoCor = [new THREE.Color(PALETAS[0][0]), new THREE.Color(PALETAS[0][1])];
-  const trocaCor = () => { paleta = (paleta + 1) % PALETAS.length; alvoCor[0].set(PALETAS[paleta][0]); alvoCor[1].set(PALETAS[paleta][1]); };
+  const alvoFundo = new THREE.Color('#5aa8ff');   // começa azul claro; a cada clique o fundo vira a cor principal da paleta
+  const trocaCor = () => { paleta = (paleta + 1) % PALETAS.length; alvoCor[0].set(PALETAS[paleta][0]); alvoCor[1].set(PALETAS[paleta][1]); alvoFundo.set(PALETAS[paleta][0]); };
   const PESO = [3, 2, 2, 3, 2, 3, 2, 3];                // quantas de cada no sorteio (mais laranja brilhante e preto brilhante, como na referência)
   const sorteio = PESO.flatMap((p, i) => Array(p).fill(i));
 
-  const N = cel ? 22 : 46, R = cel ? 0.85 : 1.02;   // todas do mesmo tamanho
+  const N = cel ? 16 : 26, R = 1.5;   // menos bolas e maiores, enchendo o quadro (todas do mesmo tamanho)
   // ---------- formas (2 cliques rápidos trocam o conjunto; dentro do conjunto elas se misturam)
   const caixaRedonda = (s, rr) => {                     // cubo de cantos arredondados, sem addons
     const g = new THREE.BoxGeometry(s, s, s, 10, 10, 10), pos = g.attributes.position, h = s / 2 - rr, v = new THREE.Vector3(), q = new THREE.Vector3();
@@ -73,7 +78,7 @@ function iniciar() {
     g.computeVertexNormals(); return g; };
   const cil = new THREE.CylinderGeometry(R * 0.36, R * 0.36, R * 2, 40);
   const GEO = {
-    esfera: new THREE.SphereGeometry(R, 64, 48),
+    esfera: new THREE.SphereGeometry(R, leve ? 32 : 64, leve ? 24 : 48),
     capsula: new THREE.CapsuleGeometry(R * 0.55, R * 0.9, 12, 32),
     rosca: new THREE.TorusGeometry(R * 0.66, R * 0.32, 32, 64),
     cubo: caixaRedonda(R * 1.45, R * 0.24),
@@ -115,7 +120,7 @@ function iniciar() {
   }
 
   // ---------- distorção líquida (rastro do mouse)
-  const rt = new THREE.WebGLRenderTarget(1, 1, { samples: 4 });
+  const rt = new THREE.WebGLRenderTarget(1, 1, { samples: leve ? 0 : 4 });
   const NP = 24; const pts = Array.from({ length: NP }, () => new THREE.Vector3(-9, -9, 1));
   const post = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     uniforms: { tex: { value: rt.texture }, pts: { value: pts }, asp: { value: 1 } },
@@ -154,6 +159,7 @@ function iniciar() {
   box.addEventListener('click', (e) => { if (e.target.closest('a,button')) return;
     clearTimeout(tCor); if (e.detail >= 2) trocaForma(); else tCor = setTimeout(trocaCor, 260); });
   box.style.cursor = 'pointer';
+  const desenhar = () => { if (leve) { r.setRenderTarget(null); r.render(scene, cam); } else { r.setRenderTarget(rt); r.render(scene, cam); r.setRenderTarget(null); r.render(postScene, postCam); } };
   let visivel = true; new IntersectionObserver(([e]) => { visivel = e.isIntersecting; }).observe(box);
 
   // ---------- laço (física calma: mola até o lugar, atrito forte; o mouse empurra conforme a velocidade dele)
@@ -162,15 +168,16 @@ function iniciar() {
     requestAnimationFrame(passo);
     if (!visivel || document.hidden) { relogio.getDelta(); return; }
     const dt = Math.min(relogio.getDelta(), 1 / 30);
-    { const k = 1 - Math.exp(-6 * dt); for (let i = 4; i < 8; i++) MAT[i].color.lerp(alvoCor[i < 6 ? 0 : 1], k); uFundo.tom.value.lerp(alvoCor[0], k); uFundo.asp.value = cam.aspect; }   // cor desliza para a nova paleta
-    if (!soltou) { r.setRenderTarget(rt); r.render(scene, cam); r.setRenderTarget(null); r.render(postScene, postCam); return; }
-    const raioMouse = cel ? 2.6 : 3.4;
+    { const k = 1 - Math.exp(-6 * dt); for (let i = 4; i < 8; i++) MAT[i].color.lerp(alvoCor[i < 6 ? 0 : 1], k); uFundo.tom.value.lerp(alvoFundo, k); uFundo.asp.value = cam.aspect; }   // cor desliza para a nova paleta
+    if (!soltou) { desenhar(); return; }
+    const raioMouse = R * 2.7;
+    const ar = Math.min(3, Math.max(0.6, cam.aspect)), gx = 3.2 / (ar * ar);   // gravidade mais fraca na largura: o monte se espalha no formato do quadro
     const paredeY = Math.tan(cam.fov * Math.PI / 360) * cam.position.z, paredeX = paredeY * cam.aspect;
     if (mundo.x < 90 && antes.x < 90) velM.subVectors(mundo, antes).divideScalar(Math.max(dt, 1e-3)); else velM.set(0, 0, 0);
     antes.copy(mundo); const vm = Math.min(velM.length(), 40);
     for (const c of corpos) {
       const p = c.o.position;
-      c.v.x -= p.x * 1.6 * dt; c.v.y -= p.y * 3.2 * dt; c.v.z -= p.z * 2.4 * dt;                 // gravidade para o centro: juntam e se misturam
+      c.v.x -= p.x * gx * dt; c.v.y -= p.y * 3.2 * dt; c.v.z -= p.z * 2.4 * dt;                 // gravidade para o centro: juntam e se misturam
       tmp.copy(p).sub(mundo); tmp.z = 0; const d = tmp.length();
       if (d < raioMouse) {                                                                            // o mouse repele forte e rápido
         const f = 1 - d / raioMouse;
@@ -199,7 +206,7 @@ function iniciar() {
         vRel.subVectors(b.v, a.v); const vr = vRel.length(); if (vr > 4) { eixo.crossVectors(tmp, vRel).multiplyScalar(0.12 * (1 - 4 / vr) / Math.max(tmp.length(), 1e-3)); a.w.sub(eixo); b.w.add(eixo); } else { const atr = Math.exp(-5 * dt); a.w.multiplyScalar(atr); b.w.multiplyScalar(atr); } }   // encostadas: o atrito freia o giro   // batida passa giro
     }
     for (const p of pts) p.z = Math.min(1, p.z + dt * 0.8);  // rastro some
-    r.setRenderTarget(rt); r.render(scene, cam); r.setRenderTarget(null); r.render(postScene, postCam);
+    desenhar();
   };
   passo();
   window.RS_CAPA = { giro: () => corpos.reduce((s, c) => s + c.w.length(), 0) / corpos.length, corpos: () => corpos.length, mexeu: () => mexeu };

@@ -15,7 +15,7 @@
   // ---------- música: da casca (contínua) ou desta página (sozinha)
   const musicaLocal = (() => {
     if (casca) return null;
-    const m = new Audio(base + 'musica-ambiente' + ext); m.loop = true; m.preload = 'auto'; m.volume = 0;
+    const m = new Audio(base + 'musica-ambiente' + ext); m.loop = true; m.preload = 'none'; m.volume = 0;
     const t = parseFloat(ss.get('rs-som-t') || '0');
     if (t > 0) m.addEventListener('loadedmetadata', () => { try { m.currentTime = t % (m.duration || 1e9); } catch {} }, { once: true });
     addEventListener('pagehide', () => ss.set('rs-som-t', String(m.currentTime || 0)));
@@ -83,8 +83,19 @@
     if (e.target.closest('.voltar-topo')) return;   // ele aciona o Voltar da página, que já toca o som
     if (e.target.closest('a.cardp')) naCasca('whoosh-card', 0.75, 'whoosh-grande');          // IDA (mais alto)
     else if (e.target.closest('a.voltar')) naCasca('whoosh-volta', 0.75, 'whoosh-grande');   // VOLTA: o mesmo whoosh ao contrário
-    else if (e.target.closest('a')) tocar('troca-pagina', 0.2);
+    else if (e.target.closest('a')) {
+      // (08/12) troca de página interna: o som toca quando o logo abre a página nova (evento rs:abre), não no clique
+      const a = e.target.closest('a'), u = new URL(a.href, location.href);
+      const interna = a.target !== '_blank' && u.origin === location.origin && !(u.hash && u.pathname === location.pathname);
+      if (!interna) tocar('troca-pagina', 0.2);
+    }
     else if (e.target.closest('button,.reel .box')) tocar('clique-botao', 0.2);
   }, true);
+  // (08/12) o logo da transição abriu a página nova: agora sim o som de troca (pela casca, que tem permissão de áudio)
+  document.addEventListener('rs:abre', () => {
+    if (!M.ligado()) return;
+    if (casca) { try { const au = new window.parent.Audio(new URL(base + 'troca-pagina' + ext, location.href).href); au.volume = Math.min(1, 0.35 * VOL_GERAL_EFEITOS); au.play().catch(() => {}); return; } catch {} }
+    tocar('troca-pagina', 0.3);
+  });
   window.RS_SOM = { estado: () => ({ ...M.estado(), casca: !!casca, carregados: Object.keys(buf).length }) };
 })();

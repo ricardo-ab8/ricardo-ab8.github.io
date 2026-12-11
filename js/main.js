@@ -18,13 +18,13 @@
   // ---------- header, menu, carregamento e cortina (iguais em todas as páginas)
   // raiz do site a partir do próprio main.js (nas páginas de projeto é '../'): sem isso, 'index.html' vira projeto/index.html (erro)
   const raiz = ((document.querySelector('script[src*="js/main.js"]') || { getAttribute: () => 'js/main.js' }).getAttribute('src') || 'js/main.js').split('?')[0].replace('js/main.js', '');
-  const links = [[raiz + 'inicio.html', 'Início', 'inicio'], [raiz + 'trabalhos.html', 'Trabalhos', 'trabalhos'], ['https://ricardo-ab8.github.io/producao-de-video-com-ia/', 'Curso', 'curso'], [raiz + 'inicio.html#processo', 'Sobre', 'sobre'], [raiz + 'inicio.html#contato', 'Contato', 'contato']];
+  const links = [[raiz + 'inicio.html', 'Início', 'inicio'], [raiz + 'trabalhos.html', 'Trabalhos', 'trabalhos'], ['https://ricardo-ab8.github.io/producao-de-video-com-ia/', 'Curso', 'curso'], [raiz + 'loja.html', 'Loja', 'loja'], [raiz + 'inicio.html#processo', 'Sobre', 'sobre'], [raiz + 'inicio.html#contato', 'Contato', 'contato']];
   const coluna = '<span><i>' + Array.from({ length: 10 }, (_, d) => `<b>${d}</b>`).join('') + '</i></span>';
   document.body.insertAdjacentHTML('afterbegin', `
-    <div class="loader" id="loader" hidden><div class="bar"><i></i></div><div class="num" aria-hidden="true">${coluna.repeat(3)}</div></div>
+    <div class="loader" id="loader" hidden><div class="ld-centro"><i class="ld-logo" aria-hidden="true"><b class="base"></b><b class="enche"></b></i><div class="num" aria-hidden="true">${coluna.repeat(3)}</div></div><div class="bar"><i></i></div></div>
     <div class="curtain" id="curtain" aria-hidden="true"></div>
     <header class="hdr">
-      <a class="logo" href="${raiz}inicio.html">Ricardo Studio</a>
+      <a class="logo" href="${raiz}inicio.html"><i class="marca" aria-hidden="true"></i>Ricardo Studio</a>
       <p class="intro"><span class="ln" style="--l:0"><span>Vídeo, motion, design e IA</span></span><span class="ln" style="--l:1"><span>com direção. Do briefing à entrega,</span></span><span class="ln" style="--l:2"><span>para marcas que querem aparecer.</span></span></p>
       <div class="acts">
         <button class="som" id="som" aria-label="Ligar som" aria-pressed="false"><i><b></b><b></b><b></b></i></button>
@@ -38,6 +38,30 @@
       <a class="c curso" href="https://ricardo-ab8.github.io/producao-de-video-com-ia/"><span>Curso · vídeo com IA</span><i class="fa" aria-hidden="true">&#xf08e;</i></a>
     </div>`);
 
+  // ---------- rastro do mouse como "lente líquida" (o mesmo efeito da capa 3D), no site todo (03/12).
+  // A capa distorce a própria cena 3D; no resto da página o equivalente leve são gotas de vidro que seguem o
+  // mouse: desfocam e realçam o que está embaixo, com a borda vermelha/azul da aberração cromática. Sem WebGL.
+  if (matchMedia('(pointer: fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const NG = 14, gotas = [], cam = document.createElement('div'); cam.className = 'lente-rastro'; cam.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < NG; i++) { const g = document.createElement('i'); cam.append(g); gotas.push({ el: g, x: -999, y: -999, v: 0 }); }
+    document.body.append(cam);
+    let mx = -999, my = -999, ux = -999, uy = -999, cab = 0, ativo = false, naCapa = false;
+    addEventListener('pointermove', (e) => {
+      mx = e.clientX; my = e.clientY; naCapa = !!(e.target.closest && e.target.closest('#capa3d'));
+      if (Math.hypot(mx - ux, my - uy) > 14) { const g = gotas[cab]; g.x = mx; g.y = my; g.v = naCapa ? 0 : 1; cab = (cab + 1) % NG; ux = mx; uy = my; }
+      if (!ativo) { ativo = true; requestAnimationFrame(passo); }
+    }, { passive: true });
+    let t0 = performance.now();
+    function passo(t) {
+      const dt = Math.min(0.05, (t - t0) / 1000); t0 = t; let vivo = false;
+      for (const g of gotas) {
+        if (g.v > 0) { g.v = Math.max(0, g.v - dt * 1.4); vivo = true; }
+        const s = g.v; g.el.style.transform = `translate3d(${g.x}px,${g.y}px,0) translate(-50%,-50%) scale(${(0.35 + s * 0.65).toFixed(3)})`; g.el.style.opacity = (s * s).toFixed(3);
+      }
+      if (vivo) requestAnimationFrame(passo); else ativo = false;
+    }
+  }
+
   // ---------- dentro da casca (index.html): links para fora do site abrem por cima dela, não dentro do iframe
   const naCasca = (() => { try { return window.parent !== window && !!window.parent.RS_SHELL; } catch { return false; } })();
   const raizAbs = new URL(raiz || './', location.href).href;
@@ -49,7 +73,7 @@
   // ---------- menu
   const menu = $('#menu'), btn = $('#btnMenu');
   // o painel do menu tem a largura exata do grupo de botões (do som até o Fechar), alinhado embaixo dele
-  const alinharMenu = () => { const a = $('.hdr .acts').getBoundingClientRect(); menu.style.width = Math.max(260, a.width) + 'px'; menu.style.right = (innerWidth - a.right) + 'px'; menu.style.top = (a.bottom + 10) + 'px'; };
+  const alinharMenu = () => { const a = $('.hdr .acts').getBoundingClientRect(); menu.style.width = Math.min(innerWidth - 24, Math.max(300, a.width)) + 'px'; menu.style.right = (innerWidth - a.right) + 'px'; menu.style.top = (a.bottom + 10) + 'px'; };
   addEventListener('resize', alinharMenu);
   const setMenu = (abrir) => {
     if (abrir) alinharMenu();
@@ -68,7 +92,7 @@
   const direcao = (d) => {
     if (menu.classList.contains('open')) return;
     acum = Math.sign(d) === Math.sign(acum) ? acum + d : d;
-    if (document.body.classList.contains('com-voltar')) return;   // páginas de projeto/marca: o cabeçalho fica sempre
+    // projeto/marca também escondem (pedido 03/12): o cabeçalho, com o Voltar, volta ao rolar para cima
     if (acum > 40) hdr.classList.add('some'); else if (acum < -30) hdr.classList.remove('some');
   };
   addEventListener('scroll', () => { const y = scrollY; direcao(y - ultimoY); ultimoY = y; hdr.classList.toggle('topo', y < 40); }, { passive: true });
@@ -80,7 +104,7 @@
       document.body.classList.add('com-voltar');
       const b = vp.cloneNode(true); b.classList.remove('voltar'); b.classList.add('voltar-topo');
       b.removeAttribute('style'); b.setAttribute('aria-label', 'Voltar');
-      b.addEventListener('click', (e) => { e.preventDefault(); vp.click(); });
+      b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); vp.click(); });   // (10/12) só o Voltar trata o clique (a troca com logo não pega)
       hdr.append(b);
     } }
   window.RS_HDR = direcao;
@@ -131,10 +155,75 @@
   };
 
   // ---------- carregamento (1ª visita) ou cortina (troca de página)
+  { const f = document.createElement('script'); f.src = raiz + 'js/fundo-rab8.js?v=0805b'; f.defer = true; document.head.appendChild(f); }
+  // véu da troca de página: fundo escuro com o logo no centro; abrir() recorta o véu no formato do logo e cresce
+  const veuTroca = (chegada) => {
+    const svg = raizAbs + 'assets/img/marca-rs/rab8-branco.svg';
+    const v = document.createElement('div'); v.className = 'tr-veu' + (chegada ? ' cheio' : '');
+    v.innerHTML = '<div class="tr-centro"><i class="tr-logo" aria-hidden="true"><b class="base"></b><b class="enche"><i></i></b></i><span class="tr-num">000</span></div>';
+    document.body.appendChild(v);
+    const lg = v.querySelector('.tr-logo'), num = v.querySelector('.tr-num');
+    if (chegada === false) requestAnimationFrame(() => v.classList.add('on'));
+    // cópia do logo (fora do véu recortado) no mesmo lugar: cheia (laranja) ou só a base cinza
+    const copia = (r, cheia) => { const c = document.createElement('i'); c.className = 'tr-logo tr-copia'; c.setAttribute('aria-hidden', 'true');
+      c.innerHTML = '<b class="base"></b><b class="enche"><i></i></b>'; c.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;z-index:2147483002;pointer-events:none;--p:${cheia ? '100%' : '0%'}`;
+      document.body.appendChild(c); return c; };
+    return {
+      nivel(n) { lg.style.setProperty('--p', n.toFixed(1) + '%'); num.textContent = String(Math.round(n)).padStart(3, '0'); },
+      // (10/12) o laranja sobe por transform numa animação do navegador (roda liso mesmo com a página nova carregando)
+      encher(ms) { lg.style.setProperty('--p', '0%'); return lg.querySelector('.enche i').animate([{ transform: 'translateY(100%)' }, { transform: 'translateY(0%)' }], { duration: ms, easing: 'cubic-bezier(.35,.05,.3,1)', fill: 'forwards' }); },
+      conta(n) { num.textContent = String(Math.round(n)).padStart(3, '0'); },
+      abrir() {
+        const r = lg.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        const m = `url("${svg}") no-repeat, linear-gradient(#000 0 0)`;
+        v.style.webkitMask = m; v.style.mask = m; v.style.webkitMaskComposite = 'xor'; v.style.maskComposite = 'exclude';
+        // (10/12 c) sem piscar no laranja: uma cópia do logo cheio fica por cima e some devagar enquanto o buraco cresce
+        const cp = copia(r, true);
+        v.classList.add('abre');
+        document.dispatchEvent(new CustomEvent('rs:abre'));   // som de troca no momento da abertura
+        const T = 1150, t0 = performance.now(), ease = (t) => t * t * t * t;
+        const quadro = (now) => {
+          const t = Math.min(1, (now - t0) / T), k = 1 + ease(t) * 38, w = r.width * k, h = r.height * k;
+          const pos = `${(cx - w / 2).toFixed(1)}px ${(cy - h / 2).toFixed(1)}px, 0 0`, tam = `${w.toFixed(1)}px ${h.toFixed(1)}px, 100% 100%`;
+          v.style.webkitMaskPosition = pos; v.style.maskPosition = pos; v.style.webkitMaskSize = tam; v.style.maskSize = tam;
+          v.style.opacity = t < 0.6 ? 1 : 1 - (t - 0.6) / 0.4;
+          const u = Math.min(1, t / 0.32); cp.style.opacity = (1 - u * u * (3 - 2 * u)).toFixed(3); cp.style.transform = `scale(${(1 + ease(t) * 38).toFixed(3)})`;
+          if (t < 1) requestAnimationFrame(quadro); else { v.remove(); cp.remove(); }
+        };
+        requestAnimationFrame(quadro);
+      },
+      // (10/12) saída = abertura ao contrário: o véu entra com um buraco gigante no formato do logo, que encolhe até o
+      // centro; ao chegar, o buraco vira o logo cheio (e a página nova continua dele, enchendo até 100% e abrindo)
+      fechar(fim) {
+        v.classList.add('cheio', 'fecha');
+        const r = lg.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        const m = `url("${svg}") no-repeat, linear-gradient(#000 0 0)`;
+        v.style.webkitMask = m; v.style.mask = m; v.style.webkitMaskComposite = 'xor'; v.style.maskComposite = 'exclude';
+        const cp = copia(r, false); cp.style.opacity = '0';   // o logo cinza vai surgindo enquanto o buraco fecha
+        const T = 1050, t0 = performance.now(), ease = (t) => t * t * t * t;
+        const poe = (t) => {
+          const u = Math.max(0, Math.min(1, (t - 0.4) / 0.6)); cp.style.opacity = (u * u * (3 - 2 * u)).toFixed(3);
+          const k = 1 + ease(1 - t) * 38, w = r.width * k, h = r.height * k;
+          const pos = `${(cx - w / 2).toFixed(1)}px ${(cy - h / 2).toFixed(1)}px, 0 0`, tam = `${w.toFixed(1)}px ${h.toFixed(1)}px, 100% 100%`;
+          v.style.webkitMaskPosition = pos; v.style.maskPosition = pos; v.style.webkitMaskSize = tam; v.style.maskSize = tam;
+          v.style.opacity = t < 0.35 ? t / 0.35 : 1;
+        };
+        poe(0);
+        const quadro = (now) => {
+          const t = Math.min(1, (now - t0) / T); poe(t);
+          if (t < 1) return requestAnimationFrame(quadro);
+          v.style.webkitMask = ''; v.style.mask = ''; v.classList.remove('fecha');   // o buraco vira o logo
+          cp.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-out', fill: 'forwards' }).onfinish = () => cp.remove();
+          setTimeout(fim, 320);
+        };
+        requestAnimationFrame(quadro);
+      },
+    };
+  };
   const loader = $('#loader'), curtain = $('#curtain');
-  const contador = (n) => { const s = String(Math.min(100, Math.round(n))).padStart(3, '0'); $$('.num span i', loader).forEach((c, k) => { c.style.transform = `translateY(-${Number(s[k]) * 10}%)`; }); $('.bar i', loader).style.width = Math.min(100, n) + '%'; };
+  const contador = (n) => { const s = String(Math.min(100, Math.round(n))).padStart(3, '0'); $$('.num span i', loader).forEach((c, k) => { c.style.transform = `translateY(-${Number(s[k]) * 10}%)`; }); $('.bar i', loader).style.width = Math.min(100, n) + '%'; loader.style.setProperty('--p', Math.min(100, n).toFixed(1) + '%'); };
   // logo letra por letra (para a animação de entrada)
-  { const lg = $('.logo'); const t = lg.textContent; lg.setAttribute('aria-label', t); lg.innerHTML = [...t].map((c, i) => (c === ' ' ? ' ' : `<span class="lt" aria-hidden="true" style="--i:${i}">${c}</span>`)).join(''); }
+  { const lg = $('.logo'); const t = lg.textContent; lg.setAttribute('aria-label', t); lg.innerHTML = '<i class="marca" aria-hidden="true"></i><span class="nome">' + [...t].map((c, i) => (c === ' ' ? ' ' : `<span class="lt" aria-hidden="true" style="--i:${i}">${c}</span>`)).join('') + '</span>'; }
   const entrar = () => { revelar(); requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => document.body.classList.add('entrou'), 120))); document.dispatchEvent(new CustomEvent('rs:entrou')); };
 
   // a animação de chegada só começa quando a página nova já consegue desenhar (senão os quadros travados do
@@ -154,25 +243,34 @@
     // e ela encolhe e se endireita até encaixar de novo no card de onde saiu
     limpaZoom(); store.set('rs-visto', '1');
     if (lenis) lenis.scrollTo(retorno.y, { immediate: true, force: true }); else scrollTo(0, retorno.y);
+    // (08/12) trava a rolagem durante a volta: o zoom amplia a página e a área de rolagem cresce junto; um giro da roda
+    // nesse meio-tempo jogava a página lá para baixo e o zoom terminava no lugar errado
+    const trava = (e) => e.preventDefault(), travaOpc = { passive: false, capture: true };
+    addEventListener('wheel', trava, travaOpc); addEventListener('touchmove', trava, travaOpc); lenis && lenis.stop();
+    const destrava = () => { removeEventListener('wheel', trava, travaOpc); removeEventListener('touchmove', trava, travaOpc);
+      if (lenis) { lenis.start(); lenis.resize(); lenis.scrollTo(retorno.y, { immediate: true, force: true }); } else scrollTo(0, retorno.y); };
     // zoom de câmera ao contrário: a página inteira começa colada no card (torta, com blur) e afasta até o normal
     const veu = document.createElement('div'); veu.className = 'veu-volta'; document.body.appendChild(veu);
     const palco = document.querySelector('main') || document.body;
     document.documentElement.classList.remove('cz', 'cz-escuro');
     entrar();
-    quandoPronto(() => {
+    quandoPronto(async () => {
       const card = [...document.querySelectorAll('a.cardp')].find((c) => c.getAttribute('href') === retorno.card);
       const alvo = card && card.querySelector('.img');
-      const fim = () => { veu.remove(); palco.style.transform = ''; palco.style.filter = ''; palco.style.transformOrigin = ''; palco.style.willChange = ''; };
+      const fim = () => { veu.remove(); palco.style.transform = ''; palco.style.filter = ''; palco.style.transformOrigin = ''; palco.style.willChange = ''; destrava(); };
+      if (lenis) lenis.scrollTo(retorno.y, { immediate: true, force: true }); else scrollTo(0, retorno.y);   // garante a rolagem antes de medir o card
       if (!alvo) { veu.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, fill: 'forwards' }).onfinish = fim; return; }
       window.RS_CARDS && window.RS_CARDS.abrir(card);
       const r = alvo.getBoundingClientRect(), mr = palco.getBoundingClientRect();
       const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
       const S = Math.max(innerWidth / r.width, innerHeight / r.height) * 1.15, dx = innerWidth / 2 - cx, dy = innerHeight / 2 - cy;
       const rot = retorno.rot || 0, T = 1100;
+      // card com profundidade: a volta usa o 3D (objeto nítido na frente, fundo desfocado que aparece e foca); a página não desfoca
+      const p3 = !!(window.RS_PROF && await window.RS_PROF.volta(card, T));
       palco.style.transformOrigin = `${(cx - mr.left).toFixed(1)}px ${(cy - mr.top).toFixed(1)}px`; palco.style.willChange = 'transform, filter';
       const anim = palco.animate([
-        { transform: `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) rotate(${rot}deg) scale(${S.toFixed(3)})`, filter: 'blur(6px)' },
-        { transform: `translate(${(dx * 0.35).toFixed(1)}px,${(dy * 0.35).toFixed(1)}px) rotate(${rot * 0.3}deg) scale(${(1 + (S - 1) * 0.18).toFixed(3)})`, filter: 'blur(0.5px)', offset: 0.55 },
+        { transform: `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) rotate(${rot}deg) scale(${S.toFixed(3)})`, filter: p3 ? 'blur(0px)' : 'blur(6px)' },
+        { transform: `translate(${(dx * 0.35).toFixed(1)}px,${(dy * 0.35).toFixed(1)}px) rotate(${rot * 0.3}deg) scale(${(1 + (S - 1) * 0.18).toFixed(3)})`, filter: p3 ? 'blur(0px)' : 'blur(0.5px)', offset: 0.55 },
         { transform: 'translate(0px,0px) rotate(0deg) scale(1)', filter: 'blur(0px)' }], { duration: T, easing: 'cubic-bezier(.75,0,.3,1)', fill: 'forwards' }); anim.onfinish = () => { anim.cancel(); fim(); };
       veu.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-out', fill: 'forwards' });
       document.querySelectorAll('.hdr, .gl-fita').forEach((el) => el.animate([{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1 }], { duration: T, fill: 'none' }));
@@ -187,20 +285,34 @@
     quandoPronto(() => { veu.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'forwards' }).onfinish = () => veu.remove(); });
   }
   else if (store.get('rs-troca')) {
-    // CHEGADA pelo menu/links: a tela nova surge do preto com zoom (afasta de perto até o normal)
+    // CHEGADA pelo menu/links: tela escura com o logo RAB8 no centro enchendo de laranja conforme a página carrega;
+    // carregou, o logo vira uma máscara que cresce e abre a página nova por dentro dele
     store.del('rs-troca'); store.set('rs-visto', '1');
-    const veu = document.createElement('div'); veu.className = 'veu-volta'; document.body.appendChild(veu);
-    const palco = document.querySelector('main') || document.body;
-    document.documentElement.classList.remove('cz', 'cz-escuro');
+    const tv = veuTroca(true);
+    // a cobertura do head (#tr-pre: preto + logo cinza em SVG inline, aparece no 1º quadro) fica por cima do véu nos
+    // primeiros quadros, enquanto a máscara do logo do véu decodifica; depois sai (as duas são idênticas)
+    document.documentElement.classList.remove('cz', 'cz-escuro'); document.documentElement.style.background = '';
+    setTimeout(() => { const pre = document.getElementById('tr-pre'); if (pre) pre.remove(); }, 260);
     entrar();
-    quandoPronto(() => {
-      palco.style.transformOrigin = `50% ${(scrollY + innerHeight / 2).toFixed(0)}px`;
-      const a = palco.animate([{ transform: 'scale(1.12)', filter: 'blur(8px)' }, { transform: 'scale(1)', filter: 'blur(0px)' }], { duration: 1000, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'forwards' });
-      a.onfinish = () => { a.cancel(); palco.style.transformOrigin = ''; };
-      veu.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 520, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'forwards' }).onfinish = () => veu.remove();
-    });
+    // o laranja só começa quando a página nova já carregou e desenhou um quadro (antes disso o navegador trava e a
+    // animação "pularia" direto para cheia); dali em diante ela roda no compositor, lisa mesmo com a página trabalhando
+    let ench = null, fim = false;
+    quandoPronto(() => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { ench = tv.encher(1000); }, 350))));
+    const passo = () => {
+      if (fim) return;
+      if (ench) { const k = ench.effect.getComputedTiming().progress; tv.conta((k == null ? 1 : k) * 100);
+        if (ench.playState === 'finished') { fim = true; tv.conta(100); setTimeout(() => tv.abrir(), 140); return; } }
+      requestAnimationFrame(passo);
+    };
+    requestAnimationFrame(passo);
   } else if (!store.get('rs-visto')) {
-    loader.hidden = false; lenis && lenis.stop();
+    loader.hidden = false; lenis && lenis.stop(); document.body.classList.add('ld-voa');
+    const voa = () => {
+      const lg = $('.ld-logo', loader), alvo = $('.hdr .logo .marca'), a = lg.getBoundingClientRect(), b = alvo.getBoundingClientRect();
+      loader.classList.add('voa'); lenis && lenis.start(); entrar();
+      lg.style.transform = `translate(${(b.left - a.left).toFixed(1)}px,${(b.top - a.top).toFixed(1)}px) scale(${(b.height / a.height).toFixed(4)})`;
+      setTimeout(() => { document.body.classList.remove('ld-voa'); loader.hidden = true; }, 1000);
+    };
     // só as imagens da primeira tela (as "lazy" só carregam quando chegam à tela)
     const imgs = $$('img').filter((im) => im.loading !== 'lazy'); let ok = 0, alvo = 0, mostrado = 0; const t0 = performance.now();
     const conta = () => { ok++; };
@@ -210,7 +322,7 @@
       const carregou = imgs.length ? ok / imgs.length : 1;
       alvo = (performance.now() - t0 > 5000 ? tempo : Math.min(tempo, carregou)) * 100; // limite de 5 s
       mostrado += (alvo - mostrado) * 0.12; contador(mostrado);
-      if (mostrado > 99.4) { contador(100); store.set('rs-visto', '1'); setTimeout(() => { loader.classList.add('out'); lenis && lenis.start(); entrar(); setTimeout(() => (loader.hidden = true), 1100); }, 250); return; }
+      if (mostrado > 99.4) { contador(100); store.set('rs-visto', '1'); setTimeout(voa, 350); return; }
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
@@ -220,8 +332,14 @@
   document.addEventListener('click', (e) => {
     const a = e.target.closest('a.voltar'); if (!a || reduz || e.metaKey || e.ctrlKey || e.shiftKey) return;
     const o = pilha.tirarPara(location.href.split('#')[0]);
-    if (!o || !o.url) return;   // sem origem conhecida: segue o link do botão (vai para Trabalhos)
     e.preventDefault(); e.stopImmediatePropagation();
+    // (10/12) sem card de origem: age como o voltar do mouse/navegador (página anterior do histórico), nunca com o logo;
+    // sem página anterior do site (link aberto direto), vai para o link do botão, também sem o logo
+    if (!o || !o.url) {
+      let doSite = false; try { doSite = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch {}
+      if (doSite && history.length > 1) history.back(); else location.href = a.href;
+      return;
+    }
     const veu = document.createElement('div'); veu.className = 'veu-volta'; document.body.appendChild(veu);
     veu.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'forwards' });
     store.set('rs-retorno', JSON.stringify(o));
@@ -237,17 +355,18 @@
 
   // ---------- troca de página com cortina diagonal
   document.addEventListener('click', (e) => {
-    const a = e.target.closest('a'); if (!a || reduz || e.metaKey || e.ctrlKey || e.shiftKey || a.target === '_blank') return;
+    const a = e.target.closest('a'); if (!a || e.defaultPrevented || a.matches('.voltar, .voltar-topo') || reduz || e.metaKey || e.ctrlKey || e.shiftKey || a.target === '_blank') return;
     const u = new URL(a.href, location.href);
     if (u.origin !== location.origin || !u.href.startsWith(raizAbs) || u.hash && u.pathname === location.pathname) return;
     e.preventDefault(); setMenu(false); store.set('rs-troca', '1');
-    // SAÍDA: a tela escurece até o preto, afastando um pouco, e só então abre a próxima
-    const veu = document.createElement('div'); veu.className = 'veu-volta'; document.body.appendChild(veu);
+    // SAÍDA: o logo vazado vem de fora da tela e fecha no centro (a abertura ao contrário); a página afasta um pouco
+    // por trás; fechado, vira o logo cheio e a página nova continua dele
     const palco = document.querySelector('main') || document.body;
     palco.style.transformOrigin = `50% ${(scrollY + innerHeight / 2).toFixed(0)}px`;
-    palco.animate([{ transform: 'scale(1)', filter: 'blur(0px)' }, { transform: 'scale(.94)', filter: 'blur(5px)' }], { duration: 420, easing: 'cubic-bezier(.6,0,.4,1)', fill: 'forwards' });
-    veu.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'forwards' });
-    setTimeout(() => { location.href = u.href; }, 420);
+    // a página escurece enquanto o logo fecha: no fim, o que se vê pelo logo já é quase o cinza do logo (troca sem salto)
+    palco.animate([{ transform: 'scale(1)', filter: 'blur(0px) brightness(1)' }, { transform: 'scale(.975)', filter: 'blur(2px) brightness(.75)', offset: 0.45 },
+      { transform: 'scale(.96)', filter: 'blur(8px) brightness(.06)' }], { duration: 1050, easing: 'cubic-bezier(.5,0,.5,1)', fill: 'forwards' });
+    veuTroca('fecha').fechar(() => { location.href = u.href; });
   });
-  addEventListener('pageshow', (e) => { if (e.persisted) { curtain.className = 'curtain'; store.del('rs-troca'); document.querySelectorAll('.veu-volta').forEach((v) => v.remove()); const m = document.querySelector('main'); if (m) { m.getAnimations().forEach((a) => a.cancel()); m.style.transformOrigin = ''; } } });
+  addEventListener('pageshow', (e) => { if (e.persisted) { curtain.className = 'curtain'; store.del('rs-troca'); document.querySelectorAll('.veu-volta,.tr-veu').forEach((v) => v.remove()); const m = document.querySelector('main'); if (m) { m.getAnimations().forEach((a) => a.cancel()); m.style.transformOrigin = ''; } } });
 })();

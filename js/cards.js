@@ -15,19 +15,261 @@
   }
 
   if (ponteiroFino) {
-    const estado = cards.map((a) => ({ a, img: a.querySelector('.img img'), zoom: new Mola(1.6, 0.9, 0.4, 1), px: new Mola(2.5, 0.5, 2, 0), py: new Mola(2.5, 0.5, 2, 0), alvo: 1, mx: 0, my: 0 }));
+    // parallax de profundidade (03/12, como no lusion): o objeto da frente (recorte em frente-<slug>.webp) anda mais
+    // que o fundo; ao entrar, um desfoque rápido com pulinho. Cards sem recorte seguem só com o zoom.
+    const FRENTE = new Set();   // (desligado: o recorte por cima ficou evidente; substituído pelo mapa de profundidade)
+    const estado = cards.map((a) => {
+      const img = a.querySelector('.img img'), m = img && img.getAttribute('src').match(/card-([a-z0-9-]+)\.webp/);
+      let frente = null;
+      if (m && FRENTE.has(m[1])) {
+        frente = document.createElement('img'); frente.className = 'frente'; frente.alt = ''; frente.setAttribute('aria-hidden', 'true');
+        frente.loading = 'lazy'; frente.src = img.getAttribute('src').replace('card-' + m[1], 'frente-' + m[1]).replace(/\?.*$/, '');
+        img.after(frente); a.classList.add('com-frente');
+      }
+      return { a, img, frente, zoom: new Mola(1.6, 0.9, 0.4, 1), px: new Mola(2.5, 0.5, 2, 0), py: new Mola(2.5, 0.5, 2, 0), alvo: 1, mx: 0, my: 0 };
+    });
     estado.forEach((s) => {
-      s.a.addEventListener('pointerenter', () => { s.alvo = 1.04; });
+      s.a.addEventListener('pointerenter', () => { s.alvo = 1.04; const box = s.a.querySelector('.img'); if (s.prof) return; box.classList.remove('pulo'); void box.offsetWidth; box.classList.add('pulo'); });
       s.a.addEventListener('pointerleave', () => { s.alvo = 1; s.mx = 0; s.my = 0; });
       s.a.addEventListener('pointermove', (e) => { const b = s.a.querySelector('.img').getBoundingClientRect(); s.mx = ((e.clientX - b.left) / b.width - 0.5) * -14; s.my = ((e.clientY - b.top) / b.height - 0.5) * -14; });
+    });
+    // ---------- profundidade (03/12): mapa de profundidade (Depth Anything) → cada pixel anda conforme a distância.
+    // Uma tela WebGL só, que entra no card sob o mouse. Perto anda mais, longe quase parado, sem borda de recorte.
+    const FUMACA = new Set();   // (10/12) fumaça procedural: desligada a pedido do Ricardo (código fica pronto; para ligar, pôr o slug aqui + homem.png no nb3-cards)
+    const PROF = new Set(['pavoni-green-friday', 'pavoni-camisa-pistao', 'pavoni-zf-caterpillar', 'pavoni-jcb', 'pavoni-john-deere', 'pavoni-mini-escavadeira', 'marca-pavoni', 'marca-media-portal', 'marca-orayon', 'media-portal', 'klave', 'curso-abertura', 'megatech', 'hidrovolt', 'brasvep', 'iluminando', 'ia-arara', 'ia-comercial']);
+    const SOMBRA = { 'klave': 0.3, 'marca-media-portal': 0.24, 'marca-pavoni': 0.14, 'marca-orayon': 0.22 };   // força da sombra (0 = sem)
+    const gl3 = (() => {
+      const cv = document.createElement('canvas'); cv.className = 'prof-gl';
+      const gl = cv.getContext('webgl', { premultipliedAlpha: false, antialias: false }); if (!gl) return null;
+      const sh = (tp, src) => { const o = gl.createShader(tp); gl.shaderSource(o, src); gl.compileShader(o); return o; };
+      const pr = gl.createProgram();
+      gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 u;void main(){u=p*.5+.5;u.y=1.-u.y;gl_Position=vec4(p,0.,1.);}'));
+      // 04/12: deslocamento limitado (para baixo bem menos), sombra que o objeto da frente projeta no fundo,
+      // e foco de câmera: entra com a frente desfocada e o foco "puxa" para o objeto, desfocando o fundo.
+      gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `precision mediump float;varying vec2 u;uniform sampler2D cor,prof,fundo,pfun,rec,luz,glo,pfr;uniform vec2 m,esc,ofs,lp;uniform float z,f,bl,ai,sw,pv,lo,zp,fb,ff,fr,nb,kf,li,tm,fu,fz,mv;uniform vec2 cam,zc;
+        vec3 borra(sampler2D s,vec2 t,float r){vec3 c=texture2D(s,clamp(t,.001,.999)).rgb;float w=1.;if(r>.0003)for(int i=0;i<40;i++){float fi=float(i);float an=fi*2.39996;vec2 o=vec2(cos(an),sin(an)*ai)*sqrt((fi+.5)/40.)*r;c+=texture2D(s,clamp(t+o,.001,.999)).rgb;w+=1.;}return c/w;}
+        // frente desfocada junto com a própria máscara (cor ponderada pelo recorte): sem contorno duro e sem puxar cor do fundo
+        vec4 borraF(vec2 t,float r){vec2 tt=clamp(t,.001,.999);float m=texture2D(rec,tt).r;vec3 c=texture2D(cor,tt).rgb*m;float sm=m,w=1.;
+          if(r>.0003)for(int i=0;i<40;i++){float fi=float(i);float an=fi*2.39996;vec2 o=clamp(t+vec2(cos(an),sin(an)*ai)*sqrt((fi+.5)/40.)*r,.001,.999);float mm=texture2D(rec,o).r;c+=texture2D(cor,o).rgb*mm;sm+=mm;w+=1.;}
+          return vec4(c/max(sm,.0001),sm/w);}
+        float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+        float ru(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1.,0.)),f.x),mix(hs(i+vec2(0.,1.)),hs(i+vec2(1.,1.)),f.x),f.y);}
+        float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*ru(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}
+        // fumaça (10/12 v2): sobe devagar e enrola; o mouse espalha e dissipa (mais quanto mais rápido ele anda), não puxa
+        float fum(vec2 p){vec2 dm=(p-lp)*vec2(ai,1.);float md=dot(dm,dm);float tt=tm*.6;
+          vec2 s=vec2(p.x*ai,p.y)*1.8;vec2 w=vec2(fbm(s+vec2(0.,tt*.10)),fbm(s+vec2(5.2,1.3+tt*.08)));
+          w+=normalize(dm+.0001)*exp(-md*25.)*(.3+1.2*mv);
+          float n=fbm(s*1.2+w*1.4+vec2(tt*.015,tt*.14));float d=smoothstep(.34,.86,n);d=pow(d,1.4);
+          return d*(1.-(.3+.6*mv)*exp(-md*30.));}
+        float D(vec2 t){vec2 e=vec2(.005,.005*ai);float h=texture2D(prof,t).r;
+          h=max(h,texture2D(prof,t+vec2(e.x,0.)).r);h=max(h,texture2D(prof,t-vec2(e.x,0.)).r);
+          h=max(h,texture2D(prof,t+vec2(0.,e.y)).r);h=max(h,texture2D(prof,t-vec2(0.,e.y)).r);return h;}
+        void main(){
+          vec2 q=(u-.5)/z+.5; q=q*esc+ofs;                      // zoom + encaixe "cover"
+          vec2 mm=m*(1.-.35*abs(m));                            // freio suave nas pontas
+          mm.y*=mm.y>0.?.55:.3;                                 // vertical menor; mouse embaixo quase não desce
+          vec2 d=mm*.024*kf+cam;                               // kf: 3× nos cards em camadas (NB3)                                  // cam: a câmera desce no clique
+          // 04/12: sem borda estranha no que está perto: o pivô é o objeto principal (ele fica firme e o fundo anda),
+          // a profundidade é "engordada" nas bordas (o contorno vai junto com o objeto) e os extremos são suavizados
+          vec2 t=q; float h; vec3 c; vec3 bgN=vec3(0.); vec2 tF=q; float aN=0.,hN=0.;
+          if(nb>.5){
+            // (10/12) camadas do Nano Banana 3: o fundo (já com as sombras que caem em superfícies) anda pela profundidade dele;
+            // a frente (card × recorte) anda pela própria e cobre o fundo; nada estica. Glow anda com a frente.
+            float hb=texture2D(pfun,q).r-pv; vec2 tb=clamp(q+d*hb/(1.+1.5*abs(hb)),.001,.999);
+            vec2 tf=q; for(int i=0;i<5;i++){float hh=texture2D(pfr,tf).r-pv;hh=hh/(1.+1.5*abs(hh));tf=q+d*hh;} tf=clamp(tf,.001,.999);
+            float a=texture2D(rec,tf).r, hB=texture2D(pfun,tb).r, hF=texture2D(pfr,tf).r;
+            float rb=min(max(f-hB,0.)*bl+max(hB-f,0.)*bl*fr,2.2)*.006, rf=min(max(f-hF,0.)*bl+max(hF-f,0.)*bl*fr,2.2)*.006;
+            // fundo limpo (nb3_cards: card longe do objeto + placa em volta dele) + glow (luz de borda) andando com a frente
+            vec3 bg=borra(fundo,tb,rb)+(fz>.5?vec3(0.):texture2D(glo,tf).rgb);
+            vec4 fr4=borraF(tf,rf); a=rf>.0003?fr4.a:a;
+            c=mix(bg, fr4.rgb, a); bgN=bg; tF=tf; aN=a; hN=hF;
+            // luz discreta do mouse, só no objeto da frente (só soma; a luz da imagem fica como está)
+            vec2 dl=(lp-u)*vec2(ai,1.); float dd=dot(dl,dl);
+            vec3 n=normalize(mix(vec3(0.,0.,1.),texture2D(luz,tf).rgb*2.-1.,a)), L=normalize(vec3(dl,.35));
+            c+=vec3(1.,.97,.9)*li*(max(dot(n,L),0.)*.5+pow(max(dot(n,normalize(L+vec3(0.,0.,1.))),0.),30.)*.8)*a/(1.+dd*9.);
+            t=mix(tb,tf,a); h=mix(hB,hF,a);
+            // fumaça só em volta/atrás do homem (máscara) e, pela profundidade, na frente das prateleiras e atrás do homem, pedestal e mesa
+            if(fz>.5&&fu>0.){float fm=fum(tb)*texture2D(glo,tb).r*(1.-smoothstep(.55,.63,h))*fu;
+              c=mix(c,vec3(.36,.82,.44),fm*.42)+vec3(.10,.42,.16)*fm*.2;}
+          } else {
+          for(int i=0;i<5;i++){float hh=D(t)-pv;hh=hh/(1.+1.5*abs(hh));t=q+d*hh;}
+          h=texture2D(prof,t).r;
+          float r=min(max(f-h,0.)*bl+max(h-f,0.)*bl*fr,2.2)*.006;   // fr=0 no clique: a frente nunca desfoca                     // raio do desfoque pela distância do plano de foco
+          c=borra(cor,t,r);
+          }
+          // sombra suave e curta (para logos chapados): média de 6 amostras perto do ponto, força por card (sw)
+          if(sw>0.){vec2 so=vec2(-.006,-.009)+mm*.004;float oc=0.;
+            for(int i=0;i<6;i++){float an=float(i)*1.0472;oc+=max(texture2D(prof,t+so+vec2(cos(an),sin(an)*ai)*.004).r-h,0.);}
+            c*=1.-smoothstep(0.,.25,oc/6.)*sw;}
+          // clique (04/12 v2, em camadas): o objeto inteiro, com uma margem macia, vira uma camada da frente que cresce
+          // mais que o fundo e cobre o próprio lugar (nada corta); o fundo fica atrás, desfocado, e some no fim
+          // (10/12) clique nos cards NB3: a frente (mesmo recorte da composição) cresce nítida sobre a placa de fundo desfocada,
+          // sem a cópia da frente no lugar antigo (era isso que desencontrava o desfoque da imagem)
+          // só o que está perto (homem, pedestal, mesa) cresce; peças lá atrás ficam com o fundo e desfocam junto
+          if(zp>0.&&nb>.5){vec2 z2=clamp(zc+(tF-zc)/(1.+zp),.001,.999);float lim=lo+(pv-lo)*.6;
+            float mk=smoothstep(.12,.6,texture2D(rec,z2).r)*smoothstep(lim-.06,lim+.02,texture2D(pfr,z2).r);
+            float lg=aN*(1.-smoothstep(lim-.06,lim+.02,hN));
+            vec3 bz=mix(bgN,borra(cor,tF,min(max(f-hN,0.)*bl,2.2)*.006),lg);
+            c=mix(bz,texture2D(cor,z2).rgb,mk)*(1.-ff);}   // o fundo fica (desfocado) até o fim; tudo escurece junto
+          else if(zp>0.){vec2 tf=zc+(t-zc)/(1.+zp);
+            float hm=texture2D(prof,tf).r,ha=0.;
+            for(int k=0;k<8;k++){float an=float(k)*.7854;vec2 o=vec2(cos(an),sin(an)*ai);
+              hm=max(hm,texture2D(prof,tf+o*.006).r);ha+=texture2D(prof,tf+o*.003).r;}
+            float mk=smoothstep(pv-.34,pv-.1,mix(hm,ha/8.,.35));
+            vec3 cf=texture2D(cor,clamp(tf,.001,.999)).rgb;
+            float hf=texture2D(prof,tf).r, of=smoothstep(lo,pv-.05,hf);   // a margem que é fundo apaga junto com o fundo
+            vec3 cb=c*(1.-fb);
+            cf=mix(mix(cb,cf,.35)*(1.-fb),cf*(1.-ff),of);
+            c=mix(cb,cf,mk);}
+          gl_FragColor=vec4(c,1.);
+        }`));
+      gl.linkProgram(pr); gl.useProgram(pr);
+      const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      const lp = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(lp); gl.vertexAttribPointer(lp, 2, gl.FLOAT, false, 0, 0);
+      const U = (n) => gl.getUniformLocation(pr, n); const uM = U('m'), uZ = U('z'), uE = U('esc'), uO = U('ofs'), uF = U('f'), uB = U('bl'), uA = U('ai'), uS = U('sw'), uP = U('pv'), uC = U('cam'), uL = U('lo'), uZp = U('zp'), uFb = U('fb'), uFf = U('ff'), uZc = U('zc'), uFr = U('fr');
+      gl.uniform1i(U('cor'), 0); gl.uniform1i(U('prof'), 1);
+      const CAM = ['fundo', 'pfun', 'rec', 'luz', 'glo', 'pfr']; CAM.forEach((n, i) => gl.uniform1i(U(n), 2 + i));
+      const uNb = U('nb'), uKf = U('kf'), uLi = U('li'), uLp = U('lp'), uTm = U('tm'), uFu = U('fu'), uFz = U('fz'), uMv = U('mv');
+      const vazio = (() => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255])); return t; })();
+      let listaNb = null;   // (10/12) cards com camadas do Nano Banana 3 (etapa7/nb3_cards.py → assets/img/nb3/lista.json)
+      const cache = {}, pronto = {};
+      const tex = (img) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); return t; };
+      const carrega = (src) => new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = erro; i.src = src; });
+      let atual = null, desliga = 0;
+      return {
+        cv,
+        async preparar(s) {
+          const base = s.img.getAttribute('src').replace(/card-[^/]*$/, '');
+          if (!listaNb) listaNb = fetch(base + 'nb3/lista.json?v=1010p').then((r) => r.json()).catch(() => []);
+          if (!cache[s.slug]) cache[s.slug] = listaNb.then((ln) => { const nb = ln.includes(s.slug), b3 = `${base}nb3/${s.slug}-`;
+            return Promise.all([carrega(s.img.currentSrc || s.img.src), carrega(nb ? b3 + 'prof.png?v=1010p' : s.img.getAttribute('src').replace(/card-([a-z0-9-]+)\.webp.*$/, 'prof-$1.webp?v=0305i')),
+              nb ? Promise.all(['fundo.jpg', 'prof-fundo.png', 'recorte.png', 'luz.png', 'glow.jpg', 'prof-frente.png'].map((f) => carrega(b3 + f + '?v=1010p'))) : null]); })
+            .then(([a, p, camadas]) => {
+              const k = document.createElement('canvas'); k.width = k.height = 48; const x2 = k.getContext('2d', { willReadFrequently: true }); x2.drawImage(p, 0, 0, 48, 48);
+              const v = []; const px = x2.getImageData(0, 0, 48, 48).data; for (let i = 0; i < px.length; i += 4) v.push(px[i] / 255); v.sort((a1, b1) => a1 - b1);
+              const perto = v[Math.floor(v.length * 0.93)], longe = v[Math.floor(v.length * 0.15)], lim = longe + (perto - longe) * 0.7;
+              let sx = 0, sy = 0, sn = 0; for (let i = 0; i < px.length; i += 4) if (px[i] / 255 >= lim) { const j = i / 4; sx += (j % 48 + 0.5) / 48; sy += (Math.floor(j / 48) + 0.5) / 48; sn++; }
+              const zc = sn ? [sx / sn, sy / sn] : [0.5, 0.5];   // centro do objeto da frente: o zoom do clique parte dele
+              return (pronto[s.slug] = { c: tex(a), p: tex(p), nb: camadas ? camadas.map(tex) : null, w: a.naturalWidth, h: a.naturalHeight, perto, longe, zc });
+            }).catch(() => null);
+          return cache[s.slug];
+        },
+        ativo: (s) => !!(atual && atual.s === s),
+        camadas: (s) => !!(pronto[s.slug] && pronto[s.slug].nb) && !(atual && atual.s === s && (atual.clique || atual.volta)),   // card NB3: já vem montado, sem zoom nem desfoque ao entrar
+        parar() { if (atual && !atual.clique && !atual.volta) { cv.classList.remove('on'); clearTimeout(desliga); atual = null; } },
+        async entrar(s) {
+          if (atual && atual.s === s) return;
+          const t = await this.preparar(s); if (!t || s.alvo === 1 || rolando()) return;
+          clearTimeout(desliga); const box = s.img.parentElement;
+          atual = { s, t, ini: performance.now(), W: box.clientWidth, H: box.clientHeight, ult: '' }; box.appendChild(cv); cv.classList.add('on');
+        },
+        // saiu: some em 0,3 s e depois para de desenhar de vez (não gasta nada fora do card)
+        sair(s) { if (atual && atual.s === s && !atual.clique && !atual.volta) { cv.classList.remove('on'); clearTimeout(desliga); desliga = setTimeout(() => { if (atual && atual.s === s && !cv.classList.contains('on')) atual = null; }, 350); } },
+        // volta de um projeto: o mesmo zoom ao contrário (objeto chega primeiro, o fundo aparece e foca, tudo encolhe)
+        volta(s, T) {
+          const t = pronto[s.slug]; if (!t) return false;
+          clearTimeout(desliga); const box = s.img.parentElement;
+          atual = { s, t, ini: performance.now() - 2000, W: box.clientWidth, H: box.clientHeight, ult: '', volta: performance.now(), T, cv: 1 }; box.appendChild(cv); cv.classList.add('on');
+          return true;
+        },
+        // clique: sempre liga o 3D (mesmo sem o hover ter ativado, ex.: logo depois de rolar)
+        clique(s) {
+          if (!atual || atual.s !== s) {
+            const t = pronto[s.slug]; if (!t) return false;
+            clearTimeout(desliga); const box = s.img.parentElement;
+            atual = { s, t, ini: performance.now() - 2000, W: box.clientWidth, H: box.clientHeight, ult: '' }; box.appendChild(cv); cv.classList.add('on');
+          }
+          atual.clique = performance.now(); return true;
+        },
+        desenhar(s, x, y, z) {
+          if (!atual || atual.s !== s) return;
+          // (10/12) no zoom do clique o mouse não mexe na imagem: o deslocamento volta ao centro em ~0,35 s e fica; na volta chega centralizado
+          if (atual.volta) { x = 0; y = 0; }
+          else if (atual.clique) { if (atual.cx === undefined) { atual.cx = x; atual.cy = y; } const k = Math.min(1, (performance.now() - atual.clique) / 350), e2 = 1 - (1 - k) ** 3; x = atual.cx * (1 - e2); y = atual.cy * (1 - e2); }
+          const W = atual.W, H = atual.H, pr = (atual.clique || atual.volta) ? Math.max(Math.min(devicePixelRatio, 1.25), atual.t.w / W) : Math.min(devicePixelRatio, 1.25);   // no clique: resolução cheia da imagem (a página amplia ~3x)
+          if (cv.width !== Math.round(W * pr) || cv.height !== Math.round(H * pr)) { cv.width = Math.round(W * pr); cv.height = Math.round(H * pr); }
+          gl.viewport(0, 0, cv.width, cv.height);
+          const ai = atual.t.w / atual.t.h, ab = W / H; let ex = 1, ey = 1; if (ai > ab) ex = ab / ai; else ey = ai / ab;
+          gl.uniform2f(uE, ex, ey); gl.uniform2f(uO, (1 - ex) / 2, (1 - ey) / 2);
+          gl.uniform2f(uM, x / 7, y / 7); gl.uniform1f(uZ, z); gl.uniform1f(uA, ai); gl.uniform1f(uS, SOMBRA[s.slug] || 0); gl.uniform1f(uP, atual.t.longe + (atual.t.perto - atual.t.longe) * 0.75);
+          // (NB3: passagem de foco frente → fundo um pouco mais marcada, 2.6)
+          // foco só na entrada: começa no fundo (frente borrada), em ~0,35 s puxa para o objeto (fundo borrado)
+          // e em ~0,6 s tudo fica nítido; daí em diante é só o movimento 3D
+          const tt = performance.now() - atual.ini, k = Math.min(1, Math.max(0, (tt - 40) / 320)), e = k * k * (3 - 2 * k);
+          const n = Math.min(1, Math.max(0, (tt - 360) / 260)), sai = 1 - n * n * (3 - 2 * n);
+          let foco = atual.t.longe + (atual.t.perto - atual.t.longe) * e, borra = (atual.t.nb ? 2.6 : 1.6) * sai, desce = 0, zp = 0, fb = 0, ff = 0, fr = 1;
+          if (atual.volta) {    // volta (zoom ao contrário): o tempo corre de 1 para 0
+            const c0 = 1 - Math.min(1, (performance.now() - atual.volta) / atual.T);
+            if (c0 <= 0) { atual.volta = null; s.px.y = s.px.yd = s.py.y = s.py.yd = 0; s.px.xp = s.mx; s.py.xp = s.my;   // mouse volta a mexer a partir do centro, sem salto
+               atual.ini = performance.now() - 2000; if (!atual.s.a.matches(':hover')) this.sair(atual.s); }
+            else atual.cv = c0;
+          }
+          if (atual.clique || atual.volta) {   // clique: foco travado no que está mais perto, fundo desfocando e a câmera descendo
+            const c = atual.volta ? atual.cv : Math.min(1, (performance.now() - atual.clique) / 850), ec = c * c * (3 - 2 * c);
+            foco = atual.t.perto; borra = 7 * ec; desce = 0.035 * ec; fr = 0;
+            const ss = (a0, a1) => { const q = Math.min(1, Math.max(0, (c - a0) / (a1 - a0))); return q * q * (3 - 2 * q); };
+            zp = 0.24 * ec;                 // o objeto da frente vem antes (cresce mais que o fundo)
+            fb = ss(0.72, 1.0);            // o fundo só some no fim, junto com o escurecer
+            ff = atual.volta ? 0 : ss(0.9, 1.05);   // e por último o objeto (na volta o objeto já chega visível)
+          }
+          // só redesenha se algo mudou (mouse, zoom, foco)
+          const chave = `${x.toFixed(2)}|${y.toFixed(2)}|${z.toFixed(4)}|${foco.toFixed(3)}|${borra.toFixed(3)}|${desce.toFixed(4)}|${zp.toFixed(3)}|${fb.toFixed(3)}|${ff.toFixed(3)}|${fr}|${cv.width}`;
+          const fumo = FUMACA.has(s.slug) && atual.t.nb, fuA = fumo ? Math.min(1, tt / 900) : 0;   // fumaça: entra em ~0,9 s e anima sempre (redesenha todo quadro)
+          if (!fumo && chave === atual.ult) return; atual.ult = chave;
+          const dv = Math.hypot(x - (atual.ox ?? x), y - (atual.oy ?? y)); atual.ox = x; atual.oy = y;   // velocidade do mouse → quanto ele dissipa
+          atual.mv = Math.max(Math.min(1, dv * 1.5), (atual.mv || 0) * 0.94);
+          gl.uniform1f(uTm, fumo ? performance.now() / 1000 % 1000 : 0); gl.uniform1f(uFu, fuA); gl.uniform1f(uFz, fumo ? 1 : 0); gl.uniform1f(uMv, atual.mv);
+          gl.uniform1f(uF, foco); gl.uniform1f(uB, borra); gl.uniform2f(uC, 0, desce); gl.uniform1f(uL, atual.t.longe); gl.uniform1f(uZp, zp); gl.uniform1f(uFb, fb); gl.uniform1f(uFf, ff); gl.uniform2f(uZc, atual.t.zc[0], atual.t.zc[1]); gl.uniform1f(uFr, fr);
+          gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, atual.t.c); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, atual.t.p);
+          const nb = atual.t.nb; for (let i = 0; i < 6; i++) { gl.activeTexture(gl.TEXTURE2 + i); gl.bindTexture(gl.TEXTURE_2D, nb ? nb[i] : vazio); }
+          gl.uniform1f(uNb, nb ? 1 : 0); gl.uniform1f(uKf, nb ? 3 : 1); gl.uniform1f(uLi, 0.15); gl.uniform2f(uLp, 0.5 - x / 14, 0.5 - y / 14);   // lâmpada no mouse (x,y vêm invertidos ×7)
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        },
+      };
+    })();
+    // durante o scroll o 3D fica desligado (só liga com o mouse parado em cima do card)
+    let ultRolagem = 0; const rolando = () => performance.now() - ultRolagem < 220;
+    addEventListener('scroll', () => { ultRolagem = performance.now(); if (gl3) gl3.parar(); }, { passive: true });
+    if (window.RS && window.RS.lenis) window.RS.lenis.on('scroll', () => { ultRolagem = performance.now(); });
+    const preCarga = new IntersectionObserver((es) => es.forEach((e) => { if (!e.isIntersecting) return; const s = estado.find((x) => x.a === e.target); if (s && gl3) gl3.preparar(s); preCarga.unobserve(e.target); }), { rootMargin: '300px 0px' });
+    window.RS_PROF = {
+      camadas: (a) => { const s = estado.find((x) => x.a === a); return !!(gl3 && s && s.prof && gl3.camadas(s)); },
+      clique: (a) => { const s = estado.find((x) => x.a === a); return !!(gl3 && s && s.prof && gl3.clique(s)); },
+      // volta: espera a textura (até 0,5 s, o véu escuro cobre) e devolve se o 3D assumiu
+      volta: async (a, T) => {
+        const s = estado.find((x) => x.a === a); if (!gl3 || !s || !s.prof) return false;
+        const t = await Promise.race([gl3.preparar(s), new Promise((r) => setTimeout(() => r(null), 500))]);
+        return !!t && gl3.volta(s, T);
+      },
+    };
+    estado.forEach((s) => {
+      const m = s.img && s.img.getAttribute('src').match(/card-([a-z0-9-]+)\.webp/); s.slug = m && m[1];
+      s.prof = !!(gl3 && s.slug && PROF.has(s.slug));
+      if (s.prof) {
+        s.a.addEventListener('pointerenter', () => gl3.entrar(s));
+        s.a.addEventListener('pointermove', () => { if (!rolando() && s.alvo !== 1) gl3.entrar(s); });   // parou de rolar em cima: liga
+        s.a.addEventListener('pointerleave', () => gl3.sair(s));
+        s.a.addEventListener('pointerover', () => gl3.preparar(s), { once: true });
+        preCarga.observe(s.a);
+      }
     });
     let t0 = performance.now();
     const laco = (t) => {
       const T = Math.min(0.05, Math.max(0.001, (t - t0) / 1000)); t0 = t;
       for (const s of estado) {
-        const z = s.zoom.passo(T, s.alvo), x = s.px.passo(T, s.mx), y = s.py.passo(T, s.my);
-        if (Math.abs(z - 1) > 0.0005 || Math.abs(x) > 0.05 || Math.abs(y) > 0.05) s.img.style.transform = `translate3d(${x}px,${y}px,0) scale(${z})`;
-        else if (s.img.style.transform) s.img.style.transform = '';
+        const z0 = s.zoom.passo(T, s.alvo), z = z0, x = s.px.passo(T, s.mx), y = s.py.passo(T, s.my);
+        if (s.prof) {
+          if (gl3.ativo(s)) gl3.desenhar(s, x, y, z);
+          const tz = Math.abs(z - 1) > 0.0005 ? `scale(${z.toFixed(4)})` : '';
+          if (s.img.style.transform !== tz) s.img.style.transform = tz;
+          continue;
+        }
+        if (Math.abs(z - 1) > 0.0005 || Math.abs(x) > 0.05 || Math.abs(y) > 0.05) {
+          if (s.frente) {   // fundo quase parado, frente andando bem mais (profundidade)
+            s.img.style.transform = `translate3d(${x * 0.35}px,${y * 0.35}px,0) scale(${z})`;
+            s.frente.style.transform = `translate3d(${x * 2.4}px,${y * 2.4}px,0) scale(${1 + (z - 1) * 2.2})`;
+          } else s.img.style.transform = `translate3d(${x}px,${y}px,0) scale(${z})`;
+        } else if (s.img.style.transform) { s.img.style.transform = ''; if (s.frente) s.frente.style.transform = ''; }
       }
       requestAnimationFrame(laco);
     };
@@ -109,7 +351,7 @@
     const im = document.createElementNS(NS, 'feImage'); im.setAttribute('href', URLmapa); im.setAttribute('preserveAspectRatio', 'none'); im.setAttribute('result', 'm');
     const dm = document.createElementNS(NS, 'feDisplacementMap'); dm.setAttribute('in', 'SourceGraphic'); dm.setAttribute('in2', 'm'); dm.setAttribute('xChannelSelector', 'R'); dm.setAttribute('yChannelSelector', 'G'); dm.setAttribute('scale', '0');
     f.append(im, dm); svg.appendChild(f);
-    return { a, el: a.querySelector('.img'), f, im, dm, m: new Mola(1.9 + (i % 2) * 0.35, 0.42, 0, 0), ab: new Mola(1.5, 0.55, 0, 0.6), lado: 0, w: 0, h: 0 };
+    return { a, el: a.querySelector('.img'), f, im, dm, m: new Mola(1.7 + (i % 2) * 0.25, 0.92, 0, 0), ab: new Mola(1.5, 0.55, 0, 0.6), lado: 0, w: 0, h: 0 };
   });
   const medir = () => geleia.forEach((g) => {
     const pai = g.a.parentElement.getBoundingClientRect(), r = g.a.getBoundingClientRect();
@@ -118,24 +360,34 @@
     for (const [n, v] of [['x', 0], ['y', 0], ['width', g.w], ['height', g.h]]) { g.f.setAttribute(n, v); g.im.setAttribute(n, v); }
   });
   medir(); addEventListener('resize', medir);
+  const naTela = new IntersectionObserver((es) => es.forEach((en) => { const g = geleia.find((x) => x.a === en.target); if (g) g.na = en.isIntersecting; }), { rootMargin: '200px 0px' });
+  geleia.forEach((g) => naTela.observe(g.a));
   let vel = 0; if (lenis) lenis.on('scroll', (e) => { vel = e.velocity || 0; });
   let tp = performance.now();
   const gel = (t) => {
     const T = Math.min(0.05, Math.max(0.001, (t - tp) / 1000)); tp = t;
     vel *= Math.exp(-T * 9);
-    const alvo = Math.max(-0.16, Math.min(0.16, vel * 0.0035));
+    const alvo = Math.max(-0.16, Math.min(0.16, vel * 0.0045));
     for (const g of geleia) {
-      if (!g.el) continue;
+      if (!g.el || !g.na) continue;                                // fora da tela: não calcula nada
       const o = Math.max(0, g.ab.passo(T, g.a.classList.contains('vis') ? 1 : 0.6)), fino = Math.max(0, 1 - o);   // fora da tela fica em 60%: a entrada é só a finalização
-      const a = g.m.passo(T, alvo), A = Math.min(1, Math.abs(a) / 0.16), w = g.w || g.el.offsetWidth;
+      const a = g.m.passo(T, alvo), A = Math.min(1.3, Math.abs(a) / 0.16), w = g.w || g.el.offsetWidth;
       const sx = Math.max(0.002, o), sy = 1 + fino * 0.06;
       const tx = -g.lado * w * (1 - sx) / 2;                     // mantém a borda interna (a do meio) parada
-      g.el.style.transform = `perspective(1400px) translateX(${tx.toFixed(1)}px) rotateX(${(-a * 14).toFixed(2)}deg) scale(${sx.toFixed(4)},${sy.toFixed(4)})`;
-      g.el.style.borderRadius = `${(15 + fino * 40).toFixed(1)}px / ${(15 + fino * 20).toFixed(1)}px`;
-      g.el.style.opacity = Math.min(1, 0.35 + o * 0.65 / 0.85).toFixed(3);
-      // curvatura do cilindro: só liga o filtro quando há movimento
-      if (A > 0.01) { g.dm.setAttribute('scale', (maxd * g.h * A).toFixed(2)); g.el.style.filter = `url(#${g.f.id})`; g.el.style.setProperty('--cil', A.toFixed(3)); }
-      else if (g.el.style.filter) { g.el.style.filter = ''; g.el.style.setProperty('--cil', '0'); }
+      // 04/12 geleia leve (só transform, vai direto para a GPU; saiu o filtro SVG do cilindro, que pesava na CPU):
+      // rolando para baixo o card estica para cima e a borda de cima abre; rolando para cima, o contrário.
+      // (04/12 v3) sem boing, e as laterais curvam para dentro (como a gelatina do reel), via clip-path só enquanto mexe
+      const est = 1 + A * 0.09, abre = (-a * 24).toFixed(2), Ac = Math.min(1, A), org = a >= 0 ? '50% 100%' : '50% 0%';
+      const tr = `perspective(1400px) translateX(${tx.toFixed(1)}px) rotateX(${abre}deg) scale(${(sx * (1 + Ac * 0.07)).toFixed(4)},${(sy * est).toFixed(4)})`;
+      const br = `${(15 + fino * 40).toFixed(1)}px / ${(15 + fino * 20).toFixed(1)}px`, op = Math.min(1, 0.35 + o * 0.65 / 0.85).toFixed(3);
+      let cp = '';
+      if (A > 0.01 && g.w) {
+        const W2 = g.w, H2 = g.h, c = Ac * W2 * 0.035, r = 15;   // as quinas saem (o card alarga 7%) e o meio das laterais volta ao lugar: curva nos dois lados
+        cp = `path('M${r},0 L${W2 - r},0 Q${W2},0 ${W2},${r} Q${(W2 - c * 2).toFixed(1)},${H2 / 2} ${W2},${H2 - r} Q${W2},${H2} ${W2 - r},${H2} L${r},${H2} Q0,${H2} 0,${H2 - r} Q${(c * 2).toFixed(1)},${H2 / 2} 0,${r} Q0,0 ${r},0 Z')`;
+      }
+      const chave = tr + org + br + op + cp;
+      if (chave === g.ult) continue; g.ult = chave;                // nada mudou: não mexe no estilo
+      g.el.style.transformOrigin = org; g.el.style.transform = tr; g.el.style.borderRadius = br; g.el.style.opacity = op; g.el.style.clipPath = cp;
     }
     requestAnimationFrame(gel);
   };
@@ -156,14 +408,15 @@
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     const S = Math.max(innerWidth / r.width, innerHeight / r.height) * 1.15;
     const dx = innerWidth / 2 - cx, dy = innerHeight / 2 - cy;
+    const prof3d = !!(window.RS_PROF && window.RS_PROF.clique(a));   // card com profundidade: o desfoque é do 3D
     const lenis = window.RS && window.RS.lenis; if (lenis) lenis.stop();
     document.documentElement.style.overflow = 'hidden';
     palco.style.transformOrigin = `${(cx - mr.left).toFixed(1)}px ${(cy - mr.top).toFixed(1)}px`;
     palco.style.willChange = 'transform, filter';
     palco.animate([
       { transform: 'translate(0px,0px) rotate(0deg) scale(1)', filter: 'blur(0px)' },
-      { transform: `translate(${(dx * 0.35).toFixed(1)}px,${(dy * 0.35).toFixed(1)}px) rotate(${rot * 0.3}deg) scale(${(1 + (S - 1) * 0.18).toFixed(3)})`, filter: 'blur(0.5px)', offset: 0.45 },
-      { transform: `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) rotate(${rot}deg) scale(${S.toFixed(3)})`, filter: 'blur(6px)' }], { duration: dur, easing: ease, fill: 'forwards' });
+      { transform: `translate(${(dx * 0.35).toFixed(1)}px,${(dy * 0.35).toFixed(1)}px) rotate(${rot * 0.3}deg) scale(${(1 + (S - 1) * 0.18).toFixed(3)})`, filter: prof3d ? 'blur(0px)' : 'blur(0.5px)', offset: 0.45 },
+      { transform: `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) rotate(${rot}deg) scale(${S.toFixed(3)})`, filter: prof3d ? 'blur(0px)' : 'blur(6px)' }], { duration: dur, easing: ease, fill: 'forwards' });
     // o que fica fixo por cima (cabeçalho, fita) some junto
     document.querySelectorAll('.hdr, .gl-fita, .menu, .prox-barra').forEach((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: dur * 0.5, easing: 'ease-in', fill: 'forwards' }));
     const veu = document.createElement('div'); veu.className = 'veu-volta'; veu.style.opacity = '0'; document.body.append(veu);

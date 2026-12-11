@@ -10,7 +10,8 @@ if (card && alvo && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
 
 function iniciar() {
   const r = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  r.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const leve = innerWidth < 760 || matchMedia('(pointer: coarse)').matches;   // celular: menos pixels nessa tela que cobre a página
+  r.setPixelRatio(Math.min(devicePixelRatio, leve ? 1 : 2));
   r.domElement.className = 'gl-fita';
   document.body.appendChild(r.domElement);
   const scene = new THREE.Scene();
@@ -26,15 +27,42 @@ function iniciar() {
   const SEG = 360, RADIAL = 10;
   const quadInOut = (x) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
   const fit = (v, a, b, c, d) => c + (d - c) * Math.min(1, Math.max(0, (v - a) / (b - a)));
-  function criarFita(sec, pontos, claro, escuro, fator = [0.4, 1.3]) {
+  // texto escrito NA fita (03/12 v2): textura com a frase repetida, aplicada no próprio tubo. Assim o trecho
+  // que passa por cima cobre também as letras de baixo, e o texto some atrás do reel junto com a fita.
+  // Bem discreto (quase transparente) e espaçado.
+  function texturaFrase(frase) {
+    const c = document.createElement('canvas'), g = c.getContext('2d'), Hc = 128;
+    const fonte = `700 ${Hc * 0.36}px Satoshi, "Helvetica Neue", Arial, sans-serif`;
+    g.font = fonte; if ('letterSpacing' in g) g.letterSpacing = `${Hc * 0.22}px`;
+    const w = Math.ceil(g.measureText(frase).width + (('letterSpacing' in g) ? 0 : frase.length * Hc * 0.22));
+    c.width = Math.min(8192, w); c.height = Hc;
+    g.font = fonte; if ('letterSpacing' in g) g.letterSpacing = `${Hc * 0.22}px`;
+    g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.fillText(frase, 0, Hc * 0.53);
+    const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; t.colorSpace = THREE.NoColorSpace;
+    return { t, asp: c.width / Hc };
+  }
+  function criarFita(sec, pontos, claro, escuro, fator = [0.4, 1.3], frase = '') {
+    const tx = frase ? texturaFrase(frase) : null;
+    const uTx = { txt: { value: tx ? tx.t : null }, tem: { value: tx ? 1 : 0 }, L: { value: 1 }, rr: { value: 1 }, asp: { value: tx ? tx.asp : 1 }, sent: { value: 1 } };
     const grad = (op) => new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false,
-      uniforms: { a: { value: new THREE.Color(claro) }, b: { value: new THREE.Color(escuro) }, op: { value: op } },
-      vertexShader: 'varying float u;void main(){u=uv.x;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: `varying float u;uniform vec3 a,b;uniform float op;void main(){vec3 c=mix(a,b,1.-pow(1.-u,2.));
+      uniforms: { a: { value: new THREE.Color(claro) }, b: { value: new THREE.Color(escuro) }, op: { value: op }, ...uTx },
+      vertexShader: 'varying float u;varying vec2 q;void main(){u=uv.x;q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: `varying float u;varying vec2 q;uniform vec3 a,b;uniform float op,tem,L,rr,asp,sent;uniform sampler2D txt;void main(){vec3 c=mix(a,b,1.-pow(1.-u,2.));
+        if(tem>.5){
+          float th=6.2831853*q.y, sg=cos(th)>=0.?1.:-1.;
+          float tv=.5+sin(th)*sg*.5*sent;                                   // posição na largura visível da fita
+          float tu=q.x*L/(2.*rr*asp)*sent;                                  // ao longo da fita (repete a frase)
+          float m=texture2D(txt,vec2(tu,(tv-.5)*1.25+.5)).a*step(abs(tv-.5),.4);
+          c=mix(c,vec3(.25,.06,0.),m*.22);
+        }
         if(op<1.)c=vec3(0.);gl_FragColor=vec4(c,op);
         #include <colorspace_fragment>
         }` });
-    const sombra = new THREE.Mesh(new THREE.BufferGeometry(), grad(0.28)), mesh = new THREE.Mesh(new THREE.BufferGeometry(), grad(1));
+    // sombra macia (03/12): tubo mais largo cuja opacidade cai até zero nas bordas (pela normal), sem contorno seco
+    const matSombra = new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false,
+      vertexShader: 'varying float nz;void main(){nz=normalize(normalMatrix*normal).z;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: 'varying float nz;void main(){float a=pow(max(nz,0.),2.6)*.2;gl_FragColor=vec4(0.,0.,0.,a);}' });
+    const sombra = new THREE.Mesh(new THREE.BufferGeometry(), matSombra), mesh = new THREE.Mesh(new THREE.BufferGeometry(), grad(1));
     sombra.renderOrder = 0; mesh.renderOrder = 1; sombra.frustumCulled = mesh.frustumCulled = false; scene.add(sombra, mesh);
     const capG = new THREE.CircleGeometry(1, 40);
     const cab = new THREE.Mesh(capG, new THREE.MeshBasicMaterial({ depthTest: false, transparent: true })); cab.renderOrder = 1; scene.add(cab);
@@ -47,8 +75,9 @@ function iniciar() {
       // a curva já nasce suave (segmentos com tangentes contínuas)
       curva = new THREE.CatmullRomCurve3(pts.map(([x, y]) => new THREE.Vector3(x, -y, 0)), false, 'centripetal');
       const raio = 0.0085 * Math.hypot(W, H) * fit(W, 540, 1920, 1.4, 1); // mais grossa
-      for (const [m, dy] of [[mesh, 0], [sombra, -raio * 0.35]]) { m.geometry.dispose(); m.geometry = new THREE.TubeGeometry(curva, SEG, raio * (m === sombra ? 1.12 : 1), RADIAL, false); m.position.y = dy; }
+      for (const [m, dy] of [[mesh, 0], [sombra, -raio * 0.7]]) { m.geometry.dispose(); m.geometry = new THREE.TubeGeometry(curva, SEG, raio * (m === sombra ? 2.1 : 1), RADIAL, false); m.position.y = dy; }
       cab.scale.setScalar(raio); ini.scale.setScalar(raio); ini.position.copy(curva.getPointAt(0)); ini.material.color.copy(ca);
+      if (tx) { uTx.L.value = curva.getLength(); uTx.rr.value = raio; const p0 = curva.getPointAt(0), p1 = curva.getPointAt(1); uTx.sent.value = p1.x < p0.x ? -1 : 1; }
     };
     return () => {
       const b = sec.getBoundingClientRect();
@@ -61,7 +90,9 @@ function iniciar() {
     };
   }
   const proc = document.getElementById('processo'), procImg = proc && proc.querySelector('.img');
-  const doc = (el) => { const r = el.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top + scrollY, b: r.bottom + scrollY, w: r.width, h: r.height }; };
+  // posição de layout (sem as transformações da geleia/cilindro): a fita não se refaz a cada quadro do scroll
+  const doc = (el) => { let l = 0, t = 0, e = el; while (e) { l += e.offsetLeft; t += e.offsetTop; e = e.offsetParent; }
+    const w = el.offsetWidth, h = el.offsetHeight; return { l, r: l + w, t, b: t + h, w, h }; };
   // trajeto suave: arco de entrada (Bézier) → laçada em círculo em volta do elemento → arco de saída (Bézier),
   // com as emendas tangentes (sem quinas). Devolve muitos pontos para a Catmull-Rom só alisar.
   const bez = (p0, p1, p2, p3, n, out) => { for (let k = 1; k <= n; k++) { const t = k / n, m = 1 - t; out.push([m * m * m * p0[0] + 3 * m * m * t * p1[0] + 3 * m * t * t * p2[0] + t * t * t * p3[0], m * m * m * p0[1] + 3 * m * m * t * p1[1] + 3 * m * t * t * p2[1] + t * t * t * p3[1]]); } };
@@ -130,8 +161,8 @@ function iniciar() {
     criarFita(man, () => { if (tracoSvg) { const c = doc(card), e = (1.45 * W) / largSvg, cx = c.l + c.w / 2 - 0.11 * W, cy = c.t + c.h / 2; const pts = tracoSvg.map(([x, y]) => [cx + (x - centroLaco[0]) * e, cy + (y - centroLaco[1]) * e]);
         // (sem deformar o traço: quem se ajusta é o parágrafo, no CSS)
         return pts;}
-      const t = doc(man.querySelector('h2')); return percurso(t.t + t.h * 0.05, doc(card)); }, '#ff9b4d', '#ff4d00', [0.42, 1.15]),
-    proc && criarFita(proc, () => { const t = doc(proc.querySelector('h2')); return percurso(t.t + t.h * 0.1, doc(procImg), true); }, '#ffb347', '#ff5a00', [0.5, 1.4]),
+      const t = doc(man.querySelector('h2')); return percurso(t.t + t.h * 0.05, doc(card)); }, '#ff9b4d', '#ff4d00', [0.42, 1.15], 'IDEIAS COM DIREÇÃO  ·  VÍDEOS COM FUNÇÃO  ·  EDIÇÃO  ·  MOTION  ·  DESIGN  ·  IA  ·  '),
+    proc && criarFita(proc, () => { const t = doc(proc.querySelector('h2')); return percurso(t.t + t.h * 0.1, doc(procImg), true); }, '#ffb347', '#ff5a00', [0.5, 1.4], 'DO BRIEFING À ENTREGA  ·  ROTEIRO  ·  DIREÇÃO  ·  EDIÇÃO  ·  FINALIZAÇÃO  ·  '),
   ].filter(Boolean);
   let ultY = scrollY, velY = 0;
 
@@ -176,9 +207,17 @@ function iniciar() {
     linhasMan = [...tituloMan.querySelectorAll('.ln')];
   }
   const ATRASO = 0.3, BICO = 0.045;   // BICO: quanto cada borda afunda, em fração do tamanho atual do quadro   // quanto a borda de baixo atrasa em relação à de cima
+  let ultChave = '', quadrosExtra = 10;
   const relogio = new THREE.Clock();
+  // 04/12: longe do manifesto, do reel e do processo a fita dorme (não mede nada, não desenha nada)
+  const perto = new Set();
+  const vigia = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) perto.add(e.target); else perto.delete(e.target); }), { rootMargin: '25% 0px' });
+  [man, sec, proc].forEach((el) => el && vigia.observe(el));
+  let dormindo = false;
   const laco = () => {
     requestAnimationFrame(laco);
+    if (!perto.size) { if (!dormindo) { dormindo = true; r.domElement.style.visibility = 'hidden'; } relogio.getDelta(); return; }
+    if (dormindo) { dormindo = false; ultChave = ''; quadrosExtra = 10; }
     const T = Math.min(relogio.getDelta(), 1 / 30) || 1 / 60;
     cam.position.y = -scrollY; cam.updateMatrixWorld();
 
@@ -265,7 +304,10 @@ function iniciar() {
     const visivel = rc.bottom > -H * 0.2 || ra.bottom > -H * 0.2;
     const pb = proc ? proc.getBoundingClientRect() : { top: 1e9, bottom: -1 };
     r.domElement.style.visibility = visivel || b.bottom > 0 && b.top < H * 1.2 || pb.top < H && pb.bottom > 0 ? 'visible' : 'hidden';
-    if (r.domElement.style.visibility === 'visible') r.render(scene, cam);
+    // só desenha quando algo mudou: rolagem, gelatina balançando, ou o vídeo do reel tocando na tela
+    const reelNaTela = usandoVideo && !vid.paused && ra.bottom > 0 && ra.top < H;
+    const chave = scrollY + ':' + W + ':' + H;
+    if (r.domElement.style.visibility === 'visible' && (chave !== ultChave || folga > 0.3 || reelNaTela || quadrosExtra > 0)) { r.render(scene, cam); quadrosExtra = chave !== ultChave ? 6 : quadrosExtra - 1; ultChave = chave; }
   };
   laco();
   window.RS_FITA = { estado: () => ({ assentou, duo: +mat.uniforms.duo.value.toFixed(2), video: usandoVideo, gel: gel.visible, vis: r.domElement.style.visibility, cantos: pv && [0, N, (N + 1) * (N + 1) - 1, N * (N + 1)].map((j) => [Math.round(pv[j * 2]), Math.round(pv[j * 2 + 1] - scrollY)]), alvo: (() => { const q = alvo.getBoundingClientRect(); return [Math.round(q.left), Math.round(q.top), Math.round(q.right), Math.round(q.bottom)]; })() }) };

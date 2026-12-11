@@ -1,0 +1,97 @@
+/* Media Portal · como foi feito (v2, 08/12/2026). Base .kl da Klave (klave-processo.css) com a paleta da Media Portal.
+   Tudo é dirigido pela rolagem: o js/mp-processo.js põe --p (0→1) em cada bloco .mpx e --q em cada par do antes/depois;
+   rolar para trás desfaz a animação. */
+.kl.mpx{--kb:#ff7a30;background:radial-gradient(120% 90% at 20% 0%,#16397a 0%,#0b2152 45%,#061433 100%);--p:0}
+.kl.mpx .kl-cap .eyebrow{color:#ff7a30}
+.kl.mpx .kl-cap .mut{color:#a9bfe0}
+.mpx .kl-cap{transform:translateY(calc((1 - min(1, var(--p) * 4)) * 24px));opacity:calc(.2 + min(1, var(--p) * 4) * .8)}
+
+/* ---------- 1 · etapas */
+.mp-etapas{width:calc(74vh * 2.6)}
+.mp-trilha{list-style:none;margin:auto 0;padding:0;display:grid;grid-template-columns:repeat(7,1fr);gap:1.2vw;position:relative;align-items:start}
+.mp-linha-viva{position:absolute;left:0;right:0;top:calc(1.6em + 19vh);height:2px;background:linear-gradient(90deg,#ff7a30,#5b9bff);transform-origin:left;transform:scaleX(var(--p));opacity:.7}
+.mp-et{--t:clamp(0, calc(var(--p) * 8.5 - var(--k) * 1.05), 1);position:relative;display:flex;flex-direction:column;gap:.9vh;
+  opacity:var(--t);transform:translateY(calc((1 - var(--t)) * 70px)) rotate(calc((1 - var(--t)) * -6deg)) scale(calc(.86 + var(--t) * .14))}
+.mp-et-c{position:relative;height:38vh;border-radius:12px;overflow:hidden;background:#071a3d;border:1px solid #ffffff1a;box-shadow:0 18px 40px #00000059}
+.mp-et-c>img{width:100%;height:100%;object-fit:cover;display:block}
+.mp-et b{font:500 clamp(1rem,1.25vw,1.3rem)/1.1 var(--disp,inherit);color:#fff}
+.mp-et>span{color:#a9bfe0;font-size:.82rem;line-height:1.35}
+.mp-et::before{content:"0" counter(e);counter-increment:e;position:absolute;top:-1.4em;left:2px;font:600 .62rem/1 var(--body,inherit);letter-spacing:.16em;color:#ff7a30}
+.mp-trilha{counter-reset:e}
+/* roteiro: as frases surgem uma a uma */
+.mp-doc{position:absolute;inset:0;padding:14px;background:#f4f6fb;color:#11203a;display:flex;flex-direction:column;gap:.55em}
+.mp-doc::before{content:"ROTEIRO · NARRAÇÃO";font:700 .55rem/1 var(--body,inherit);letter-spacing:.14em;color:#e85a18}
+.mp-doc p{margin:0;font-size:.86rem;line-height:1.3;opacity:clamp(0, calc(var(--p) * 22 - var(--l) * 1.6), 1);transform:translateX(calc((1 - clamp(0, calc(var(--p) * 22 - var(--l) * 1.6), 1)) * 14px))}
+/* Flow: a opção B some, fica a A */
+.mp-ab{position:absolute;inset:0}
+.mp-ab img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mp-ab .b{clip-path:inset(0 0 0 calc(50% + (1 - clamp(0, calc((var(--p) - .42) * 7), 1)) * -50%));filter:grayscale(.2)}
+.mp-ab .b{opacity:calc(1 - clamp(0, calc((var(--p) - .5) * 6), 1))}
+.mp-ab i{position:absolute;right:10px;top:10px;width:30px;height:30px;border-radius:50%;background:#ff7a30;color:#1a0a00;font:800 .8rem/30px var(--body,inherit);text-align:center;font-style:normal;
+  transform:scale(clamp(0, calc((var(--p) - .5) * 6), 1))}
+/* Veo: botão de play pulsando */
+.mp-play{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:#ffffffd9;animation:mp-pulsa 1.6s ease-in-out infinite}
+.mp-play::after{content:"";position:absolute;left:18px;top:14px;border:9px solid transparent;border-left:14px solid #0b2152;border-right:0}
+@keyframes mp-pulsa{50%{transform:scale(1.12);box-shadow:0 0 0 12px #ffffff1f}}
+/* código por cima da montagem */
+.mp-et-c code{position:absolute;left:10px;bottom:10px;right:10px;padding:8px 10px;border-radius:8px;background:#030a1ccc;color:#8fd0ff;font:500 .64rem/1.5 ui-monospace,monospace;
+  clip-path:inset(0 calc((1 - clamp(0, calc((var(--p) - .62) * 6), 1)) * 100%) 0 0)}
+/* som: equalizador */
+.mp-eq{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:4px;background:radial-gradient(80% 70% at 50% 50%,#173d82,#071a3d)}
+.mp-eq i{width:5px;height:20%;border-radius:3px;background:linear-gradient(0deg,#5b9bff,#ff7a30);animation:mp-eq 1s ease-in-out infinite alternate;animation-delay:calc(var(--j) * -.13s)}
+@keyframes mp-eq{to{height:78%}}
+
+/* ---------- 2 · antes e depois: carimbo, a reprovada cai, a do filme assume */
+.mp-cor{width:calc(74vh * 2.2)}
+.mp-pares{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:1.6vw;align-content:center}
+.mp-par{--q:0;display:flex;flex-direction:column;gap:.7vh}
+.mp-palco{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:visible}
+.mp-palco>div{position:absolute;inset:0;border-radius:12px;overflow:hidden;box-shadow:0 18px 40px #00000066}
+.mp-palco img{width:100%;height:100%;object-fit:cover;display:block}
+.mp-palco .d{--i:clamp(0, calc((var(--q) - .62) * 2.6), 1);opacity:calc(.15 + var(--i) * .85);transform:scale(calc(.9 + var(--i) * .1));filter:blur(calc((1 - var(--i)) * 6px))}
+.mp-palco .a{--o:clamp(0, calc((var(--q) - .42) * 1.75), 1);--e:clamp(0, calc(var(--q) * 5), 1);z-index:2;
+  opacity:calc(var(--e) * (1 - clamp(0, calc((var(--o) - .7) * 3.3), 1)));
+  transform:translate(calc((1 - var(--e)) * 60px), calc(var(--o) * var(--o) * 150%)) rotate(calc(var(--o) * 16deg + (1 - var(--e)) * 5deg));transform-origin:15% 100%}
+.mp-carimbo{position:absolute;left:50%;top:50%;padding:10px 16px;border:3px solid #ff4d2e;border-radius:8px;color:#ff4d2e;background:#1a050099;
+  font:800 clamp(.8rem,1.1vw,1.15rem)/1 var(--body,inherit);letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;
+  --s:clamp(0, calc((var(--q) - .16) * 7), 1);opacity:var(--s);transform:translate(-50%,-50%) rotate(-12deg) scale(calc(2.4 - var(--s) * 1.4))}
+.mp-palco .d .kl-tag{position:absolute;left:10px;top:10px;background:#ff7a30;color:#1a0a00;padding:5px 8px;border-radius:6px}
+.mp-par b{font:500 1.05rem/1.2 var(--disp,inherit);color:#fff;margin-top:.6vh}
+.mp-par>span{color:#a9bfe0;font-size:.8rem}
+
+/* ---------- 3 · som: a agulha corre o filme e acende cada efeito */
+.mp-som{width:calc(74vh * 1.75)}
+.mp-mesa{--h:clamp(0, calc((var(--p) - .12) / .8), 1);position:relative;flex:1;display:flex;flex-direction:column;justify-content:center;gap:2vh;margin:1vh 4.5em 0 6.5em}
+.mp-onda{height:17vh;display:flex;align-items:center;gap:3px}
+.mp-onda i{flex:1;height:var(--a,30%);border-radius:2px;background:#5b9bff59;transition:background .2s}
+.mp-fita{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;border-radius:8px;overflow:hidden}
+.mp-fita img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;filter:saturate(.8) brightness(.85)}
+.mp-marcas{list-style:none;margin:0;padding:0;position:relative;height:13vh}
+.mp-marcas li{position:absolute;left:calc(var(--x) * 100%);top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;width:9.5em;text-align:center;
+  --on:clamp(0, calc((var(--h) - var(--x)) * 25 + 1), 1);opacity:calc(.22 + var(--on) * .78)}
+.mp-marcas li:nth-child(even){top:6.4vh}
+.mp-marcas i{width:12px;height:12px;border-radius:50%;background:#ff7a30;box-shadow:0 0 calc(var(--on) * 18px) #ff7a30;transform:scale(calc(.6 + var(--on) * .6))}
+.mp-marcas b{font-size:.78rem;font-weight:600;color:#fff;line-height:1.2}
+.mp-marcas span{font-size:.6rem;letter-spacing:.14em;color:#ffb27f}
+.mp-agulha{position:absolute;top:0;bottom:13vh;left:calc(var(--h) * 100%);width:2px;background:#fff;box-shadow:0 0 14px #ffffffb3}
+.mp-agulha::before{content:"";position:absolute;top:-6px;left:-5px;border:6px solid transparent;border-top:8px solid #fff}
+
+@media (max-width:900px){.mp-etapas,.mp-cor,.mp-som{width:100%}.mp-trilha{grid-template-columns:1fr 1fr}.mp-linha-viva{display:none}.mp-pares{grid-template-columns:1fr}
+  .mp-marcas li{width:6.5em}.mp-marcas b{font-size:.66rem}}
+@media (prefers-reduced-motion:reduce){.mpx{--p:1!important}.mp-par{--q:1!important}}
+
+/* (08/12 d) faixa da narração acima da onda + rótulos das faixas */
+.mp-voz{list-style:none;margin:0;padding:0;position:relative;height:5.2vh}
+.mp-voz li{position:absolute;left:calc(var(--x) * 100%);top:0;max-width:9em;padding:5px 9px;border-radius:7px;border:1px solid #5b9bff55;background:#0b2152cc;
+  color:#cfe0ff;font-size:.68rem;line-height:1.2;--on:clamp(0, calc((var(--h) - var(--x)) * 30 + .3), 1);opacity:calc(.25 + var(--on) * .75);
+  transform:translateY(calc((1 - var(--on)) * 8px));border-color:color-mix(in srgb,#ff7a30 calc(var(--on) * 100%),#5b9bff55)}
+.mp-voz li:nth-child(odd):not(.rot){top:2.7vh}
+.mp-voz li.rot,.mp-marcas li.rot{left:-6.8em;top:0;width:auto;max-width:none;padding:0;border:0;background:none;transform:none;opacity:1;
+  font:700 .56rem/1 var(--body,inherit);letter-spacing:.14em;text-transform:uppercase;color:#ff7a30;display:block}
+.mp-agulha{top:0}
+/* cor da marca na página do vídeo: laranja */
+body.pg-proj[data-marca="media-portal"]{--or:#ff7a30!important}
+/* botão Início: rebobina a página inteira */
+body.com-inicio .hdr .voltar-topo:not(.inicio-topo){translate:calc(-100% - .35em) 0}
+.hdr .pill.voltar-topo.inicio-topo{translate:.35em 0!important}
+@media (max-width:640px){body.com-inicio .hdr .voltar-topo,.hdr .pill.inicio-topo{translate:none!important}}

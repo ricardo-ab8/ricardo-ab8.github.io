@@ -17,7 +17,7 @@ function iniciar() {
   const VERDE = new THREE.Color('#48ff00');
   const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const r = new THREE.WebGLRenderer({ antialias: true });
-  r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.toneMapping = THREE.AgXToneMapping; r.toneMappingExposure = 1.25; r.outputColorSpace = THREE.SRGBColorSpace;
+  r.setPixelRatio(Math.min(devicePixelRatio, (innerWidth < 760 || matchMedia('(pointer: coarse)').matches) ? 1.25 : 2)); r.toneMapping = THREE.AgXToneMapping; r.toneMappingExposure = 1.25; r.outputColorSpace = THREE.SRGBColorSpace;
   box.prepend(r.domElement);
   const scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0x020602, 0.085);
   const cam = new THREE.PerspectiveCamera(34, 1, 0.05, 60); cam.position.set(0, 0.15, 5);

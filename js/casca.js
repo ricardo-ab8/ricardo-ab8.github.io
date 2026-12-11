@@ -11,7 +11,7 @@
 
   // ---------- música (única para o site inteiro)
   const VOL = 0.05, ls = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
-  const musica = new Audio('assets/sfx/musica-ambiente' + ext); musica.loop = true; musica.preload = 'auto'; musica.volume = 0;
+  const musica = new Audio('assets/sfx/musica-ambiente' + ext); musica.loop = true; musica.preload = 'none'; musica.volume = 0;
   let ligado = ls.get('rs-som') !== '0', abafado = false, fadeId = 0;
   const avisos = new Set();
   const fade = (alvo, ms) => {
@@ -51,6 +51,10 @@
   const f = document.getElementById('pg'); if (!f) return;
   addEventListener('keydown', (e) => {
     if ((e.key !== 'Backspace' && e.key !== 'Escape') || e.altKey || e.ctrlKey || e.metaKey) return;
-    try { const v = f.contentDocument && f.contentDocument.querySelector('a.voltar'); if (v) { e.preventDefault(); v.click(); } } catch {}
+    try {
+      // (08/12) etiqueta do perfume aberta na página: o Esc só a devolve (mk-corda.js), não volta de página
+      if (f.contentDocument && f.contentDocument.querySelector('.mk-palco.vendo')) { e.preventDefault(); f.contentWindow.dispatchEvent(new KeyboardEvent('keydown', { key: e.key })); return; }
+      const v = f.contentDocument && f.contentDocument.querySelector('a.voltar'); if (v) { e.preventDefault(); v.click(); }
+    } catch {}
   });
 })();
