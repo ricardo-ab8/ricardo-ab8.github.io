@@ -42,18 +42,6 @@
       <a class="c curso" href="https://ricardo-ab8.github.io/producao-de-video-com-ia/"><span>Curso · vídeo com IA</span><i class="fa" aria-hidden="true">&#xf08e;</i></a>
     </div>`);
 
-  // ---------- (15/12) menu = conjunto com os botões do topo: mesmo desenho, encolhido por inteiro (escala única) até a
-  // borda esquerda alinhar com o botão quadrado do som (mudo) e a direita com o botão Menu; e nunca passa do fim da tela
-  { const mn = document.getElementById('menu');
-    const ajusta = () => { if (!mn || !mn.lastElementChild) return; const ult = mn.lastElementChild;
-      const alto = ult.offsetTop + ult.offsetHeight, livre = innerHeight - mn.offsetTop - 14;
-      const som = document.getElementById('som'), bm = document.getElementById('btnMenu');
-      let k = livre / alto;
-      if (som && bm && som.getClientRects().length && innerWidth >= 760) { const a = som.getBoundingClientRect(), b = bm.getBoundingClientRect(); k = Math.min(k, (b.right - a.left) / Math.max(mn.offsetWidth, mn.firstElementChild.offsetWidth)); }
-      mn.style.setProperty('--mz', Math.min(1, k).toFixed(3)); };
-    ajusta(); addEventListener('resize', ajusta); if (document.fonts) document.fonts.ready.then(ajusta);
-    document.getElementById('btnMenu')?.addEventListener('click', () => { ajusta(); requestAnimationFrame(ajusta); }, true); }
-
   // ---------- rastro do mouse como "lente líquida" (o mesmo efeito da capa 3D), no site todo (03/12).
   // A capa distorce a própria cena 3D; no resto da página o equivalente leve são gotas de vidro que seguem o
   // mouse: desfocam e realçam o que está embaixo, com a borda vermelha/azul da aberração cromática. Sem WebGL.
@@ -89,8 +77,17 @@
   // ---------- menu
   const menu = $('#menu'), btn = $('#btnMenu');
   // o painel do menu tem a largura exata do grupo de botões (do som até o Fechar), alinhado embaixo dele
-  const alinharMenu = () => { const a = $('.hdr .acts').getBoundingClientRect(); menu.style.width = Math.min(innerWidth - 24, Math.max(300, a.width)) + 'px'; menu.style.right = (innerWidth - a.right) + 'px'; menu.style.top = (a.bottom + 10) + 'px'; };
-  addEventListener('resize', alinharMenu);
+  // (15/12) largura do menu = do botão do som até o botão Menu/Fechar (o "Acender as luzes" fica de fora)
+  let alinhado = '';
+  const alinharMenu = () => { const a = $('.hdr .acts').getBoundingClientRect(), sm = $('#som'), l = sm && sm.getClientRects().length && innerWidth >= 760 ? sm.getBoundingClientRect().left : a.left;
+    const larg = Math.min(innerWidth - 24, Math.max(300, a.right - l)); menu.style.right = (innerWidth - a.right) + 'px'; menu.style.top = (a.bottom + 10) + 'px';
+    // se faltar altura, encolhe por inteiro (escala k a partir do canto de cima à direita) e alarga na mesma proporção antes,
+    // para que, encolhido, continue exatamente do botão do som ao Fechar
+    const chave = larg + '|' + innerHeight + '|' + Math.round(a.bottom); if (chave === alinhado) return; alinhado = chave;
+    menu.style.width = larg + 'px'; menu.style.setProperty('--mz', 1);
+    const ult = menu.lastElementChild, alto = ult ? ult.offsetTop + ult.offsetHeight : 0, livre = innerHeight - (a.bottom + 10) - 14;
+    const k = alto ? Math.min(1, livre / alto) : 1; menu.style.width = (larg / k) + 'px'; menu.style.setProperty('--mz', k.toFixed(3)); };
+  addEventListener('resize', () => { alinhado = ''; alinharMenu(); });
   const setMenu = (abrir) => {
     if (abrir) alinharMenu();
     menu.classList.toggle('open', abrir); btn.setAttribute('aria-expanded', abrir);
