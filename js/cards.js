@@ -150,7 +150,7 @@
       const tex = (img) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); return t; };
       // (15/12) decodifica fora da linha principal (createImageBitmap) para não travar a rolagem; sem suporte, <img> normal
       const carrega = (src) => (window.createImageBitmap
-        ? fetch(src).then((r) => { if (!r.ok) throw new Error(src); return r.blob(); }).then((b) => createImageBitmap(b))
+        ? fetch(src).then((r) => { if (!r.ok) throw new Error(src); return r.blob(); }).then((b) => createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))   // mapas técnicos: valores crus (o alfa da luz marca pêndulo e correntes)
         : new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = erro; i.src = src; }));
       const umQuadro = () => new Promise((r) => requestAnimationFrame(() => r()));
       let atual = null, desliga = 0;
@@ -160,8 +160,8 @@
           const base = s.img.getAttribute('src').replace(/card-[^/]*$/, '');
           if (!listaNb) listaNb = fetch(base + 'nb3/lista.json?v=1112c').then((r) => r.json()).catch(() => []);
           if (!cache[s.slug]) cache[s.slug] = listaNb.then((ln) => { const nb = ln.includes(s.slug), b3 = `${base}nb3/${s.slug}-`;
-            return Promise.all([carrega(s.img.currentSrc || s.img.src), carrega(nb ? b3 + 'prof.webp?v=1512a' : s.img.getAttribute('src').replace(/card-([a-z0-9-]+)\.webp.*$/, 'prof-$1.webp?v=0305i')),
-              nb ? Promise.all(['fundo', 'prof-fundo', 'recorte', 'luz', 'glow', 'prof-frente'].map((f) => carrega(b3 + f + '.webp?v=1512a'))) : null]); })   // (15/12) camadas em WebP: 25 MB → 2,4 MB
+            return Promise.all([carrega(s.img.currentSrc || s.img.src), carrega(nb ? b3 + 'prof.webp?v=1512c' : s.img.getAttribute('src').replace(/card-([a-z0-9-]+)\.webp.*$/, 'prof-$1.webp?v=0305i')),
+              nb ? Promise.all(['fundo', 'prof-fundo', 'recorte', 'luz', 'glow', 'prof-frente'].map((f) => carrega(b3 + f + '.webp?v=1512c'))) : null]); })   // (15/12) camadas em WebP: 25 MB → 2,4 MB
             .then(async ([a, p, camadas]) => {
               const k = document.createElement('canvas'); k.width = k.height = 48; const x2 = k.getContext('2d', { willReadFrequently: true }); x2.drawImage(p, 0, 0, 48, 48);
               const v = []; const px = x2.getImageData(0, 0, 48, 48).data; for (let i = 0; i < px.length; i += 4) v.push(px[i] / 255); v.sort((a1, b1) => a1 - b1);
