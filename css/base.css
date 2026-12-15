@@ -1460,3 +1460,6 @@ html.claro .ambiente .sobre{background:transparent}
 .sb-hud{transform:translate3d(calc(var(--sx)*-7px),calc(var(--sy)*-4px),0)}
 .sb-tit{transform:translate3d(calc(var(--sx)*-9px),calc(var(--sy)*-5px),0)}
 .sb-txt,.sb-lista{transform:translate3d(calc(var(--sx)*-5px),calc(var(--sy)*-3px),0)}
+/* (15/12) capa 3D: sem caixa com texto; a cena aparece num fade quando o 1º quadro está pronto */
+#capa3d canvas{opacity:0;transition:opacity .6s ease}
+#capa3d.pronta canvas{opacity:1}

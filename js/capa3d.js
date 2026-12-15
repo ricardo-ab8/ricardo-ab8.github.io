@@ -145,9 +145,14 @@ function iniciar() {
   const medir = () => { W = box.clientWidth; H = box.clientHeight; r.setSize(W, H, false); const pr = r.getPixelRatio(); rt.setSize(W * pr, H * pr); cam.aspect = W / H; cam.fov = W / H < 1 ? 42 : 30; cam.updateProjectionMatrix(); post.material.uniforms.asp.value = W / H; };
   medir(); new ResizeObserver(medir).observe(box);
   const mouse = new THREE.Vector2(9, 9), mundo = new THREE.Vector3(99, 99, 0), antes = new THREE.Vector3(99, 99, 0), velM = new THREE.Vector3(), ray = new THREE.Raycaster(), plano = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
-  let ultimo = null, cabeca = 0, mexeu = 0, soltou = !!document.body.classList.contains('entrou');
-  document.addEventListener('rs:entrou', () => { soltou = true; });
-  const confere = () => { if (document.body.classList.contains('entrou')) soltou = true; else if (!soltou) requestAnimationFrame(confere); }; confere(); setTimeout(() => { soltou = true; }, 4000);
+  // (15/12) as bolas só caem com tudo carregado: cena desenhada (aparece num fade), página carregada e entrada feita
+  // (a tela de carregamento espera window.RS_CAPA_PRONTA antes de sair). Sem caixa vazia com texto no lugar do 3D.
+  let ultimo = null, cabeca = 0, mexeu = 0, soltou = false, pronta = false;
+  const confere = () => { if (soltou) return;
+    if (pronta && document.readyState === 'complete' && document.body.classList.contains('entrou')) setTimeout(() => { soltou = true; }, 250);
+    else requestAnimationFrame(confere); };
+  const ficouPronta = () => { pronta = true; window.RS_CAPA_PRONTA = true; box.classList.add('pronta'); document.dispatchEvent(new CustomEvent('rs:capa')); confere();
+    setTimeout(() => { soltou = true; }, 6000); };   // segurança: se a entrada nunca acontecer
   const mover = (x, y) => {
     const b = box.getBoundingClientRect(); const u = (x - b.left) / b.width, w = 1 - (y - b.top) / b.height;
     if (u < 0 || u > 1 || w < 0 || w > 1) { mundo.set(99, 99, 0); return; }
@@ -214,6 +219,6 @@ function iniciar() {
     for (const p of pts) p.z = Math.min(1, p.z + dt * 0.8);  // rastro some
     desenhar();
   };
-  passo();
+  passo(); requestAnimationFrame(() => requestAnimationFrame(ficouPronta));   // 1º quadro já desenhado (shaders compilados)
   window.RS_CAPA = { giro: () => corpos.reduce((s, c) => s + c.w.length(), 0) / corpos.length, corpos: () => corpos.length, mexeu: () => mexeu };
 }

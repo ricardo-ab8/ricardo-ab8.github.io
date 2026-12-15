@@ -329,8 +329,10 @@
     imgs.forEach((im) => (im.complete ? conta() : (im.addEventListener('load', conta), im.addEventListener('error', conta))));
     const tick = () => {
       const tempo = Math.min(1, (performance.now() - t0) / 1800);
-      const carregou = imgs.length ? ok / imgs.length : 1;
-      alvo = (performance.now() - t0 > 5000 ? tempo : Math.min(tempo, carregou)) * 100; // limite de 5 s
+      // (15/12) na home espera também a cena 3D das bolas ficar pronta (limite de 9 s)
+      const capa = !document.getElementById('capa3d') || reduz || window.RS_CAPA_PRONTA ? 1 : 0.85;
+      const carregou = Math.min(imgs.length ? ok / imgs.length : 1, capa);
+      alvo = (performance.now() - t0 > 9000 ? tempo : Math.min(tempo, carregou)) * 100;
       mostrado += (alvo - mostrado) * 0.12; contador(mostrado);
       if (mostrado > 99.4) { contador(100); store.set('rs-visto', '1'); setTimeout(voa, 350); return; }
       requestAnimationFrame(tick);
