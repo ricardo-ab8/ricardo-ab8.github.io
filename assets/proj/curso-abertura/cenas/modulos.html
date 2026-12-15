@@ -1,0 +1,90 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:'Uni Sans';src:url(f/UniSans-Heavy.woff2);font-weight:900}
+@font-face{font-family:'Uni Sans';src:url(f/UniSans-HeavyItalic.woff2);font-weight:900;font-style:italic}
+@font-face{font-family:'Satoshi';src:url(f/Satoshi-Bold.woff2);font-weight:700}
+@font-face{font-family:'Satoshi';src:url(f/Satoshi-Black.woff2);font-weight:900}
+@font-face{font-family:'Satoshi';src:url(f/Satoshi-Medium.woff2);font-weight:500}
+@font-face{font-family:'Silk';src:url(f/Silkscreen.woff2)}
+html,body{margin:0;background:#000}
+#st{position:relative;width:1920px;height:1080px;overflow:hidden;
+ background:radial-gradient(ellipse 75% 70% at 50% 55%,#f2f2ef 0%,#ecebe7 40%,#cfcfca 72%,#8e8e88 100%)}
+#dots{position:absolute;inset:0;background-image:radial-gradient(circle,rgba(60,60,55,.28) 2px,transparent 2.6px);background-size:48px 48px;background-position:12px 22px}
+#cam{position:absolute;inset:0;transform-origin:50% 42%}
+.card{position:absolute;width:300px;height:380px;margin:-190px 0 0 -150px;border-radius:22px;background:#111522;color:#fff;
+ box-shadow:14px 16px 0 #05070d, 0 30px 50px rgba(0,0,0,.25);box-sizing:border-box;padding:34px 30px}
+.card .eb{font:400 22px 'Silk';letter-spacing:.14em;color:#FFB547}
+.card .rl{width:46px;height:5px;background:#F26122;margin:18px 0 22px}
+.card .tt{font:900 33px/1.12 'Satoshi';letter-spacing:-.005em}
+.card .ds{font:500 20px/1.35 'Satoshi';color:#aab3c7;margin-top:14px}
+.card .ft{position:absolute;left:30px;bottom:28px;font:700 22px 'Satoshi';color:#fff}
+.card .ft b{color:#F26122;margin-right:8px}
+#bon{width:360px;height:450px;margin:-225px 0 0 -180px;background:linear-gradient(160deg,#ff7a2a,#F26122 55%,#d94e12);box-shadow:16px 18px 0 #7a2208,0 0 0 6px #fff,0 40px 70px rgba(242,97,34,.45);overflow:hidden;padding:36px 34px}
+#bon .eb{color:#fff}
+#bon .rl{background:#fff}
+#bon .tt{font:900 italic 54px/1 'Uni Sans';text-transform:uppercase;color:#FFD84A;-webkit-text-stroke:3px #3a1205;paint-order:stroke fill;text-shadow:3px 4px 0 #7a2208}
+#bon .ds{color:#fff;font-size:22px}
+#bon .ds b{letter-spacing:.22em}
+#bon .ft{color:#fff}
+#bon .ft b{color:#FFD84A}
+#shine{position:absolute;top:-40%;width:90px;height:180%;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.55),rgba(255,255,255,0));transform:rotate(18deg)}
+#star{position:absolute;width:150px;height:150px;margin:-75px 0 0 -75px}
+#txt{position:absolute;left:0;top:0;display:flex;align-items:baseline;gap:34px;white-space:nowrap}
+#n5{font:400 190px/1 'Silk';color:#E8601F}
+#hp{font:900 112px/1 'Satoshi';color:#14161c;letter-spacing:-.01em}
+#fl{position:absolute;inset:0;background:#fff;pointer-events:none}
+#sp{position:absolute;inset:0;pointer-events:none}
+</style></head><body><div id="st"><div id="dots"></div>
+<div id="cam">
+ <div class="card" id="c1"><div class="eb">MÓDULO 01</div><div class="rl"></div><div class="tt">Introdução e preparação</div><div class="ds">ChatGPT, Google Flow e CapCut prontos</div><div class="ft"><b>▶</b>aulas 1 a 4</div></div>
+ <div class="card" id="c2"><div class="eb">MÓDULO 02</div><div class="rl"></div><div class="tt">Roteiro e direção visual</div><div class="ds">personagem, cenário e frames dos planos</div><div class="ft"><b>▶</b>aulas 5 a 7</div></div>
+ <div class="card" id="c3"><div class="eb">MÓDULO 03</div><div class="rl"></div><div class="tt">Geração das cenas</div><div class="ds">as 3 cenas no Flow + lower third animado</div><div class="ft"><b>▶</b>aulas 8 a 11</div></div>
+ <div class="card" id="c4"><div class="eb">MÓDULO 04</div><div class="rl"></div><div class="tt">Edição e finalização</div><div class="ds">montagem, chroma key e legendas no CapCut</div><div class="ft"><b>▶</b>aulas 12 a 15</div></div>
+ <div class="card" id="bon"><div id="shine"></div><div class="eb">AULA BÔNUS</div><div class="rl"></div><div class="tt">Motion<br>Control</div><div class="ds">na prática, no hub da <b>ORAYON</b></div><div class="ft"><b>★</b>+1 aula</div></div>
+ <svg id="star" viewBox="-75 -75 150 150"></svg>
+</div>
+<canvas id="sp" width="1920" height="1080"></canvas>
+<div id="txt"><span id="n5">5</span><span id="hp">horas de prática.</span></div>
+<div id="fl"></div>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+const cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)), seg=(t,a,b)=>cl((t-a)/(b-a)), lerp=(a,b,p)=>a+(b-a)*p;
+const oE=p=>1-Math.pow(1-p,4), oB=(p,s=1.7)=>1+(s+1)*Math.pow(p-1,3)+s*Math.pow(p-1,2), iE=p=>p*p*p;
+// star badge
+{let pts=[];for(let i=0;i<24;i++){const a=i/24*Math.PI*2,r=i%2?52:72;pts.push((Math.cos(a)*r).toFixed(1)+','+(Math.sin(a)*r).toFixed(1))}
+$('#star').innerHTML=`<polygon points="${pts.join(' ')}" fill="#FFD84A" stroke="#111" stroke-width="5"/><text x="0" y="-4" text-anchor="middle" font-family="Uni Sans" font-weight="900" font-style="italic" font-size="30" fill="#111">BÔNUS</text><text x="0" y="24" text-anchor="middle" font-family="Satoshi" font-weight="900" font-size="15" letter-spacing="2" fill="#111">ORAYON</text>`}
+const CARDS=[['#c1',260,560,-11,0.10],['#c2',600,505,-5,0.17],['#c3',1320,505,5,0.24],['#c4',1660,560,11,0.31]];
+const R=(s=>()=>{s=(s*16807)%2147483647;return (s-1)/2147483646})(9);
+const SPK=Array.from({length:70},()=>({a:R()*6.283,v:250+R()*700,s:3+R()*7,c:R()<.5?'#FFD84A':(R()<.5?'#F26122':'#111'),d:R()*.1}));
+const DUR=1.667;
+window.render=function(t){
+  // flash in
+  $('#fl').style.opacity=t<0.2?1-seg(t,0,0.2):0;
+  // camera: slow drift + final push into bonus
+  const push=iE(seg(t,DUR-0.28,DUR));
+  $('#cam').style.transform=`translate(${-8*t}px,0) scale(${1.02+0.03*t/DUR + push*5})`;
+  $('#cam').style.transformOrigin=`960px 470px`;
+  CARDS.forEach(([id,x,y,r,t0])=>{const p=oE(seg(t,t0,t0+0.35)), el=$(id);
+    const dx=(1-p)*1300, blur=(1-p)>0.05?Math.min(18,(1-p)*40):0;
+    el.style.left=(x+dx)+'px'; el.style.top=(y+ (1-p)*60)+'px'; el.style.transform=`rotate(${r+(1-p)*25}deg)`;
+    el.style.opacity=t>=t0?1:0; el.style.filter=blur?`blur(${blur}px)`:'none'; });
+  // bonus card pop
+  const tb=0.45, pb=t>=tb?oB(seg(t,tb,tb+0.32),2.2):0;
+  const pulse=1+0.035*Math.sin(Math.max(0,t-0.8)*9);
+  const b=$('#bon'); b.style.left='960px'; b.style.top='470px';
+  b.style.transform=`rotate(${(1-Math.min(pb,1))*-18 + Math.sin(t*5)*1.2}deg) scale(${pb*pulse})`; b.style.opacity=t>=tb?1:0;
+  $('#shine').style.left=lerp(-160,520,seg(t,0.85,1.25))+'px';
+  const ps=t>=0.62?oB(seg(t,0.62,0.85),2.6):0;
+  $('#star').style.left='1150px';$('#star').style.top='280px';$('#star').style.transform=`rotate(${-14+Math.sin(t*6)*6}deg) scale(${ps})`;
+  // sparkles burst from bonus
+  const g=$('#sp').getContext('2d'); g.clearRect(0,0,1920,1080);
+  for(const s of SPK){const d=t-0.5-s.d; if(d<0||d>0.8)continue; const k=3,dist=s.v*(1-Math.exp(-k*d))/k;
+    g.globalAlpha=1-d/0.8; g.fillStyle=s.c; g.save(); g.translate(960+Math.cos(s.a)*(170+dist),470+Math.sin(s.a)*(210+dist)); g.rotate(s.a+d*8); g.fillRect(-s.s,-s.s/3,s.s*2,s.s*.66); g.restore();}
+  g.globalAlpha=1;
+  // text
+  const pt=oE(seg(t,0.22,0.55)); const tx=$('#txt'); tx.style.left='455px'; tx.style.top=(818+(1-pt)*90)+'px'; tx.style.opacity=pt;
+  $('#n5').textContent=t<0.42?String(Math.floor(t*60)%10):'5';
+  tx.style.transform=`scale(${1+push*2})`; tx.style.transformOrigin='960px 0';
+};
+window.DUR=DUR; render(1.2);
+</script></body></html>

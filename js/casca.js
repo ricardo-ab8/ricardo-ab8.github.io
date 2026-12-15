@@ -58,3 +58,19 @@
     } catch {}
   });
 })();
+
+// (11/12) teclas de navegação com o foco na casca (ex.: só rolou com a rodinha, sem clicar na página):
+// repassa para a página, que move o trilho (Home = início, End = fim, setas, PageUp/PageDown, Espaço)
+(() => {
+  const f = document.getElementById('pg'); if (!f) return;
+  const NAV = new Set(['Home', 'End', 'ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', ' ']);
+  addEventListener('keydown', (e) => {
+    if (!NAV.has(e.key) || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.target && e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
+    try {
+      if (!f.contentDocument || !f.contentDocument.getElementById('trilho')) return;   // só nas páginas de projeto
+      e.preventDefault();
+      f.contentWindow.dispatchEvent(new KeyboardEvent('keydown', { key: e.key, shiftKey: e.shiftKey }));
+    } catch {}
+  });
+})();

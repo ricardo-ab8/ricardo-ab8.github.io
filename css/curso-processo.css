@@ -1,0 +1,137 @@
+/* Produção de Vídeo com IA · como foi feito, v2 (11/12/2026).
+   Fundo azul quase preto com o logo RAB8 da home (js/fundo-rab8.js). Painéis de tamanhos e cores diferentes:
+   .cu-cheio = tela toda, cor forte · .cu-solto = sem caixa, flutuando no fundo · card normal (cenas ao vivo, pipeline).
+   Entram e saem com a rolagem nos dois sentidos (.on, js/curso-processo.js). Paleta: laranja #F26122, âmbar #FFB547. */
+body.cu-pg{--bg:#071029;--card:#0d1834;--line:#1a2646;--rab8:.045;background:transparent}   /* fundo transparente: senão o body cobre o logo (z-index -1) */
+html:has(body.cu-pg){background:#071029}
+.cu-pg #fundoRab8{filter:blur(5px);opacity:.75}   /* logo bem disfarçado, só uma textura */
+.cu-fundo{background:radial-gradient(110% 90% at 70% 10%,#11214a 0%,#071029 60%,#050b1d 100%)}
+
+/* ---------- base dos painéis */
+.cu-b{display:flex;flex-direction:column;gap:2.2vh;padding:clamp(22px,2.6vw,40px);color:#e9eef8;--kb:#f26122;--kn:#1a0a00}
+.cu-b .kl-cap .eyebrow{color:#ffb547}
+.cu-b .kl-cap .mut{color:#aab3c7}
+.cu-b .kl-tag{color:#ffb547}
+.cu-solto{background:none!important;overflow:visible!important;padding-inline:1vw}
+.cu-cheio{height:100vh!important;align-self:center;border-radius:0!important;padding-top:max(13vh,110px)!important;padding-bottom:6vh!important}   /* do topo até embaixo; o conteúdo começa abaixo do cabeçalho */
+
+/* ---------- entrada e saída (ida e volta): o painel cresce e as peças entram em cascata; ao sair, desfaz */
+@media (prefers-reduced-motion:no-preference){
+  .cu-b{transition:opacity .7s ease,scale 1.1s cubic-bezier(.16,1,.3,1),translate 1.1s cubic-bezier(.16,1,.3,1),clip-path 1.2s cubic-bezier(.16,1,.3,1)}
+  .cu-b:not(.on){opacity:0;scale:.86;translate:0 50px}
+  .cu-cheio{clip-path:inset(0 round 0)}
+  .cu-cheio:not(.on){opacity:1;scale:1;translate:none;clip-path:inset(13vh 4vw round 28px)}   /* o card "enche" a tela */
+  .cu-b [data-c]{transition:opacity .6s ease,translate .9s cubic-bezier(.16,1,.3,1),filter .6s ease;transition-delay:calc(.25s + var(--i,0) * .09s)}
+  .cu-b:not(.on) [data-c]{opacity:0;translate:0 30px;filter:blur(6px);transition-delay:0s}
+}
+
+/* todos os painéis cheios: mesmo respiro em cima e embaixo, conteúdo centralizado na linha de visão (meio da tela = meio dos cards da fileira) */
+.cu-cheio{padding-top:13vh!important;padding-bottom:13vh!important;justify-content:center!important}
+.cu-pipe .cu-passos{flex:none;margin-top:2vh}
+.cu-vivo{align-items:center}
+.cu-lado{justify-content:center}
+.cu-ctrl{margin-top:1vh!important}
+
+/* quebra de linha equilibrada: títulos sem palavra sobrando, parágrafos sem palavra sozinha no fim */
+.cu-b .disp,.cu-b .kl-en,.cu-passos b{text-wrap:balance}
+.cu-b p,.cu-b .mut,.cu-b span{text-wrap:pretty}
+
+/* ---------- a solução: laranja, tela cheia */
+.cu-sol{width:calc(74vh * 1.05);background:#f26122;color:#0a0f1c;justify-content:center;gap:2.2vh}   /* todo o conteúdo centralizado na altura */
+.cu-sol .eyebrow{color:#0a0f1c;opacity:.7}
+.cu-sol .disp{margin:0;font-size:clamp(2.6rem,4.6vw,5.6rem);line-height:.92;color:#0a0f1c}
+.cu-sol .eyebrow{font-size:.8rem}
+.cu-sol-voz{margin:0;font:600 clamp(1.1rem,1.5vw,1.6rem)/1.3 var(--body);color:#1a0a00}
+.cu-mic{display:flex;align-items:center;gap:14px;margin-top:5vh;max-width:30em}   /* a gravação desce um pouco, desafogando o título */
+.cu-sol-chips{margin-top:1.2vh}
+.cu-mic-b{flex:none;width:42px;height:42px;border-radius:50%;background:#0a0f1c;color:#f26122;display:grid;place-items:center;animation:cu-pulso 1.6s infinite}
+.cu-mic-b svg{width:19px;height:19px}
+@keyframes cu-pulso{0%{box-shadow:0 0 0 0 #0a0f1c66}100%{box-shadow:0 0 0 12px #0a0f1c00}}
+.cu-ondas{flex:1;height:34px;display:flex;align-items:center;gap:3px}
+.cu-ondas i{flex:1;height:100%;border-radius:3px;background:#0a0f1c;transform-origin:center;animation:cu-onda 1.1s ease-in-out infinite alternate;animation-delay:calc(var(--k) * -137ms)}
+@keyframes cu-onda{0%{transform:scaleY(.12)}60%{transform:scaleY(.55)}100%{transform:scaleY(1)}}
+.cu-sol-chips{display:flex;flex-wrap:wrap;gap:10px}
+.cu-sol-chips span{font:700 .72rem/1 var(--body);letter-spacing:.1em;text-transform:uppercase;padding:.8em 1.2em;border-radius:99px;border:1.5px solid #0a0f1c;color:#0a0f1c}
+
+/* ---------- 01 · foto real (recorte da pasta PERSONAGEM) + leque, solto no fundo */
+.cu-real{width:calc(74vh * 1.75)}
+.cu-real .kl-palco{flex:1;min-height:0;display:flex;align-items:flex-end;gap:2vw}
+.cu-foto{position:relative;height:100%;flex:none;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.cu-foto::before{content:"";position:absolute;left:-10%;right:-10%;bottom:4%;height:80%;background:radial-gradient(closest-side,#f2612255,#f2612200);z-index:-1}
+.cu-foto img{height:94%;width:auto;filter:drop-shadow(0 20px 30px #000a)}
+.cu-foto .kl-tag{position:absolute;left:0;bottom:10px}
+.cu-chip-flow{align-self:center;border-color:#f2612288!important;color:#ffe9c7!important;background:#f261221f!important}
+.cu-real .kl-leque{align-self:center}
+
+/* ---------- 02 · voz: âmbar, tela cheia */
+.cu-voz{width:calc(74vh * 1.2);background:#ffb547;color:#0a0f1c;justify-content:center;--kb:#0a0f1c;--ko:#0a0f1c33}
+.cu-voz .kl-cap .eyebrow{color:#0a0f1c;opacity:.7}
+.cu-voz .kl-cap .disp{color:#0a0f1c}
+.cu-voz .kl-cap .mut{color:#3a2a10}
+.cu-voz .kl-fala{flex:none;min-height:0;margin-top:3vh;justify-content:flex-start}
+.cu-voz .kl-en{min-height:3.3em}   /* altura fixa de 3 linhas: a fala troca sem o painel pular */
+.cu-voz .kl-player{margin-top:2vh}
+.cu-voz .kl-en{color:#0a0f1c}
+.cu-voz .kl-pt{color:#5a4318}
+.cu-voz .kl-emo{background:#0a0f1c14;border-color:#0a0f1c55;color:#0a0f1c}
+.cu-voz .kl-play{background:#0a0f1c;color:#ffb547}
+.cu-voz .kl-tempo{color:#3a2a10}
+
+/* ---------- 03 · cartelas: coluna alta rolando sozinha, solta no fundo */
+.cu-sb{flex-direction:row!important;align-items:center;gap:3vw;height:100vh!important;align-self:center;width:auto}
+.cu-sb .kl-cap{width:18em;flex:none}
+.cu-cartelas{height:100%;width:calc(100vh * .5);overflow:hidden;position:relative;-webkit-mask:linear-gradient(transparent,#000 12%,#000 88%,transparent);mask:linear-gradient(transparent,#000 12%,#000 88%,transparent)}
+.cu-rolo{will-change:transform}
+.cu-rolo img{width:100%;height:auto!important;display:block;border-radius:14px}
+
+/* ---------- 04 · cenas ao vivo: card navy, tela grande à direita */
+.cu-vivo{flex-direction:row!important;gap:2vw;background:radial-gradient(120% 90% at 20% 0%,#24386e 0%,#13234a 55%,#0d1a3a 100%)}
+.cu-lado{width:19em;flex:none;display:flex;flex-direction:column;gap:2.2vh}
+.cu-abas{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.cu-aba{font:700 .68rem/1 var(--body);letter-spacing:.1em;text-transform:uppercase;padding:.8em 1.1em;border-radius:99px;border:1px solid #ffffff22;color:#d9dfea;background:#ffffff08;transition:background .25s,color .25s,border-color .25s}
+.cu-aba:hover{border-color:#f2612288}
+.cu-aba.on{background:#f26122;border-color:#f26122;color:#1a0a00}
+.cu-info{margin:0;font-size:.9rem;line-height:1.45;color:#aab3c7;min-height:4.4em}
+.cu-ctrl{margin-top:auto;display:flex;align-items:center;gap:12px}
+.cu-ctrl .kl-play{width:46px;height:46px;animation:none}
+.cu-ctrl input{flex:1;min-width:0;accent-color:#f26122;height:4px;cursor:pointer}
+.cu-t{font:700 .75rem/1 var(--body);color:#ffb547;min-width:4.6em;text-align:right;font-variant-numeric:tabular-nums}
+.cu-tela{position:relative;height:100%;aspect-ratio:16/9;flex:none;border-radius:12px;overflow:hidden;background:#000;border:1px solid #ffffff14}
+.cu-palco{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+.cu-palco iframe{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;display:block;pointer-events:none}
+
+/* ---------- 05 · evolução: primeira versão × final, cortina que segue o mouse (sozinha, balança devagar) */
+.cu-ver{width:auto}
+.cu-comp{--p:50%;position:relative;height:calc(74vh - 170px);aspect-ratio:16/9;flex:none;border-radius:14px;overflow:hidden;box-shadow:0 24px 50px #000b;cursor:ew-resize}
+.cu-comp img{position:absolute;inset:0;width:100%;height:100%!important;object-fit:cover;display:block;pointer-events:none}
+.cu-comp-a{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--p)) 0 0)}
+.cu-comp-l{position:absolute;top:0;bottom:0;left:var(--p);width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 12px #0008}
+.cu-comp-l b{position:absolute;top:50%;left:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:#f26122;color:#1a0a00;display:grid;place-items:center;box-shadow:0 6px 18px #0009}
+.cu-comp-l svg{width:22px;height:22px}
+.cu-comp .kl-tag{position:absolute;top:14px;padding:.55em .8em;border-radius:99px;background:#060b18cc;color:#fff;backdrop-filter:blur(6px)}
+.cu-comp-e{left:14px}.cu-comp-d{right:14px;color:#ffb547!important}
+
+/* ---------- 06 · do pedido ao vídeo: card creme, menor */
+.cu-pipe{width:calc(74vh * .82);background:#ece8df;color:#0a0f1c}
+.cu-pipe .kl-cap .eyebrow{color:#c2410c}
+.cu-pipe .kl-cap .disp{color:#0a0f1c}
+.cu-pipe .kl-cap .mut{color:#4b4f59}
+.cu-passos{list-style:none;margin:0;padding:0;flex:1;display:flex;flex-direction:column;justify-content:center;counter-reset:p}
+.cu-passos li{counter-increment:p;display:grid;grid-template-columns:2.4em 1fr;column-gap:12px;padding:1.6vh 0;border-top:1px solid #0a0f1c1f}
+.cu-passos li::before{content:counter(p,decimal-leading-zero);grid-row:span 2;font:700 .72rem/1.9 var(--body);color:#f26122}
+.cu-passos b{font:900 clamp(1.1rem,1.5vw,1.5rem)/1.1 var(--disp);text-transform:uppercase}
+.cu-passos span{font-size:.88rem;color:#4b4f59}
+
+.cu-fim{width:calc(74vh * .72);justify-content:center;gap:1.6vh}   /* sem caixa, só o fundo; título forte, texto fino */
+.cu-fim .eyebrow{margin:0;color:#ffb547}
+.cu-fim .disp{margin:0;font-size:clamp(2.2rem,3.4vw,3.8rem);line-height:.98;color:#fff;text-transform:uppercase}
+.cu-fim-t{margin:1vh 0 0;font:300 clamp(1.05rem,1.3vw,1.35rem)/1.5 var(--body);color:#c9d2e3}
+
+@media (max-width:999px){
+  .cu-sol,.cu-real,.cu-voz,.cu-vivo,.cu-ver,.cu-pipe,.cu-sb{width:100%!important;height:auto!important;min-height:60vh}
+  .cu-cheio{border-radius:var(--r)!important}
+  .cu-real .kl-palco{flex-direction:column;align-items:stretch}.cu-foto{height:50vh}.cu-real .kl-leque{width:100%;height:56vh;flex:none}
+  .cu-sb,.cu-vivo{flex-direction:column!important}.cu-sb .kl-cap,.cu-lado{width:100%}.cu-cartelas{width:100%;height:70vh}
+  .cu-tela{width:100%;height:auto}
+  .cu-comp{width:100%;height:auto}
+}

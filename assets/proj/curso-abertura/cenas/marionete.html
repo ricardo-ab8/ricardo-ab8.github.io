@@ -1,0 +1,75 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:'Uni Sans';src:url(f/UniSans-HeavyItalic.woff2);font-weight:900;font-style:italic}
+@font-face{font-family:'Satoshi';src:url(f/Satoshi-Bold.woff2);font-weight:700}
+@font-face{font-family:'Editorial New';src:url(f/EditorialNew-Italic.woff2);font-style:italic}
+html,body{margin:0;background:#000}
+#st{position:relative;width:1920px;height:1080px;overflow:hidden;background:#C9481A}
+#rays{position:absolute;left:-1040px;top:-1460px;width:4000px;height:4000px;background:repeating-conic-gradient(from 0deg at 50% 50%,#F26122 0 6deg,#E2531A 6deg 12deg);filter:brightness(.82) saturate(1.05)}
+#vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 35%,rgba(40,8,0,.55) 100%)}
+#cv{position:absolute;inset:0}
+#tx{position:absolute;left:1010px;top:250px}
+.r3d{font:italic 900 150px/1 'Uni Sans';-webkit-text-stroke:6px #1a0b05;paint-order:stroke fill;transform-origin:0 70%}
+#eb{font:700 26px 'Satoshi';letter-spacing:.32em;color:#fff;opacity:.9}
+#sub{font:italic 400 54px/1.15 'Editorial New';color:#fff;margin-top:34px}
+#tag{margin-top:34px;display:inline-block;padding:12px 26px;border-radius:40px;background:rgba(17,17,17,.88);color:#fff;font:700 28px 'Satoshi';transform-origin:0 50%}
+#tag b{letter-spacing:.24em;color:#FFB547}
+#grain{position:absolute;inset:0;opacity:.08;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+#all{position:absolute;inset:0;transform-origin:960px 540px}
+</style></head><body><div id="st"><div id="rays"></div><div id="vig"></div>
+<div id="all"><canvas id="cv" width="1920" height="1080"></canvas>
+<div id="tx"><div id="eb">AULA BÔNUS</div>
+<div class="r3d" id="m1" style="color:#fff;margin-top:14px">MOTION</div>
+<div class="r3d" id="m2" style="color:#FFD84A;margin-top:6px">CONTROL</div>
+<div id="sub">você no controle<br>do movimento</div>
+<div id="tag">no hub da <b>ORAYON</b></div></div></div>
+<div id="grain"></div></div>
+<script>
+const $=s=>document.querySelector(s);
+const cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)), seg=(t,a,b)=>cl((t-a)/(b-a)), oE=p=>1-Math.pow(1-p,4), oB=(p,s=1.7)=>1+(s+1)*Math.pow(p-1,3)+s*Math.pow(p-1,2), iE=p=>p*p*p, lerp=(a,b,p)=>a+(b-a)*p;
+function ext(e,cols){let s=[];for(let i=1;i<=14;i++)s.push(`${i*1.2}px ${i*1.6}px 0 ${cols[Math.min(cols.length-1,Math.floor(i/14*cols.length))]}`);s.push('26px 34px 14px rgba(0,0,0,.4)');e.style.textShadow=s.join(',')}
+ext($('#m1'),['#F26122','#C9420F','#7a2208']);ext($('#m2'),['#FF7A1A','#C9420F','#7a2208']);
+const K=0.7666, OX=-430, OY=20, PAD=20;
+const hand=new Image(), pup=new Image(); hand.src='hand_o.png'; pup.src='puppet_o.png';
+const HP=[1400,420], PP=[1420,590];
+const CROSS=[[1087,492],[1117,481],[1677,464],[1724,464],[1087,492],[1677,464]];
+const BODY=[[1179,885],[1192,818],[1591,779],[1650,878],[1252,1186],[1506,1035]];
+const B=0.3483*1.2424, BEAT0=0.659;
+function tf(p,pv,a,dx,dy){const c=Math.cos(a),s=Math.sin(a),x=p[0]-pv[0],y=p[1]-pv[1];return [OX+K*(pv[0]+c*x-s*y)+dx, OY+K*(pv[1]+s*x+c*y)+dy]}
+const DUR=2.733;
+window.render=function(t){
+  $('#rays').style.transform=`rotate(${t*10}deg)`;
+  const g=$('#cv').getContext('2d'); g.clearRect(0,0,1920,1080);
+  // entrance
+  const ein=t<0.45?oB(seg(t,0,0.45),1.3):1, lag=t<0.6?oB(seg(t,0.06,0.6),1.6):1;
+  let hy=(1-ein)*-1000, py=(1-lag)*-1000, ha=0, pa=0, hx=0, px=0;
+  // manipulation on beats
+  if(t>BEAT0){const bt=(t-BEAT0)/B, n=Math.floor(bt), f=bt-n, side=n%2?1:-1;
+    const pull=Math.exp(-f*5)*(1-Math.exp(-f*40));
+    hy+=-46*pull; py+=-90*pull+18*Math.sin(f*Math.PI)*(n%3===2?1:0);
+    ha=side*0.075*Math.sin(Math.min(1,f*3)*Math.PI/2)+side*0.0; hx=side*22*oE(Math.min(1,f*2));
+    pa=-side*0.14*Math.sin(Math.min(1,f*2.2)*Math.PI/2)*(1-0.3*f) + Math.sin(t*9)*0.02; px=side*36*oE(Math.min(1,f*2));
+  } else { pa=(1-lag)*0.3 + Math.sin(t*9)*0.02 }
+  // exit whip
+  const ex=iE(seg(t,DUR-0.22,DUR));
+  $('#all').style.transform=`translateX(${-ex*1800}px)`; $('#all').style.filter=ex>0.04?`blur(${ex*24}px)`:'none';
+  // puppet
+  g.save();g.translate(OX+K*PP[0]+px,OY+K*PP[1]+py);g.rotate(pa);g.translate(-(OX+K*PP[0]),-(OY+K*PP[1]));
+  if(pup.complete)g.drawImage(pup,OX-PAD,OY-PAD);g.restore();
+  // hand
+  g.save();g.translate(OX+K*HP[0]+hx,OY+K*HP[1]+hy);g.rotate(ha);g.translate(-(OX+K*HP[0]),-(OY+K*HP[1]));
+  if(hand.complete)g.drawImage(hand,OX-PAD,OY-PAD);g.restore();
+  // strings
+  g.lineCap='round';
+  CROSS.forEach((c,i)=>{const a=tf(c,HP,ha,hx,hy), b=tf(BODY[i],PP,pa,px,py);
+    g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=4.5;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();
+    g.strokeStyle='#2a1a10';g.lineWidth=2.2;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();});
+  // text
+  const pe=oE(seg(t,0.18,0.4)); $('#eb').style.opacity=pe; $('#eb').style.transform=`translateY(${(1-pe)*20}px)`;
+  [['#m1',0.3],['#m2',BEAT0]].forEach(([id,t0])=>{const p=t>=t0?oE(seg(t,t0,t0+0.18)):0; const e=$(id);
+    e.style.opacity=t>=t0?1:0; e.style.transform=`rotate(-4deg) scale(${t>=t0?lerp(2.2,1,p):0})`;});
+  const ps=oE(seg(t,1.0,1.35)); $('#sub').style.opacity=ps; $('#sub').style.transform=`translateX(${(1-ps)*60}px)`;
+  const pt=t>=1.35?oB(seg(t,1.35,1.6),2.2):0; $('#tag').style.transform=`scale(${pt})`;
+};
+window.DUR=DUR;
+window.ready=()=>Promise.all([hand.decode(),pup.decode()]);
+</script></body></html>

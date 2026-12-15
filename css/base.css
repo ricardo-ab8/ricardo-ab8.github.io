@@ -1330,3 +1330,133 @@ body[data-marca="pavoni-tratorpe-as"] .marca-head.com3d>a.voltar{display:none}
 body[data-marca="pavoni-tratorpe-as"] .marca-head.com3d>dl{grid-column:1/-1!important;margin-top:4vh;border-top:1px solid transparent;border-image:linear-gradient(90deg,#48ff00,#48ff0044 50%,transparent) 1}
 body[data-marca="pavoni-tratorpe-as"] .marca-head.com3d h1 .palavra{height:clamp(70px,9vw,150px);filter:drop-shadow(0 8px 30px #48ff0040)}
 @media (max-width:900px){body[data-marca="pavoni-tratorpe-as"] .marca-head.com3d{grid-template-columns:1fr;align-content:end}}
+
+/* (11/12) janela de contato (Contratar → WhatsApp) */
+.ct-fundo{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:20px;background:#05080fcc;backdrop-filter:blur(10px);opacity:0;transition:opacity .3s var(--ease2)}
+.ct-fundo.on{opacity:1}
+.ct{position:relative;width:min(560px,100%);max-height:calc(100vh - 40px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:clamp(22px,3vw,36px);transform:translateY(18px) scale(.98);transition:transform .45s var(--ease)}
+.ct-fundo.on .ct{transform:none}
+.ct .eyebrow{color:var(--or)}
+.ct h2{font-size:clamp(1.8rem,3vw,2.6rem);margin:.15em 0 .3em}
+.ct-sub{margin:0 0 1.2em;color:var(--mut);font-size:.9rem}
+.ct-x{position:absolute;top:14px;right:14px;width:38px;height:38px;border-radius:50%;background:#ffffff14;display:grid;place-items:center}
+.ct-x:hover{background:#ffffff26}
+.ct-f{display:grid;gap:.85em}
+.ct-f label{display:grid;gap:.35em;font:600 .75rem/1 var(--body);letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.ct-f input:not([type=checkbox]),.ct-f textarea{width:100%;border:1px solid var(--line);background:#0a0f1c;color:var(--ink);border-radius:8px;padding:.75em .9em;font:500 .95rem/1.3 var(--body);text-transform:none;letter-spacing:0;resize:vertical}
+.ct-f input:focus,.ct-f textarea:focus{outline:none;border-color:var(--or)}
+.ct-f fieldset{border:0;margin:0;padding:0}
+.ct-f legend{padding:0;margin-bottom:.45em;font:600 .75rem/1 var(--body);letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.ct-chips{display:flex;flex-wrap:wrap;gap:.45em}
+.ct-chips label{display:block}
+.ct-chips input{position:absolute;opacity:0;pointer-events:none}
+.ct-chips span{display:inline-block;padding:.55em 1em;border-radius:99px;background:#ffffff12;color:var(--ink);font:700 .72rem/1 var(--body);letter-spacing:.06em;cursor:pointer;transition:background .25s}
+.ct-chips input:checked+span{background:var(--or);color:#1a0a00}
+.ct-chips input:focus-visible+span{outline:2px solid var(--or);outline-offset:2px}
+.ct-prev{background:#0a0f1c;border:1px dashed var(--line);border-radius:8px;padding:.8em 1em}
+.ct-prev p{margin:.45em 0 0;font-size:.85rem;line-height:1.45;color:var(--ink)}
+.ct-env{justify-self:start;height:3em;padding:0 1.4em;font-size:.78rem}
+
+/* (11/12) botão Início nas páginas de projeto (projeto.js): rebobina a página inteira */
+body.com-inicio .hdr .voltar-topo:not(.inicio-topo){translate:calc(-100% - .35em) 0}
+.hdr .pill.voltar-topo.inicio-topo{translate:.35em 0!important}
+@media (max-width:640px){body.com-inicio .hdr .voltar-topo,.hdr .pill.inicio-topo{translate:none!important}}
+
+/* (11/12) título das páginas de projeto um pouco mais grosso: Satoshi Medium (500), sem chegar ao negrito */
+.proj .info h1{font-weight:500!important}
+
+/* ===== luzes acesas: versão clara da tela inicial (12/12). O padrão continua o azul escuro;
+   o botão "Acender as luzes" põe html.claro (guardado em localStorage rs-luz) ===== */
+.hdr .luzes{gap:.65em}
+.luzes .lamp{width:9px;height:9px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1.6px currentColor;transition:background .4s,box-shadow .4s}
+.luzes:hover .lamp{background:#ffb02088}
+html.claro .luzes .lamp{background:#ffb020;box-shadow:0 0 0 3px #ffb02033,0 0 14px 2px #ffb020aa}
+@media (max-width:640px){.hdr .luzes .lz-t{display:none}.hdr .luzes{padding:0 1em}}
+html.troca-luz body,html.troca-luz .fundo-home,html.troca-luz .hdr .pill,html.troca-luz .hdr .som{transition:background .7s var(--ease2),color .7s var(--ease2)}
+html.claro{--bg:#f6f5f1;--card:#ffffff;--line:#dcdad3;--ink:#0b1426;--mut:#5a6173;color-scheme:light}
+html.claro{background:var(--bg)}
+html.claro .fundo-home{background:radial-gradient(120% 90% at 50% 0%,#ffffff 0%,var(--bg) 62%)!important}
+html.claro .fundo-home .l1{background:radial-gradient(closest-side,#ff6a1a1c,#ff8a3a0c 40%,transparent 78%)!important;mix-blend-mode:normal}
+html.claro .fundo-home .l2{background:radial-gradient(closest-side,#2f5bff14,#2f5bff08 50%,transparent 75%)!important}
+html.claro .fundo-home .cantos{--c:#0b142630}
+html.claro .fundo-home .grao{opacity:.035;mix-blend-mode:multiply}
+#luzes::after{content:none!important}
+html.claro .hdr .som,html.claro .hdr .pill:not(.or):not(.light){background:#fff!important;color:var(--ink);box-shadow:0 2px 14px rgba(11,20,38,.12)}
+html.claro .hdr .som:hover,html.claro .hdr .pill:not(.or):not(.light):hover{background:var(--or)!important;color:#1a0a00}
+html.claro .manifesto .txt .pill{background:var(--ink);color:#fff}
+html.claro body[data-page="inicio"] .fim{background:radial-gradient(50% 60% at 30% 55%,#ff6a1a1f,transparent 70%)!important}
+html.claro .cruzes,html.claro .cruzes i,html.claro .linha-cruz .cruzes,html.claro .linha-cruz .cruzes i{color:#0b1426!important}
+html.claro .hero .cross i{color:#0b1426!important}html.claro .hero .cross span{color:#0b1426b3}
+
+/* ===== Sobre (12/12, ref. Lusion · Team): novo ambiente depois do laço; rosto em pontos 3D (js/sobre.js) ===== */
+.sobre{position:relative;height:100vh;min-height:680px;overflow:hidden;background:#030816;color:#eaf0ff;margin-top:6vh;isolation:isolate}
+.sobre::before,.sobre::after{content:"";position:absolute;left:0;right:0;height:16vh;z-index:2;pointer-events:none}
+.sobre::before{top:0;background:linear-gradient(var(--bg),transparent)}
+.sobre::after{bottom:0;background:linear-gradient(transparent,var(--bg))}
+.sb-cv{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0}
+.sb-hud{position:absolute;inset:0;z-index:3;pointer-events:none;color:currentColor}
+.sb-num{position:absolute;left:var(--px);top:15vh;font:500 .72rem/1 "JetBrains Mono",Consolas,monospace;letter-spacing:.1em;opacity:.8}
+.sb-num b{font-weight:500;margin:0 2.2em}
+.sb-regua{position:absolute;left:26%;width:12vw;height:12px;opacity:.85;
+  background:linear-gradient(currentColor,currentColor) 0 0/1.5px 100% no-repeat,linear-gradient(currentColor,currentColor) 50% 0/1.5px 100% no-repeat,linear-gradient(currentColor,currentColor) 100% 0/1.5px 100% no-repeat,
+  repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 10%) 0 100%/100% 6px no-repeat}
+.sb-regua.t{top:15vh}.sb-regua.b{bottom:7vh}
+.sb-pontos{display:none}
+.sb-tit::before{content:"";position:absolute;right:calc(100% + 1.4em);top:.12em;width:110px;height:16px;opacity:.7;background:radial-gradient(circle,currentColor 1.1px,transparent 1.6px) 0 0/11px 6px}
+.sb-cruzes{position:absolute;left:var(--px);right:var(--px);top:49%;display:flex;justify-content:space-between}
+.sb-cruzes i{width:20px;height:20px;opacity:.6;background:linear-gradient(currentColor,currentColor) center/100% 1.5px no-repeat,linear-gradient(currentColor,currentColor) center/1.5px 100% no-repeat}
+.sb-tit{position:absolute;right:var(--px);top:13vh;z-index:3;margin:0;display:flex;gap:.42em;font:300 clamp(3.4rem,7.4vw,8.6rem)/1 var(--body);letter-spacing:0;text-transform:uppercase}
+.sb-lista{position:absolute;left:var(--px);bottom:9vh;z-index:3;list-style:none;margin:0;padding:0;font:500 .74rem/1 "JetBrains Mono",Consolas,monospace;letter-spacing:.08em;text-transform:uppercase}
+.sb-lista li{padding:.55em 0;opacity:.8}.sb-lista li::before{content:"// ";color:var(--or)}
+.sb-txt{position:absolute;right:var(--px);bottom:9vh;z-index:3;width:min(27em,30vw);font-size:clamp(.92rem,.98vw,1.08rem);line-height:1.5}
+.sb-txt p{margin:0 0 .9em}
+.sb-eb{display:flex;align-items:center;gap:.6em;font:700 .68rem/1 var(--body)!important;letter-spacing:.14em;text-transform:uppercase;color:var(--or)}
+.sb-eb .dot{width:7px;height:7px;border-radius:50%;background:var(--or)}
+.sb-cta{display:flex;flex-wrap:wrap;gap:.7em;margin-top:1.5em}
+.sb-cta .pill:not(.or){background:#ffffff1a}
+html.claro .sobre{background:#eef1f7;color:#0b1426}
+html.claro .sb-cta .pill:not(.or){background:#0b142614}
+@media (max-width:760px){
+  .sobre{height:auto;min-height:0;padding:12vh var(--px) 10vh}
+  .sb-cv{height:62vh;bottom:auto}
+  .sb-regua,.sb-pontos,.sb-cruzes{display:none}
+  .sb-tit{position:relative;right:auto;top:auto;font-size:3.2rem;margin:52vh 0 4vh}
+  .sb-lista{position:relative;left:auto;bottom:auto;margin-bottom:4vh}
+  .sb-txt{position:relative;right:auto;bottom:auto;width:auto}
+  .sb-num{top:6vh}
+}
+
+/* ===== ambiente único (12/12): "Do roteiro à entrega" + Sobre no mesmo fundo; sem a foto, a fita dá a volta no rosto em pontos ===== */
+.ambiente{position:relative;background:#030816;color:#eaf0ff;isolation:isolate}
+.ambiente::before{content:"";position:absolute;left:0;right:0;top:0;height:28vh;background:linear-gradient(var(--bg),transparent);pointer-events:none;z-index:0}
+.ambiente .proc{position:relative;z-index:1;padding-top:22vh;padding-bottom:4vh}
+.ambiente .proc h2{margin-bottom:0}
+.ambiente .proc .txt{grid-column:8/span 5;margin-top:3vh}
+.ambiente .sobre{margin-top:0;background:transparent}
+.ambiente .sobre::before{content:none}
+.sb-alvo{--lado:min(90vh,60vw);position:absolute;z-index:-1;pointer-events:none;width:calc(var(--lado)*.56);height:calc(var(--lado)*.72);left:calc(40% - var(--lado)*.28);top:calc(51% - var(--lado)*.38)}
+html.claro .ambiente{background:#eef1f7;color:#0b1426}
+@media (max-width:760px){.ambiente .proc .txt{grid-column:1/-1}.sb-alvo{--lado:60vh;left:calc(50% - 18vh);top:6vh;width:36vh;height:44vh}}
+.ambiente{z-index:-1}                       /* fica abaixo da fita (gl-fita z 0) para a volta no rosto aparecer */
+.ambiente .sb-tit{top:40vh}
+.ambiente .sb-tit::before{top:-1.2em;right:auto;left:0}
+.ambiente .sb-num,.ambiente .sb-regua.t{top:12vh}
+@media (max-width:760px){.ambiente .sb-tit{top:auto}}
+/* (12/12 b) o fundo do ambiente é uma camada fixa atrás de tudo (abaixo da fita), que acende ao entrar na seção */
+.ambiente{z-index:auto;background:transparent!important}
+.ambiente::before{content:none}
+.amb-fundo{position:fixed;inset:0;z-index:-1;pointer-events:none;background:#030816;opacity:0;transition:background .7s}
+html.claro .amb-fundo{background:#eef1f7}
+/* (12/12 c) tudo anda junto com o mouse, cada camada na sua profundidade (variáveis --sx/--sy do sobre.js) */
+.sobre{--sx:0;--sy:0}
+.sb-hud{transform:translate3d(calc(var(--sx)*-10px),calc(var(--sy)*-6px),0)}
+.sb-tit{transform:translate3d(calc(var(--sx)*-22px),calc(var(--sy)*-10px),0)}
+.sb-txt,.sb-lista{transform:translate3d(calc(var(--sx)*-8px),calc(var(--sy)*-4px),0)}
+.ambiente .sb-cruzes{top:30%}
+html.claro .ambiente .sobre{background:transparent}
+.sb-alvo{--lado:min(64vh,42vw);top:calc(47% - var(--lado)*.38)}
+.sb-cv{-webkit-mask-image:linear-gradient(transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(transparent,#000 14%,#000 86%,transparent)}
+/* (12/12 d) paralaxe mais contido, todas as camadas no mesmo sentido */
+.sb-hud{transform:translate3d(calc(var(--sx)*-7px),calc(var(--sy)*-4px),0)}
+.sb-tit{transform:translate3d(calc(var(--sx)*-9px),calc(var(--sy)*-5px),0)}
+.sb-txt,.sb-lista{transform:translate3d(calc(var(--sx)*-5px),calc(var(--sy)*-3px),0)}

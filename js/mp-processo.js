@@ -29,20 +29,26 @@
     }
   };
   requestAnimationFrame(quadro);
-  // botão "Início" ao lado do Voltar: rebobina rápido até o começo (as animações voltam junto)
-  const pronto = () => {
-    const v = document.querySelector('.hdr .voltar-topo');
-    if (!v) return setTimeout(pronto, 120);
-    const b = v.cloneNode(true); b.classList.add('inicio-topo'); b.setAttribute('aria-label', 'Voltar ao início'); b.href = '#inicio';
-    const t = b.querySelector('[data-roll]') || b.querySelector('span:last-child');
-    if (t) t.innerHTML = t.innerHTML.split('Voltar').join('Início');
-    b.addEventListener('click', (e) => {
-      e.preventDefault(); e.stopPropagation();
-      const l = window.RS && window.RS.lenis;
-      if (window.RS_TRILHO && window.RS_TRILHO.inicio) window.RS_TRILHO.inicio();
-      else if (l) l.scrollTo(0, { duration: 1.3, easing: (x) => 1 - Math.pow(1 - x, 3), force: true }); else scrollTo({ top: 0, behavior: 'smooth' });
+  // (11/12) o botão "Início" foi para o projeto.js: agora vale em todas as páginas de projeto
+
+  // ---------- (11/12) estúdio "Do roteiro ao master": uma etapa por vez na tela grande, passando sozinha;
+  // mouse em cima de uma etapa mostra ela e pausa; tirou o mouse, segue dali
+  const et = document.querySelector('[data-mp-et]');
+  if (et) {
+    const its = [...et.querySelectorAll('.mp-it')], pals = [...et.querySelectorAll('.mp-pal')], leg = et.querySelector('.mp-leg'), prog = et.querySelector('.mp-prog');
+    const DUR = 3600; let k = 0, tm = null, vis = false, pausa = false;
+    const mostra = (n) => {
+      k = n; its.forEach((b, j) => b.classList.toggle('on', j === n)); pals.forEach((p, j) => p.classList.toggle('on', j === n));
+      leg.textContent = its[n].dataset.leg;
+      prog.classList.remove('anda'); void prog.offsetWidth; if (vis && !pausa) prog.classList.add('anda');
+      clearTimeout(tm); if (vis && !pausa) tm = setTimeout(() => mostra((k + 1) % its.length), DUR);
+    };
+    prog.style.setProperty('--dur', DUR / 1000 + 's');
+    its.forEach((b, j) => {
+      b.addEventListener('pointerenter', () => { pausa = true; mostra(j); });
+      b.addEventListener('click', (e) => { e.stopPropagation(); pausa = true; mostra(j); });
     });
-    v.after(b); document.body.classList.add('com-inicio');
-  };
-  pronto();
+    et.querySelector('.mp-lista').addEventListener('pointerleave', () => { pausa = false; mostra(k); });
+    new IntersectionObserver(([en]) => { vis = en.isIntersecting; if (vis) mostra(k); else { clearTimeout(tm); prog.classList.remove('anda'); } }, { threshold: 0.35 }).observe(et);
+  }
 })();

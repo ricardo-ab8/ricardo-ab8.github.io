@@ -48,7 +48,7 @@
     const n = onda.length, bw = W / n, p = (audio.currentTime || 0) / dur;
     for (let i = 0; i < n; i++) {
       const h = Math.max(2 * pr, onda[i] * H * 0.92), x = i * bw;
-      cx.fillStyle = i / n < p ? '#52a6e5' : '#ffffff2e';
+      cx.fillStyle = i / n < p ? (getComputedStyle(box).getPropertyValue('--kb').trim() || '#52a6e5') : (getComputedStyle(box).getPropertyValue('--ko').trim() || '#ffffff2e');   // (11/12) cor do tema do bloco
       cx.fillRect(x + bw * 0.2, (H - h) / 2, Math.max(1, bw * 0.6), h);
     }
   }

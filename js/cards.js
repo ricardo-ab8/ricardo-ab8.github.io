@@ -35,6 +35,7 @@
     });
     // ---------- profundidade (03/12): mapa de profundidade (Depth Anything) → cada pixel anda conforme a distância.
     // Uma tela WebGL só, que entra no card sob o mouse. Perto anda mais, longe quase parado, sem borda de recorte.
+    const PENDULO = { 'pavoni-jcb': { y: -0.55, x: [0.52] }, 'pavoni-zf-caterpillar': { y: -0.5, x: [0.0709, 0.1188, 0.1525], b: 0.74 } };   // b: onde as correntes encostam embaixo (lá o balanço vai a zero)   // (11/12) objeto pendurado que balança: ponto de apoio (uv do card, acima do quadro)
     const FUMACA = new Set();   // (10/12) fumaça procedural: desligada a pedido do Ricardo (código fica pronto; para ligar, pôr o slug aqui + homem.png no nb3-cards)
     const PROF = new Set(['pavoni-green-friday', 'pavoni-camisa-pistao', 'pavoni-zf-caterpillar', 'pavoni-jcb', 'pavoni-john-deere', 'pavoni-mini-escavadeira', 'marca-pavoni', 'marca-media-portal', 'marca-orayon', 'media-portal', 'klave', 'curso-abertura', 'megatech', 'hidrovolt', 'brasvep', 'iluminando', 'ia-arara', 'ia-comercial']);
     const SOMBRA = { 'klave': 0.3, 'marca-media-portal': 0.24, 'marca-pavoni': 0.14, 'marca-orayon': 0.22 };   // força da sombra (0 = sem)
@@ -46,7 +47,7 @@
       gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 u;void main(){u=p*.5+.5;u.y=1.-u.y;gl_Position=vec4(p,0.,1.);}'));
       // 04/12: deslocamento limitado (para baixo bem menos), sombra que o objeto da frente projeta no fundo,
       // e foco de câmera: entra com a frente desfocada e o foco "puxa" para o objeto, desfocando o fundo.
-      gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `precision mediump float;varying vec2 u;uniform sampler2D cor,prof,fundo,pfun,rec,luz,glo,pfr;uniform vec2 m,esc,ofs,lp;uniform float z,f,bl,ai,sw,pv,lo,zp,fb,ff,fr,nb,kf,li,tm,fu,fz,mv;uniform vec2 cam,zc;
+      gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `precision mediump float;varying vec2 u;uniform sampler2D cor,prof,fundo,pfun,rec,luz,glo,pfr;uniform vec2 m,esc,ofs,lp;uniform float z,f,bl,ai,sw,pv,lo,zp,fb,ff,fr,nb,kf,li,tm,fu,fz,mv,pn,pb;uniform vec2 cam,zc,pp;uniform vec4 pd4,px4;
         vec3 borra(sampler2D s,vec2 t,float r){vec3 c=texture2D(s,clamp(t,.001,.999)).rgb;float w=1.;if(r>.0003)for(int i=0;i<40;i++){float fi=float(i);float an=fi*2.39996;vec2 o=vec2(cos(an),sin(an)*ai)*sqrt((fi+.5)/40.)*r;c+=texture2D(s,clamp(t+o,.001,.999)).rgb;w+=1.;}return c/w;}
         // frente desfocada junto com a própria máscara (cor ponderada pelo recorte): sem contorno duro e sem puxar cor do fundo
         vec4 borraF(vec2 t,float r){vec2 tt=clamp(t,.001,.999);float m=texture2D(rec,tt).r;vec3 c=texture2D(cor,tt).rgb*m;float sm=m,w=1.;
@@ -77,11 +78,21 @@
             // a frente (card × recorte) anda pela própria e cobre o fundo; nada estica. Glow anda com a frente.
             float hb=texture2D(pfun,q).r-pv; vec2 tb=clamp(q+d*hb/(1.+1.5*abs(hb)),.001,.999);
             vec2 tf=q; for(int i=0;i<5;i++){float hh=texture2D(pfr,tf).r-pv;hh=hh/(1.+1.5*abs(hh));tf=q+d*hh;} tf=clamp(tf,.001,.999);
-            float a=texture2D(rec,tf).r, hB=texture2D(pfun,tb).r, hF=texture2D(pfr,tf).r;
+            float a=texture2D(rec,tf).r;
+            // (11/12) pêndulo: o que está marcado no alfa do mapa de luz (objeto pendurado + correntes) gira em volta de pp
+            if(pn>0.){float aO=a*(1.-step(.6,texture2D(luz,tf).a));float best=aO;vec2 bt=tf;
+              for(int k=0;k<4;k++){if(float(k)>=pn)break;float an=pd4[k];vec2 qr;
+                if(pb>0.){qr=q+vec2(an*(q.y-pp.y)*(1.-smoothstep(pb-.18,pb,q.y))/ai,0.);}
+                else{vec2 c0=vec2(px4[k],pp.y);vec2 v=(q-c0)*vec2(ai,1.);float cs=cos(an),sn=sin(an);v=vec2(cs*v.x+sn*v.y,-sn*v.x+cs*v.y);qr=c0+v/vec2(ai,1.);}
+                vec2 tr=qr; for(int i=0;i<5;i++){float hh=texture2D(pfr,tr).r-pv;hh=hh/(1.+1.5*abs(hh));tr=qr+d*hh;} tr=clamp(tr,.001,.999);
+                float mt=1.-step(.06,abs(texture2D(luz,tr).a-(1.-float(k)*32./255.)));
+                float aP=texture2D(rec,tr).r*mt; if(aP>best||(aP>0.&&aP==best)){best=aP;bt=tr;}}
+              tf=bt;a=best;}
+            float hB=texture2D(pfun,tb).r, hF=texture2D(pfr,tf).r;
             float rb=min(max(f-hB,0.)*bl+max(hB-f,0.)*bl*fr,2.2)*.006, rf=min(max(f-hF,0.)*bl+max(hF-f,0.)*bl*fr,2.2)*.006;
             // fundo limpo (nb3_cards: card longe do objeto + placa em volta dele) + glow (luz de borda) andando com a frente
             vec3 bg=borra(fundo,tb,rb)+(fz>.5?vec3(0.):texture2D(glo,tf).rgb);
-            vec4 fr4=borraF(tf,rf); a=rf>.0003?fr4.a:a;
+            vec4 fr4=borraF(tf,rf); if(pn==0.) a=rf>.0003?fr4.a:a;
             c=mix(bg, fr4.rgb, a); bgN=bg; tF=tf; aN=a; hN=hF;
             // luz discreta do mouse, só no objeto da frente (só soma; a luz da imagem fica como está)
             vec2 dl=(lp-u)*vec2(ai,1.); float dd=dot(dl,dl);
@@ -98,7 +109,10 @@
           c=borra(cor,t,r);
           }
           // sombra suave e curta (para logos chapados): média de 6 amostras perto do ponto, força por card (sw)
-          if(sw>0.){vec2 so=vec2(-.006,-.009)+mm*.004;float oc=0.;
+          if(sw>0.&&nb>.5){vec2 so=vec2(-.006,-.009)+mm*.004;float oc=0.;   // (11/12) em camadas: a sombra sai da camada da frente (anda junto, sem cópia parada)
+            for(int i=0;i<6;i++){float an=float(i)*1.0472;oc+=texture2D(rec,tF+so+vec2(cos(an),sin(an)*ai)*.005).r;}
+            c*=1.-smoothstep(0.,.9,oc/6.)*sw*(1.-aN);}
+          else if(sw>0.){vec2 so=vec2(-.006,-.009)+mm*.004;float oc=0.;
             for(int i=0;i<6;i++){float an=float(i)*1.0472;oc+=max(texture2D(prof,t+so+vec2(cos(an),sin(an)*ai)*.004).r-h,0.);}
             c*=1.-smoothstep(0.,.25,oc/6.)*sw;}
           // clique (04/12 v2, em camadas): o objeto inteiro, com uma margem macia, vira uma camada da frente que cresce
@@ -129,7 +143,7 @@
       const U = (n) => gl.getUniformLocation(pr, n); const uM = U('m'), uZ = U('z'), uE = U('esc'), uO = U('ofs'), uF = U('f'), uB = U('bl'), uA = U('ai'), uS = U('sw'), uP = U('pv'), uC = U('cam'), uL = U('lo'), uZp = U('zp'), uFb = U('fb'), uFf = U('ff'), uZc = U('zc'), uFr = U('fr');
       gl.uniform1i(U('cor'), 0); gl.uniform1i(U('prof'), 1);
       const CAM = ['fundo', 'pfun', 'rec', 'luz', 'glo', 'pfr']; CAM.forEach((n, i) => gl.uniform1i(U(n), 2 + i));
-      const uNb = U('nb'), uKf = U('kf'), uLi = U('li'), uLp = U('lp'), uTm = U('tm'), uFu = U('fu'), uFz = U('fz'), uMv = U('mv');
+      const uNb = U('nb'), uKf = U('kf'), uLi = U('li'), uLp = U('lp'), uTm = U('tm'), uFu = U('fu'), uFz = U('fz'), uMv = U('mv'), uPd = U('pd4'), uPx = U('px4'), uPn = U('pn'), uPb = U('pb'), uPp = U('pp');
       const vazio = (() => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255])); return t; })();
       let listaNb = null;   // (10/12) cards com camadas do Nano Banana 3 (etapa7/nb3_cards.py → assets/img/nb3/lista.json)
       const cache = {}, pronto = {};
@@ -140,10 +154,10 @@
         cv,
         async preparar(s) {
           const base = s.img.getAttribute('src').replace(/card-[^/]*$/, '');
-          if (!listaNb) listaNb = fetch(base + 'nb3/lista.json?v=1010p').then((r) => r.json()).catch(() => []);
+          if (!listaNb) listaNb = fetch(base + 'nb3/lista.json?v=1112c').then((r) => r.json()).catch(() => []);
           if (!cache[s.slug]) cache[s.slug] = listaNb.then((ln) => { const nb = ln.includes(s.slug), b3 = `${base}nb3/${s.slug}-`;
-            return Promise.all([carrega(s.img.currentSrc || s.img.src), carrega(nb ? b3 + 'prof.png?v=1010p' : s.img.getAttribute('src').replace(/card-([a-z0-9-]+)\.webp.*$/, 'prof-$1.webp?v=0305i')),
-              nb ? Promise.all(['fundo.jpg', 'prof-fundo.png', 'recorte.png', 'luz.png', 'glow.jpg', 'prof-frente.png'].map((f) => carrega(b3 + f + '?v=1010p'))) : null]); })
+            return Promise.all([carrega(s.img.currentSrc || s.img.src), carrega(nb ? b3 + 'prof.png?v=1112c' : s.img.getAttribute('src').replace(/card-([a-z0-9-]+)\.webp.*$/, 'prof-$1.webp?v=0305i')),
+              nb ? Promise.all(['fundo.jpg', 'prof-fundo.png', 'recorte.png', 'luz.png', 'glow.jpg', 'prof-frente.png'].map((f) => carrega(b3 + f + '?v=1112c'))) : null]); })
             .then(([a, p, camadas]) => {
               const k = document.createElement('canvas'); k.width = k.height = 48; const x2 = k.getContext('2d', { willReadFrequently: true }); x2.drawImage(p, 0, 0, 48, 48);
               const v = []; const px = x2.getImageData(0, 0, 48, 48).data; for (let i = 0; i < px.length; i += 4) v.push(px[i] / 255); v.sort((a1, b1) => a1 - b1);
@@ -215,7 +229,23 @@
           // só redesenha se algo mudou (mouse, zoom, foco)
           const chave = `${x.toFixed(2)}|${y.toFixed(2)}|${z.toFixed(4)}|${foco.toFixed(3)}|${borra.toFixed(3)}|${desce.toFixed(4)}|${zp.toFixed(3)}|${fb.toFixed(3)}|${ff.toFixed(3)}|${fr}|${cv.width}`;
           const fumo = FUMACA.has(s.slug) && atual.t.nb, fuA = fumo ? Math.min(1, tt / 900) : 0;   // fumaça: entra em ~0,9 s e anima sempre (redesenha todo quadro)
-          if (!fumo && chave === atual.ult) return; atual.ult = chave;
+          // pêndulo: balanço lento sempre + empurrão do mouse na horizontal (mola amortecida); no clique ele para
+          const pv0 = PENDULO[s.slug], pend = !!(pv0 && atual.t.nb), ang = [0, 0, 0, 0];
+          if (pend) {   // cada peça/corrente tem a própria mola: um pouco mais rápida e com o empurrão do mouse chegando atrasado (uma depois da outra)
+            const now = performance.now(), dt = Math.min(0.05, Math.max(0.001, (now - (atual.pt || now - 16)) / 1000)); atual.pt = now;
+            const hs = atual.hs || (atual.hs = []); hs.push([now, x]); while (hs.length > 2 && now - hs[1][0] > 400) hs.shift();
+            const xEm = (t) => { for (let i = hs.length - 1; i >= 0; i--) if (hs[i][0] <= t) return hs[i][1]; return hs[0][1]; };
+            atual.th = atual.th || [0, 0, 0, 0]; atual.om = atual.om || [0, 0, 0, 0]; atual.xa = atual.xa || [x, x, x, x];
+            for (let k = 0; k < pv0.x.length; k++) {
+              const xk = xEm(now - k * 110), vx = xk - atual.xa[k]; atual.xa[k] = xk;
+              if (atual.clique || atual.volta) { atual.th[k] *= 0.85; atual.om[k] *= 0.85; }
+              else { atual.om[k] += vx * 0.012 + (-4.5 * (1 + 0.18 * k) * atual.th[k] - 0.9 * atual.om[k]) * dt; atual.th[k] = Math.max(-0.018, Math.min(0.018, atual.th[k] + atual.om[k] * dt)); }   // lento e curto
+              ang[k] = atual.th[k] + ((atual.clique || atual.volta) ? 0 : 0.0035 * Math.sin(now / 1000 * (1 + 0.15 * k) + k * 1.7) * Math.min(1, tt / 600));
+            }
+          }
+          if (!fumo && !pend && chave === atual.ult) return; atual.ult = chave;
+          gl.uniform4f(uPd, ang[0], ang[1], ang[2], ang[3]); const pxs = pv0 ? pv0.x : []; gl.uniform4f(uPx, pxs[0] || 0, pxs[1] || 0, pxs[2] || 0, pxs[3] || 0);
+          gl.uniform1f(uPn, pend ? pxs.length : 0); gl.uniform1f(uPb, pv0 && pv0.b ? pv0.b : 0); gl.uniform2f(uPp, 0.5, pv0 ? pv0.y : -1);
           const dv = Math.hypot(x - (atual.ox ?? x), y - (atual.oy ?? y)); atual.ox = x; atual.oy = y;   // velocidade do mouse → quanto ele dissipa
           atual.mv = Math.max(Math.min(1, dv * 1.5), (atual.mv || 0) * 0.94);
           gl.uniform1f(uTm, fumo ? performance.now() / 1000 % 1000 : 0); gl.uniform1f(uFu, fuA); gl.uniform1f(uFz, fumo ? 1 : 0); gl.uniform1f(uMv, atual.mv);

@@ -1,0 +1,59 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:'Uni Sans';src:url(f/UniSans-Heavy.woff2);font-weight:900}
+@font-face{font-family:'Satoshi';src:url(f/Satoshi-Medium.woff2);font-weight:500}
+@font-face{font-family:'Editorial New';src:url(f/EditorialNew-Italic.woff2);font-style:italic}
+@font-face{font-family:'League';src:url(f/LeagueGothic-Regular.ttf)}
+html,body{margin:0;background:#000}
+#st{position:relative;width:1920px;height:1080px;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#16264d 0%,#0a1226 55%,#04060d 100%)}
+.bok{position:absolute;border-radius:50%;filter:blur(18px)}
+.ghost{position:absolute;font:400 300px/1 'League';color:transparent;-webkit-text-stroke:2px rgba(255,200,140,.12);white-space:nowrap;filter:blur(1.5px)}
+.abs{position:absolute;white-space:nowrap;left:960px}
+#cr{top:165px;font:italic 400 60px 'Editorial New';color:#FFB547}
+#fin{top:285px;font:italic 400 60px 'Editorial New';color:#FFB547}
+#goo{top:285px;display:flex;align-items:center;gap:26px}
+#goo img{height:84px;filter:drop-shadow(0 0 18px rgba(255,255,255,.35))}
+#goo span{font:500 92px/1 'Satoshi';color:#f4f4f2}
+#flow{top:440px;font:900 360px/1 'Uni Sans';color:#f4f4f2;letter-spacing:.03em}
+#cap{top:400px;font:900 330px/1 'Uni Sans';color:#F26122;letter-spacing:.03em}
+#sub{top:880px;font:500 34px 'Satoshi';color:#D9DFEA;letter-spacing:.06em}
+#fl{position:absolute;inset:0;background:#efe8da}
+#grp{position:absolute;inset:0}
+</style></head><body><div id="st"><div id="bok"></div>
+<div class="ghost" id="g1" style="top:20px">FLOW ✦ CAPCUT ✦ FLOW ✦ CAPCUT ✦ FLOW</div>
+<div class="ghost" id="g2" style="top:380px">CAPCUT ✦ FLOW ✦ CAPCUT ✦ FLOW ✦ CAPCUT</div>
+<div class="ghost" id="g3" style="top:740px">FLOW ✦ CAPCUT ✦ FLOW ✦ CAPCUT ✦ FLOW</div>
+<div id="grp">
+<div class="abs" id="cr">criando no</div>
+<div class="abs" id="goo"><img src="flow_icon.png"><span>Google</span></div>
+<div class="abs" id="flow">FLOW</div>
+<div class="abs" id="fin">e finalizando no</div>
+<div class="abs" id="cap">CAPCUT</div>
+<div class="abs" id="sub">imagem · vídeo · voz · edição</div>
+</div>
+<div id="fl"></div></div>
+<script>
+const $=s=>document.querySelector(s);
+const cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)), seg=(t,a,b)=>cl((t-a)/(b-a)), oE=p=>1-Math.pow(1-p,4), oB=(p,s=1.7)=>1+(s+1)*Math.pow(p-1,3)+s*Math.pow(p-1,2), lerp=(a,b,p)=>a+(b-a)*p;
+{const C=['rgba(255,181,71,.22)','rgba(242,97,34,.18)','rgba(92,200,255,.12)'];let h='';for(let i=0;i<26;i++){const r=40+((i*53)%140);h+=`<div class="bok" data-z="${0.3+(i%5)*0.2}" style="left:${(i*347)%1920}px;top:${(i*211)%1080}px;width:${r}px;height:${r}px;background:${C[i%3]}"></div>`}$('#bok').innerHTML=h}
+{let s=[];for(let i=1;i<=12;i++)s.push(`0 ${i*1.5}px 0 hsl(220,10%,${62-i*3}%)`);s.push('0 30px 40px rgba(0,0,0,.6)');$('#flow').style.textShadow=s.join(',')}
+{let s=[];for(let i=1;i<=12;i++)s.push(`0 ${i*1.5}px 0 hsl(18,70%,${40-i*2}%)`);s.push('0 30px 40px rgba(0,0,0,.6)');$('#cap').style.textShadow=s.join(',')}
+const shake=(t,t0,amp,d)=>{if(t<t0||t>t0+d)return[0,0];const k=1-(t-t0)/d;return[Math.sin(t*90)*amp*k,Math.cos(t*77)*amp*k]};
+function slam(el,t,t0,dir,base='translateX(-50%)'){const p=t>=t0?oE(seg(t,t0,t0+0.22)):0; const v=t>=t0&&t<t0+0.12;
+  el.style.opacity=t>=t0?1:0; el.style.transform=`${base} translateX(${dir*(1-p)*900}px) scale(${lerp(1.25,1,p)})`; el.style.filter=v?`blur(${(1-p)*30}px)`:'none'}
+const DUR=2.5;
+window.render=function(t){
+  $('#fl').style.opacity=1-seg(t,0,0.22);
+  document.querySelectorAll('.bok').forEach((b,i)=>b.style.transform=`translateX(${-t*40*b.dataset.z}px)`);
+  ['#g1','#g3'].forEach(s=>$(s).style.transform=`translateX(${-200-t*160}px)`); $('#g2').style.transform=`translateX(${-700+t*160}px)`;
+  const A=t<1.15; // fase Google Flow
+  const sw=seg(t,1.08,1.2);
+  const pc=oE(seg(t,0.08,0.35)); $('#cr').style.opacity=pc*(1-sw); $('#cr').style.transform=`translateX(-50%) translateY(${(1-pc)*30}px)`;
+  const pg=oB(seg(t,0.3,0.55),1.8); $('#goo').style.opacity=t>=0.3?1-sw:0; $('#goo').style.transform=`translateX(-50%) scale(${t>=0.3?pg:0})`;
+  slam($('#flow'),t,0.5,-1); if(t>=1.08){$('#flow').style.opacity=1-sw; $('#flow').style.transform+=` scale(${1+sw*0.2})`}
+  const ps=oE(seg(t,0.9,1.15)); $('#sub').style.opacity=t<1.08?ps:0; $('#sub').style.transform='translateX(-50%)';
+  const pf=oE(seg(t,1.25,1.5)); $('#fin').style.opacity=t>=1.25?pf:0; $('#fin').style.transform=`translateX(-50%) translateY(${(1-pf)*30}px)`;
+  slam($('#cap'),t,1.8,1);
+  const [a,b]=shake(t,0.5,16,0.28), [c,d]=shake(t,1.8,18,0.3); $('#grp').style.transform=`translate(${a+c}px,${b+d}px)`;
+};
+window.DUR=DUR;
+</script></body></html>

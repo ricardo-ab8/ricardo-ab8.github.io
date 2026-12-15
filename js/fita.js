@@ -41,27 +41,32 @@ function iniciar() {
     const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; t.colorSpace = THREE.NoColorSpace;
     return { t, asp: c.width / Hc };
   }
-  function criarFita(sec, pontos, claro, escuro, fator = [0.4, 1.3], frase = '') {
+  // (12/12) furo: a fita some (fica "por trás") onde passa pelo rosto em pontos da seção Sobre
+  const furo = { value: new THREE.Vector4(0, 0, 0, 0) }, alvoFuro = document.querySelector('#sobre .sb-alvo');
+  function criarFita(sec, pontos, claro, escuro, fator = [0.4, 1.3], frase = '', cauda = 0) {
     const tx = frase ? texturaFrase(frase) : null;
     const uTx = { txt: { value: tx ? tx.t : null }, tem: { value: tx ? 1 : 0 }, L: { value: 1 }, rr: { value: 1 }, asp: { value: tx ? tx.asp : 1 }, sent: { value: 1 } };
     const grad = (op) => new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false,
-      uniforms: { a: { value: new THREE.Color(claro) }, b: { value: new THREE.Color(escuro) }, op: { value: op }, ...uTx },
-      vertexShader: 'varying float u;varying vec2 q;void main(){u=uv.x;q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: `varying float u;varying vec2 q;uniform vec3 a,b;uniform float op,tem,L,rr,asp,sent;uniform sampler2D txt;void main(){vec3 c=mix(a,b,1.-pow(1.-u,2.));
+      uniforms: { a: { value: new THREE.Color(claro) }, b: { value: new THREE.Color(escuro) }, op: { value: op }, furo, cauda: { value: cauda }, ...uTx },
+      vertexShader: 'varying float u;varying vec2 q;varying vec2 wp;void main(){u=uv.x;q=uv;wp=(modelMatrix*vec4(position,1.)).xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: `varying float u;varying vec2 q;varying vec2 wp;uniform vec4 furo;uniform float cauda;uniform vec3 a,b;uniform float op,tem,L,rr,asp,sent;uniform sampler2D txt;void main(){vec3 c=mix(a,b,1.-pow(1.-u,2.));
         if(tem>.5){
           float th=6.2831853*q.y, sg=cos(th)>=0.?1.:-1.;
           float tv=.5+sin(th)*sg*.5*sent;                                   // posição na largura visível da fita
           float tu=q.x*L/(2.*rr*asp)*sent;                                  // ao longo da fita (repete a frase)
           float m=texture2D(txt,vec2(tu,(tv-.5)*1.25+.5)).a*step(abs(tv-.5),.4);
-          c=mix(c,vec3(.25,.06,0.),m*.22);
+          c=mix(c,vec3(.12,.03,0.),m*.62);
         }
-        if(op<1.)c=vec3(0.);gl_FragColor=vec4(c,op);
+        float mk=furo.z>0.?smoothstep(.8,1.12,length((wp-furo.xy)/furo.zw)):1.;
+        if(cauda>0.)mk*=1.-smoothstep(1.-cauda,1.,u);
+        if(op<1.)c=vec3(0.);gl_FragColor=vec4(c,op*mk);
         #include <colorspace_fragment>
         }` });
     // sombra macia (03/12): tubo mais largo cuja opacidade cai até zero nas bordas (pela normal), sem contorno seco
     const matSombra = new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false,
-      vertexShader: 'varying float nz;void main(){nz=normalize(normalMatrix*normal).z;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: 'varying float nz;void main(){float a=pow(max(nz,0.),2.6)*.2;gl_FragColor=vec4(0.,0.,0.,a);}' });
+      uniforms: { furo, cauda: { value: cauda } },
+      vertexShader: 'varying float nz;varying vec2 wp;varying float u;void main(){u=uv.x;nz=normalize(normalMatrix*normal).z;wp=(modelMatrix*vec4(position,1.)).xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: 'varying float nz;varying vec2 wp;varying float u;uniform vec4 furo;uniform float cauda;void main(){float mk=furo.z>0.?smoothstep(.8,1.12,length((wp-furo.xy)/furo.zw)):1.;if(cauda>0.)mk*=1.-smoothstep(1.-cauda,1.,u);float a=pow(max(nz,0.),2.6)*.2*mk;gl_FragColor=vec4(0.,0.,0.,a);}' });
     const sombra = new THREE.Mesh(new THREE.BufferGeometry(), matSombra), mesh = new THREE.Mesh(new THREE.BufferGeometry(), grad(1));
     sombra.renderOrder = 0; mesh.renderOrder = 1; sombra.frustumCulled = mesh.frustumCulled = false; scene.add(sombra, mesh);
     const capG = new THREE.CircleGeometry(1, 40);
@@ -84,12 +89,14 @@ function iniciar() {
       const a = quadInOut(Math.min(1, Math.max(0, -(b.top - fator[0] * H) / (fator[1] * H))));
       const vis = a > 0 && b.bottom > -H && b.top < H * 1.6; mesh.visible = sombra.visible = vis; cab.visible = ini.visible = false; if (!vis) return; // sem bolinha na ponta
       montar();
+      if (alvoFuro) { const d = doc(alvoFuro); furo.value.set(d.l + d.w / 2, -(d.t + d.h / 2), d.w * 0.6, d.h * 0.56); }
       const n = Math.max(1, Math.floor(SEG * a)) * RADIAL * 6;
       mesh.geometry.setDrawRange(0, n); sombra.geometry.setDrawRange(0, n);
       // (a ponta é o próprio fim do tubo: sem disco extra, que piscava)
     };
   }
-  const proc = document.getElementById('processo'), procImg = proc && proc.querySelector('.img');
+  const proc = document.getElementById('processo'), procImg = document.querySelector('#sobre .sb-alvo') || (proc && proc.querySelector('.img'));   // (12/12) a volta agora é no rosto em pontos da seção Sobre
+  const amb = document.getElementById('ambiente') || proc;
   // posição de layout (sem as transformações da geleia/cilindro): a fita não se refaz a cada quadro do scroll
   const doc = (el) => { let l = 0, t = 0, e = el; while (e) { l += e.offsetLeft; t += e.offsetTop; e = e.offsetParent; }
     const w = el.offsetWidth, h = el.offsetHeight; return { l, r: l + w, t, b: t + h, w, h }; };
@@ -139,6 +146,18 @@ function iniciar() {
     cub(Cr, [Cr[0] + 0.05 * W, Cr[1]], [Fim[0], Fim[1] - 0.13 * H], Fim);                    // crista → final descendo
     return out.map(([x, y]) => [fx(x), y]);
   }
+  // (12/12) trajeto só do "Do roteiro à entrega": entra pela direita na altura do título, desce SUAVE (sem a queda reta)
+  // até o alto da foto, dá a volta por cima, pela esquerda e por baixo dela, e sai numa curva descendo para a direita,
+  // sumindo na borda. Emendas tangentes, sem quinas.
+  function percursoProc(yEntrada, c) {
+    // (12/12 b) entra pela direita na altura do título, desce suave entre o rosto e o título da seção Sobre
+    // e some para baixo (a ponta se dissolve: uniform "cauda" no shader)
+    const out = [], A = [1.05 * W, yEntrada], B = [0.56 * W, c.t + 0.06 * H], F = [0.545 * W, c.t + 0.5 * H];
+    out.push(A);
+    bez(A, [A[0] - 0.3 * W, A[1] + 0.04 * H], [B[0] + 0.06 * W, B[1] - 0.38 * H], B, 80, out);
+    bez(B, [B[0] - 0.012 * W, B[1] + 0.15 * H], [F[0] + 0.006 * W, F[1] - 0.15 * H], F, 40, out);
+    return out;
+  }
   // traço desenhado pelo Ricardo em vetor (Corel): assets/fita/fita-manifesto.svg. O desenho é encaixado na página
   // com a laçada centrada no cartão e o traço inteiro escalado para ~1,1 da largura da tela (mesma proporção).
   let tracoSvg = null, centroLaco = null, largSvg = 1;
@@ -162,7 +181,8 @@ function iniciar() {
         // (sem deformar o traço: quem se ajusta é o parágrafo, no CSS)
         return pts;}
       const t = doc(man.querySelector('h2')); return percurso(t.t + t.h * 0.05, doc(card)); }, '#ff9b4d', '#ff4d00', [0.42, 1.15], 'IDEIAS COM DIREÇÃO  ·  VÍDEOS COM FUNÇÃO  ·  EDIÇÃO  ·  MOTION  ·  DESIGN  ·  IA  ·  '),
-    proc && criarFita(proc, () => { const t = doc(proc.querySelector('h2')); return percurso(t.t + t.h * 0.1, doc(procImg), true); }, '#ffb347', '#ff5a00', [0.5, 1.4], 'DO BRIEFING À ENTREGA  ·  ROTEIRO  ·  DIREÇÃO  ·  EDIÇÃO  ·  FINALIZAÇÃO  ·  '),
+    false && proc && criarFita(   // (15/12) fita do "Do roteiro à entrega" retirada a pedido do Ricardo
+      proc, () => { const t = doc(proc.querySelector('h2')); return percursoProc(t.t + t.h * 0.1, doc(document.getElementById('sobre') || procImg)); }, '#ffb347', '#ff5a00', [0.5, 1.4], 'DO BRIEFING À ENTREGA  ·  ROTEIRO  ·  DIREÇÃO  ·  EDIÇÃO  ·  FINALIZAÇÃO  ·  ', 0.3),
   ].filter(Boolean);
   let ultY = scrollY, velY = 0;
 
@@ -212,7 +232,7 @@ function iniciar() {
   // 04/12: longe do manifesto, do reel e do processo a fita dorme (não mede nada, não desenha nada)
   const perto = new Set();
   const vigia = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) perto.add(e.target); else perto.delete(e.target); }), { rootMargin: '25% 0px' });
-  [man, sec, proc].forEach((el) => el && vigia.observe(el));
+  [man, sec, amb].forEach((el) => el && vigia.observe(el));
   let dormindo = false;
   const laco = () => {
     requestAnimationFrame(laco);
@@ -302,7 +322,7 @@ function iniciar() {
     }
     if (parado !== assentou) { assentou = parado; sec.classList.toggle('pronto', parado); }
     const visivel = rc.bottom > -H * 0.2 || ra.bottom > -H * 0.2;
-    const pb = proc ? proc.getBoundingClientRect() : { top: 1e9, bottom: -1 };
+    const pb = amb ? amb.getBoundingClientRect() : { top: 1e9, bottom: -1 };
     r.domElement.style.visibility = visivel || b.bottom > 0 && b.top < H * 1.2 || pb.top < H && pb.bottom > 0 ? 'visible' : 'hidden';
     // só desenha quando algo mudou: rolagem, gelatina balançando, ou o vídeo do reel tocando na tela
     const reelNaTela = usandoVideo && !vid.paused && ra.bottom > 0 && ra.top < H;

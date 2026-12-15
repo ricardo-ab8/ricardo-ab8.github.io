@@ -11,6 +11,9 @@
   const store = { get(k) { try { return sessionStorage.getItem(k); } catch { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch {} }, del(k) { try { sessionStorage.removeItem(k); } catch {} } };
   const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pagina = document.body.dataset.page || '';
+  // ---------- luzes (tema claro só na tela inicial; o padrão é o azul escuro)
+  const luzOn = () => { try { return localStorage.getItem('rs-luz') === '1'; } catch { return false; } };
+  if (pagina === 'inicio') document.documentElement.classList.toggle('claro', luzOn());
 
   // ---------- texto que rola nos botões
   const roll = (t) => `<span class="roll"><span data-t="${t}">${t}</span></span>`;
@@ -18,7 +21,7 @@
   // ---------- header, menu, carregamento e cortina (iguais em todas as páginas)
   // raiz do site a partir do próprio main.js (nas páginas de projeto é '../'): sem isso, 'index.html' vira projeto/index.html (erro)
   const raiz = ((document.querySelector('script[src*="js/main.js"]') || { getAttribute: () => 'js/main.js' }).getAttribute('src') || 'js/main.js').split('?')[0].replace('js/main.js', '');
-  const links = [[raiz + 'inicio.html', 'Início', 'inicio'], [raiz + 'trabalhos.html', 'Trabalhos', 'trabalhos'], ['https://ricardo-ab8.github.io/producao-de-video-com-ia/', 'Curso', 'curso'], [raiz + 'loja.html', 'Loja', 'loja'], [raiz + 'inicio.html#processo', 'Sobre', 'sobre'], [raiz + 'inicio.html#contato', 'Contato', 'contato']];
+  const links = [[raiz + 'inicio.html', 'Início', 'inicio'], [raiz + 'trabalhos.html', 'Trabalhos', 'trabalhos'], ['https://ricardo-ab8.github.io/producao-de-video-com-ia/', 'Curso', 'curso'], [raiz + 'loja.html', 'Loja', 'loja'], [raiz + 'inicio.html#sobre', 'Sobre', 'sobre'], [raiz + 'inicio.html#contato', 'Contato', 'contato']];
   const coluna = '<span><i>' + Array.from({ length: 10 }, (_, d) => `<b>${d}</b>`).join('') + '</i></span>';
   document.body.insertAdjacentHTML('afterbegin', `
     <div class="loader" id="loader" hidden><div class="ld-centro"><i class="ld-logo" aria-hidden="true"><b class="base"></b><b class="enche"></b></i><div class="num" aria-hidden="true">${coluna.repeat(3)}</div></div><div class="bar"><i></i></div></div>
@@ -27,6 +30,7 @@
       <a class="logo" href="${raiz}inicio.html"><i class="marca" aria-hidden="true"></i>Ricardo Studio</a>
       <p class="intro"><span class="ln" style="--l:0"><span>Vídeo, motion, design e IA</span></span><span class="ln" style="--l:1"><span>com direção. Do briefing à entrega,</span></span><span class="ln" style="--l:2"><span>para marcas que querem aparecer.</span></span></p>
       <div class="acts">
+        ${pagina === 'inicio' ? `<button class="pill luzes" id="luzes" aria-pressed="false"><i class="lamp" aria-hidden="true"></i><span class="lz-t">Acender as luzes</span></button>` : ''}
         <button class="som" id="som" aria-label="Ligar som" aria-pressed="false"><i><b></b><b></b><b></b></i></button>
         <a class="pill or" href="${raiz}inicio.html#contato"><span class="dot"></span>${roll('Contratar')}</a>
         <button class="pill" id="btnMenu" aria-expanded="false" aria-controls="menu" aria-label="Abrir menu"><span class="troca" aria-hidden="true"><span><i class="dot" style="background:currentColor"></i>Menu</span><span><i class="fa">&#xf00d;</i>Fechar</span></span></button>
@@ -34,7 +38,7 @@
     </header>
     <div class="menu" id="menu">
       <div class="c"><nav>${links.map(([h, t, k]) => `<a href="${h}"${k === pagina ? ' aria-current="page"' : ''}>${roll(t)}</a>`).join('')}</nav></div>
-      <div class="c news"><p>Receba novidades<br>e bastidores</p><form id="news"><input type="email" required placeholder="seu e-mail" aria-label="Seu e-mail"><button aria-label="Enviar"><i class="fa" aria-hidden="true">&#xf061;</i></button></form></div>
+      <div class="c news"><p>Receba novidades<br>e bastidores</p><form id="news"><input name="site" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px"><input type="email" required placeholder="seu e-mail" aria-label="Seu e-mail"><button aria-label="Enviar"><i class="fa" aria-hidden="true">&#xf061;</i></button></form></div>
       <a class="c curso" href="https://ricardo-ab8.github.io/producao-de-video-com-ia/"><span>Curso · vídeo com IA</span><i class="fa" aria-hidden="true">&#xf08e;</i></a>
     </div>`);
 
@@ -109,6 +113,12 @@
     } }
   window.RS_HDR = direcao;
 
+  // ---------- botão das luzes
+  { const bl = $('#luzes');
+    if (bl) { const marca = () => { const c = document.documentElement.classList.contains('claro'); bl.setAttribute('aria-pressed', c); $('.lz-t', bl).textContent = c ? 'Apagar as luzes' : 'Acender as luzes'; };
+      marca();
+      bl.addEventListener('click', () => { const d = document.documentElement; d.classList.add('troca-luz'); const c = d.classList.toggle('claro'); try { localStorage.setItem('rs-luz', c ? '1' : '0'); } catch {} marca(); document.dispatchEvent(new CustomEvent('rs:luz', { detail: c })); setTimeout(() => d.classList.remove('troca-luz'), 900); }); } }
+
   // ---------- som: controlado por js/som.js
 
   // ---------- botões de página que também rolam
@@ -155,7 +165,7 @@
   };
 
   // ---------- carregamento (1ª visita) ou cortina (troca de página)
-  { const f = document.createElement('script'); f.src = raiz + 'js/fundo-rab8.js?v=0805b'; f.defer = true; document.head.appendChild(f); }
+  { const f = document.createElement('script'); f.src = raiz + 'js/fundo-rab8.js?v=1212d'; f.defer = true; document.head.appendChild(f); }
   // véu da troca de página: fundo escuro com o logo no centro; abrir() recorta o véu no formato do logo e cresce
   const veuTroca = (chegada) => {
     const svg = raizAbs + 'assets/img/marca-rs/rab8-branco.svg';
@@ -369,4 +379,68 @@
     veuTroca('fecha').fechar(() => { location.href = u.href; });
   });
   addEventListener('pageshow', (e) => { if (e.persisted) { curtain.className = 'curtain'; store.del('rs-troca'); document.querySelectorAll('.veu-volta,.tr-veu').forEach((v) => v.remove()); const m = document.querySelector('main'); if (m) { m.getAnimations().forEach((a) => a.cancel()); m.style.transformOrigin = ''; } } });
+})();
+
+// ---------- (11/12) contato: "Contratar" / "Vamos conversar" abrem uma janela com a mensagem pronta para o WhatsApp,
+// e "Receba novidades" grava o e-mail numa Planilha Google do Ricardo (Apps Script: _deploy/novidades-planilha.gs).
+(() => {
+  const WHATS = '5564984264093';
+  const NEWS_ACAO = '';   // link "/exec" do App da Web da planilha (https://script.google.com/macros/s/.../exec)
+  const SERV = ['Vídeo', 'Motion', 'Design', 'IA', 'Outro'];
+  const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  document.body.insertAdjacentHTML('beforeend', `
+    <div class="ct-fundo" id="ctFundo" hidden>
+      <div class="ct" role="dialog" aria-modal="true" aria-labelledby="ctTit">
+        <button class="ct-x" type="button" aria-label="Fechar"><i class="fa" aria-hidden="true">&#xf00d;</i></button>
+        <p class="eyebrow">Contratar</p>
+        <h2 class="disp" id="ctTit">Vamos conversar</h2>
+        <p class="ct-sub">Preencha o que quiser. A mensagem abaixo vai pronta para o meu WhatsApp.</p>
+        <form class="ct-f">
+          <label>Seu nome<input name="nome" autocomplete="name" placeholder="Como posso te chamar?"></label>
+          <label>Empresa ou marca<input name="emp" autocomplete="organization" placeholder="Opcional"></label>
+          <fieldset><legend>Do que você precisa?</legend><div class="ct-chips">${SERV.map((s) => `<label><input type="checkbox" name="serv" value="${s}"><span>${s}</span></label>`).join('')}</div></fieldset>
+          <label>Prazo<input name="prazo" placeholder="Ex.: fim do mês, sem pressa…"></label>
+          <label>Conte rapidinho sobre o projeto<textarea name="sobre" rows="2" placeholder="Opcional"></textarea></label>
+          <div class="ct-prev"><span class="eyebrow">Prévia da mensagem</span><p id="ctPrev"></p></div>
+          <button class="pill or ct-env" type="submit"><span class="dot"></span>Enviar pelo WhatsApp</button>
+        </form>
+      </div>
+    </div>`);
+  const fundo = document.getElementById('ctFundo'), f = fundo.querySelector('form'), prev = document.getElementById('ctPrev');
+  const msg = () => {
+    const v = (n) => (f.elements[n].value || '').trim(), sv = [...f.querySelectorAll('[name=serv]:checked')].map((i) => i.value);
+    const l = ['Olá, Ricardo! Vim pelo site do Ricardo Studio e tenho interesse em contratar um projeto.'];
+    if (v('nome')) l.push(`• Nome: ${v('nome')}`);
+    if (v('emp')) l.push(`• Empresa/marca: ${v('emp')}`);
+    if (sv.length) l.push(`• Preciso de: ${sv.join(', ')}`);
+    if (v('prazo')) l.push(`• Prazo: ${v('prazo')}`);
+    if (v('sobre')) l.push(`• Sobre o projeto: ${v('sobre')}`);
+    l.push('Podemos conversar sobre orçamento e contrato?');
+    return l.join('\n');
+  };
+  const atualiza = () => { prev.innerHTML = esc(msg()).replace(/\n/g, '<br>'); };
+  f.addEventListener('input', atualiza);
+  const abrir = () => { atualiza(); fundo.hidden = false; requestAnimationFrame(() => fundo.classList.add('on')); setTimeout(() => f.elements.nome.focus({ preventScroll: true }), 300); };
+  const fechar = () => { fundo.classList.remove('on'); setTimeout(() => { fundo.hidden = true; }, 300); };
+  fundo.addEventListener('click', (e) => { if (e.target === fundo || e.target.closest('.ct-x')) fechar(); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && !fundo.hidden) fechar(); });
+  f.addEventListener('submit', (e) => { e.preventDefault(); window.open(`https://wa.me/${WHATS}?text=${encodeURIComponent(msg())}`, '_blank', 'noopener'); fechar(); });
+  // todo botão de contratar/conversar (cabeçalho em todas as páginas, rodapé do início, data-contratar)
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a.pill.or[href$="#contato"], [data-contratar]'); if (!a) return;
+    e.preventDefault(); e.stopPropagation(); abrir();
+  }, true);
+  // novidades e bastidores → planilha (sem link configurado, só agradece, como antes)
+  const nf = document.getElementById('news');
+  if (nf) {
+    const novo = nf.cloneNode(true); nf.replaceWith(novo);
+    novo.addEventListener('submit', (e) => {
+      e.preventDefault(); const email = novo.querySelector('input[type=email]').value.trim();
+      const ok = () => { novo.innerHTML = '<p style="margin:0;padding:.8em 1em;font-size:.85rem">Pronto! Você vai receber as novidades e os bastidores.</p>'; };
+      if (!NEWS_ACAO) return ok();
+      const isca = novo.querySelector('[name=site]');
+      const d = new URLSearchParams({ email, origem: location.pathname, site: isca ? isca.value : '' });
+      fetch(NEWS_ACAO, { method: 'POST', body: d, mode: 'no-cors' }).then(ok).catch(() => { novo.insertAdjacentHTML('beforeend', '<p style="margin:.4em 1em;font-size:.8rem;color:#b00">Não consegui enviar agora. Tente de novo em instantes.</p>'); });
+    });
+  }
 })();

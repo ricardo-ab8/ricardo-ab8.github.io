@@ -24,7 +24,17 @@
   const mover = (d) => { if (desk.matches) { const antes = alvo; alvo = Math.max(0, Math.min(max, alvo + d * fatorIni(d > 0 ? alvo : Math.max(0, alvo + d * 0.5)))); empurra(d - (alvo - antes)); } };
   addEventListener('wheel', (e) => { const d = e.deltaY + e.deltaX; if (desk.matches) { e.preventDefault(); mover(d); } else empurra(d); }, { passive: false });
   addEventListener('message', (e) => { if (e.origin === location.origin && e.data && typeof e.data.rsRoda === 'number') mover(e.data.rsRoda); });
-  addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') mover(innerWidth * 0.4); if (e.key === 'ArrowLeft') mover(-innerWidth * 0.4); });
+  // teclado (11/12): → ↓ PageDown Espaço avançam · ← ↑ PageUp voltam · End vai ao fim (Home: botão Início, mais abaixo)
+  addEventListener('keydown', (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || (e.target && e.target.closest && e.target.closest('input,textarea,select,[contenteditable]'))) return;
+    const k = e.key, passo = innerWidth * 0.4, pag = innerWidth * 0.8;
+    // Shift+PageUp = início, Shift+PageDown = fim (alternativa a Home/End, que alguns teclados não enviam sem Fn)
+    if (e.shiftKey && k === 'PageUp') { e.preventDefault(); window.RS_TRILHO.inicio(); return; }
+    if (e.shiftKey && k === 'PageDown' && desk.matches) { e.preventDefault(); alvo = max; return; }
+    const d = { ArrowRight: passo, ArrowDown: passo, ArrowLeft: -passo, ArrowUp: -passo, PageDown: pag, ' ': pag, PageUp: -pag }[k];
+    if (d !== undefined) { if (desk.matches) { e.preventDefault(); mover(e.shiftKey && k === ' ' ? -pag : d); } return; }
+    if (k === 'End' && desk.matches) { e.preventDefault(); alvo = max; }
+  });
   tr.addEventListener('pointerdown', (e) => { if (!desk.matches || e.target.closest('video,a,canvas,button')) return; arr = { x: e.clientX, a: alvo }; tr.setPointerCapture(e.pointerId); tr.classList.add('arrastando'); });
   tr.addEventListener('pointermove', (e) => { if (arr) { const n = arr.a - (e.clientX - arr.x) * 1.5; mover(n - alvo); } });
   const solta = () => { arr = null; tr.classList.remove('arrastando'); };
@@ -43,7 +53,7 @@
 
   // entrada dos blocos (04/12/2026, como na Klave): cada bloco nasce pequeno e cresce quando chega na tela
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const its = fx.querySelectorAll(':scope > .it:not(.info):not(.disp-cel):not(.disp-nav):not(.prox):not(.kl):not(.kit3d)');
+    const its = fx.querySelectorAll(':scope > .it:not(.info):not(.disp-cel):not(.disp-nav):not(.prox):not(.kl):not(.kit3d):not(.cu-b)')   /* .cu-b: entrada e saída próprias (curso-processo.js) */;
     const io = new IntersectionObserver((es) => es.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('ent'); io.unobserve(en.target); } }), { root: desk.matches ? tr : null, threshold: 0.12 });
     its.forEach((el) => { el.classList.add('anima-it'); io.observe(el); });
   }
@@ -163,5 +173,28 @@
   };
   requestAnimationFrame(laco);
   window.RS_TRILHO = { info: () => ({ alvo: Math.round(alvo), max, extra: +extra.toFixed(2) }), ouvir: (f) => ouvintes.push(f),
-    inicio: () => { extra = 0; if (desk.matches) alvo = 0; else scrollTo({ top: 0, behavior: 'smooth' }); } };   // botão Início (08/12): rebobina
+    // botão Início / tecla Home (11/12): volta na hora, sem passar rolando por tudo; um piscar rápido esconde o salto
+    inicio: () => {
+      extra = 0;
+      if (!desk.matches) { scrollTo({ top: 0, behavior: 'instant' }); return; }
+      if (alvo === 0 && x < 1) return;
+      tr.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-in', fill: 'forwards' }).finished.then(() => {
+        alvo = 0; x = 0; ant = 0; fx.style.transform = 'translate3d(0,0,0)';
+        requestAnimationFrame(() => tr.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out', fill: 'forwards' }));
+      });
+    } };
+  // botão "Início" ao lado do Voltar (11/12: em todas as páginas de projeto; antes só na Media Portal) e tecla Home: rebobina até o começo
+  const inicio = () => window.RS_TRILHO.inicio();
+  addEventListener('keydown', (e) => { if (e.key === 'Home') { e.preventDefault(); inicio(); } });
+  const poeInicio = (n = 0) => {
+    const v = document.querySelector('.hdr .voltar-topo');
+    if (!v) { if (n < 40) setTimeout(() => poeInicio(n + 1), 120); return; }
+    if (document.querySelector('.hdr .inicio-topo')) return;
+    const b = v.cloneNode(true); b.classList.add('inicio-topo'); b.setAttribute('aria-label', 'Voltar ao início'); b.href = '#inicio';
+    const t = b.querySelector('[data-roll]') || b.querySelector('span:last-child');
+    if (t) t.innerHTML = t.innerHTML.split('Voltar').join('Início');
+    b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); inicio(); });
+    v.after(b); document.body.classList.add('com-inicio');
+  };
+  poeInicio();
 })();

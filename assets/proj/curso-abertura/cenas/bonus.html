@@ -1,0 +1,58 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:'Uni Sans';src:url(f/UniSans-HeavyItalic.woff2);font-weight:900;font-style:italic}
+@font-face{font-family:'Satoshi';src:url(f/Satoshi-Black.woff2);font-weight:900}
+@font-face{font-family:'Editorial New';src:url(f/EditorialNew-Italic.woff2);font-style:italic}
+html,body{margin:0;background:#000}
+#st{position:relative;width:1920px;height:1080px;overflow:hidden;background:#E2531A}
+#rays{position:absolute;left:-1040px;top:-1460px;width:4000px;height:4000px;background:repeating-conic-gradient(from 0deg at 50% 50%,#F26122 0 6deg,#E2531A 6deg 12deg)}
+#vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 46%,rgba(0,0,0,0) 35%,rgba(40,8,0,.55) 100%)}
+#grp{position:absolute;inset:0;transform-origin:960px 500px}
+.abs{position:absolute;white-space:nowrap}
+#bonus{left:960px;top:330px;font:italic 900 330px/1 'Uni Sans';color:#FFD84A;-webkit-text-stroke:6px #1a0b05;paint-order:stroke fill}
+#plus{left:960px;top:150px;font:italic 900 78px/1 'Uni Sans';color:#FFD84A;background:#111;padding:14px 34px 12px;border-radius:14px;box-shadow:0 0 0 6px #fff,10px 12px 0 rgba(0,0,0,.35);letter-spacing:.02em}
+#stamp{left:960px;top:790px;padding:14px 34px;background:#111;color:#fff;font:900 40px 'Satoshi';letter-spacing:.14em;border-radius:6px;box-shadow:8px 8px 0 #FFD84A}
+#fx{position:absolute;inset:0}
+#grain{position:absolute;inset:0;opacity:.08;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+</style></head><body><div id="st"><div id="rays"></div><div id="vig"></div>
+<div id="grp"><canvas id="fx" width="1920" height="1080"></canvas>
+<div class="abs" id="plus">+1 AULA</div><div class="abs" id="bonus">BÔNUS</div><div class="abs" id="stamp">MOTION CONTROL</div></div>
+<div id="grain"></div></div>
+<script>
+const $=s=>document.querySelector(s);
+const cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)), seg=(t,a,b)=>cl((t-a)/(b-a)), oE=p=>1-Math.pow(1-p,4), oB=(p,s=1.7)=>1+(s+1)*Math.pow(p-1,3)+s*Math.pow(p-1,2), iE=p=>p*p*p;
+{const e=$('#bonus');let s=[];const cols=['#FF7A1A','#E2531A','#B83A10','#7a2208'];for(let i=1;i<=22;i++){const c=cols[Math.min(3,Math.floor(i/22*4))];s.push(`${i*1.2}px ${i*1.6}px 0 ${c}`)}s.push('36px 50px 18px rgba(0,0,0,.45)');e.style.textShadow=s.join(',')}
+const R=(s=>()=>{s=(s*16807)%2147483647;return (s-1)/2147483646})(5);
+const CF=Array.from({length:110},()=>({a:R()*6.283,v:600+R()*1600,s:8+R()*18,c:['#FFD84A','#fff','#111','#5CC8FF'][Math.floor(R()*4)],r:R()*6,d:R()*.08}));
+const BURST=[];for(let i=0;i<36;i++){const a=i/36*Math.PI*2;BURST.push([a,i%2?330:520+((i*37)%5)*30])}
+const shake=(t,t0,amp,d)=>{if(t<t0||t>t0+d)return[0,0];const k=1-(t-t0)/d;return[Math.sin(t*90)*amp*k,Math.cos(t*77)*amp*k]};
+const DUR=1.333;
+window.render=function(t){
+  const BT=0.3483, beat=Math.floor((t+0.02)/BT);
+  const RC=[['#F26122','#E2531A'],['#FFB547','#F26122'],['#1a2a55','#0b1224'],['#E2531A','#B83A10']];
+  const rc=RC[beat%RC.length]; $('#rays').style.background=`repeating-conic-gradient(from 0deg at 50% 50%,${rc[0]} 0 6deg,${rc[1]} 6deg 12deg)`;
+  $('#rays').style.transform=`rotate(${t*32 + 5*Math.sin(t*Math.PI*2/(2*BT))}deg) scale(${1.04+0.04*Math.sin(t*9)})`;
+  const ex=iE(seg(t,1.12,1.333));
+  const [sx,sy]=shake(t,0.1,26,0.35);
+  $('#grp').style.transform=`translate(${sx}px,${sy-ex*1300}px) scale(${1+0.04*t})`;
+  $('#grp').style.filter=ex>0.05?`blur(${ex*14}px)`:'none';
+  const g=$('#fx').getContext('2d'); g.clearRect(0,0,1920,1080);
+  const cx=960,cy=500, pb=t>0.02?oB(seg(t,0.02,0.24),2.0):0;
+  const poly=(k,fill)=>{g.beginPath();BURST.forEach(([a,r],i)=>{const x=cx+Math.cos(a)*r*1.35*k*pb,y=cy+Math.sin(a)*r*k*pb;i?g.lineTo(x,y):g.moveTo(x,y)});g.closePath();g.fillStyle=fill;g.fill()};
+  const BC=['#FF9A3C','#ffffff','#5CC8FF','#FF6A2A','#16264d']; const fc=BC[Math.floor(t*30/3)%BC.length];
+  const zz=((Math.floor(t*30/2))%2?1:-1)*0.06;
+  if(pb>0){g.save();g.translate(cx,cy);g.rotate(zz+t*0.35);g.translate(-cx,-cy);poly(1.08,'rgba(255,255,255,.9)');poly(1,'rgba(17,17,17,.92)');poly(.92,fc);g.restore()}
+  // impact lines
+  if(t>0.08){const L=oE(seg(t,0.08,0.35));for(let i=0;i<14;i++){const a=i/14*6.283+.1,r1=620+40*Math.sin(t*20+i),r2=r1+300*L;g.strokeStyle='#fff';g.lineWidth=7;g.lineCap='round';g.beginPath();g.moveTo(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1*.72);g.lineTo(cx+Math.cos(a)*r2,cy+Math.sin(a)*r2*.72);g.stroke()}}
+  // confetti
+  for(const c of CF){const d=t-0.1-c.d;if(d<0)continue;const k=2.2,dist=c.v*(1-Math.exp(-k*d))/k;const x=cx+Math.cos(c.a)*(200+dist)*1.3,y=cy+Math.sin(c.a)*(160+dist)+180*d*d;
+    g.save();g.translate(x,y);g.rotate(c.r+d*10);g.fillStyle=c.c;g.fillRect(-c.s/2,-c.s/4,c.s,c.s/2);g.restore()}
+  const pB=t>=0.08?oE(seg(t,0.08,0.26)):0;
+  $('#bonus').style.transform=`translateX(-50%) rotate(-5deg) scale(${t>=0.08?lerp(2.6,1,pB):0})`;
+  const pp=t>=0.35?oB(seg(t,0.35,0.6),2.2):0;
+  $('#plus').style.transform=`translateX(-50%) rotate(-4deg) scale(${pp})`;
+  const ps=t>=0.6?oB(seg(t,0.6,0.85),2.0):0;
+  $('#stamp').style.transform=`translateX(-50%) rotate(${-2-(1-Math.min(ps,1))*18}deg) scale(${ps?lerp(1.7,1,Math.min(ps,1.1)):0})`;
+};
+function lerp(a,b,p){return a+(b-a)*p}
+window.DUR=DUR;
+</script></body></html>
