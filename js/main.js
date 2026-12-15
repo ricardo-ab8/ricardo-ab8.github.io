@@ -42,6 +42,18 @@
       <a class="c curso" href="https://ricardo-ab8.github.io/producao-de-video-com-ia/"><span>Curso · vídeo com IA</span><i class="fa" aria-hidden="true">&#xf08e;</i></a>
     </div>`);
 
+  // ---------- (15/12) menu = conjunto com os botões do topo: mesmo desenho, encolhido por inteiro (escala única) até a
+  // borda esquerda alinhar com o botão quadrado do som (mudo) e a direita com o botão Menu; e nunca passa do fim da tela
+  { const mn = document.getElementById('menu');
+    const ajusta = () => { if (!mn || !mn.lastElementChild) return; const ult = mn.lastElementChild;
+      const alto = ult.offsetTop + ult.offsetHeight, livre = innerHeight - mn.offsetTop - 14;
+      const som = document.getElementById('som'), bm = document.getElementById('btnMenu');
+      let k = livre / alto;
+      if (som && bm && som.getClientRects().length && innerWidth >= 760) { const a = som.getBoundingClientRect(), b = bm.getBoundingClientRect(); k = Math.min(k, (b.right - a.left) / Math.max(mn.offsetWidth, mn.firstElementChild.offsetWidth)); }
+      mn.style.setProperty('--mz', Math.min(1, k).toFixed(3)); };
+    ajusta(); addEventListener('resize', ajusta); if (document.fonts) document.fonts.ready.then(ajusta);
+    document.getElementById('btnMenu')?.addEventListener('click', () => { ajusta(); requestAnimationFrame(ajusta); }, true); }
+
   // ---------- rastro do mouse como "lente líquida" (o mesmo efeito da capa 3D), no site todo (03/12).
   // A capa distorce a própria cena 3D; no resto da página o equivalente leve são gotas de vidro que seguem o
   // mouse: desfocam e realçam o que está embaixo, com a borda vermelha/azul da aberração cromática. Sem WebGL.

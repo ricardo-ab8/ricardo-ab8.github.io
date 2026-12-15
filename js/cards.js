@@ -148,7 +148,11 @@
       let listaNb = null;   // (10/12) cards com camadas do Nano Banana 3 (etapa7/nb3_cards.py → assets/img/nb3/lista.json)
       const cache = {}, pronto = {};
       const tex = (img) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); return t; };
-      const carrega = (src) => new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = erro; i.src = src; });
+      // (15/12) decodifica fora da linha principal (createImageBitmap) para não travar a rolagem; sem suporte, <img> normal
+      const carrega = (src) => (window.createImageBitmap
+        ? fetch(src).then((r) => { if (!r.ok) throw new Error(src); return r.blob(); }).then((b) => createImageBitmap(b))
+        : new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = erro; i.src = src; }));
+      const umQuadro = () => new Promise((r) => requestAnimationFrame(() => r()));
       let atual = null, desliga = 0;
       return {
         cv,
@@ -156,15 +160,18 @@
           const base = s.img.getAttribute('src').replace(/card-[^/]*$/, '');
           if (!listaNb) listaNb = fetch(base + 'nb3/lista.json?v=1112c').then((r) => r.json()).catch(() => []);
           if (!cache[s.slug]) cache[s.slug] = listaNb.then((ln) => { const nb = ln.includes(s.slug), b3 = `${base}nb3/${s.slug}-`;
-            return Promise.all([carrega(s.img.currentSrc || s.img.src), carrega(nb ? b3 + 'prof.png?v=1112c' : s.img.getAttribute('src').replace(/card-([a-z0-9-]+)\.webp.*$/, 'prof-$1.webp?v=0305i')),
-              nb ? Promise.all(['fundo.jpg', 'prof-fundo.png', 'recorte.png', 'luz.png', 'glow.jpg', 'prof-frente.png'].map((f) => carrega(b3 + f + '?v=1112c'))) : null]); })
-            .then(([a, p, camadas]) => {
+            return Promise.all([carrega(s.img.currentSrc || s.img.src), carrega(nb ? b3 + 'prof.webp?v=1512a' : s.img.getAttribute('src').replace(/card-([a-z0-9-]+)\.webp.*$/, 'prof-$1.webp?v=0305i')),
+              nb ? Promise.all(['fundo', 'prof-fundo', 'recorte', 'luz', 'glow', 'prof-frente'].map((f) => carrega(b3 + f + '.webp?v=1512a'))) : null]); })   // (15/12) camadas em WebP: 25 MB → 2,4 MB
+            .then(async ([a, p, camadas]) => {
               const k = document.createElement('canvas'); k.width = k.height = 48; const x2 = k.getContext('2d', { willReadFrequently: true }); x2.drawImage(p, 0, 0, 48, 48);
               const v = []; const px = x2.getImageData(0, 0, 48, 48).data; for (let i = 0; i < px.length; i += 4) v.push(px[i] / 255); v.sort((a1, b1) => a1 - b1);
               const perto = v[Math.floor(v.length * 0.93)], longe = v[Math.floor(v.length * 0.15)], lim = longe + (perto - longe) * 0.7;
               let sx = 0, sy = 0, sn = 0; for (let i = 0; i < px.length; i += 4) if (px[i] / 255 >= lim) { const j = i / 4; sx += (j % 48 + 0.5) / 48; sy += (Math.floor(j / 48) + 0.5) / 48; sn++; }
               const zc = sn ? [sx / sn, sy / sn] : [0.5, 0.5];   // centro do objeto da frente: o zoom do clique parte dele
-              return (pronto[s.slug] = { c: tex(a), p: tex(p), nb: camadas ? camadas.map(tex) : null, w: a.naturalWidth, h: a.naturalHeight, perto, longe, zc });
+              // envia uma textura por quadro (mandar as 8 de uma vez travava a tela no notebook)
+              const tc = tex(a); await umQuadro(); const tp = tex(p); let tn = null;
+              if (camadas) { tn = []; for (const im of camadas) { await umQuadro(); tn.push(tex(im)); } }
+              return (pronto[s.slug] = { c: tc, p: tp, nb: tn, w: a.naturalWidth || a.width, h: a.naturalHeight || a.height, perto, longe, zc });
             }).catch(() => null);
           return cache[s.slug];
         },
@@ -261,7 +268,9 @@
     let ultRolagem = 0; const rolando = () => performance.now() - ultRolagem < 220;
     addEventListener('scroll', () => { ultRolagem = performance.now(); if (gl3) gl3.parar(); }, { passive: true });
     if (window.RS && window.RS.lenis) window.RS.lenis.on('scroll', () => { ultRolagem = performance.now(); });
-    const preCarga = new IntersectionObserver((es) => es.forEach((e) => { if (!e.isIntersecting) return; const s = estado.find((x) => x.a === e.target); if (s && gl3) gl3.preparar(s); preCarga.unobserve(e.target); }), { rootMargin: '300px 0px' });
+    // pré-carga em fila: um card por vez (o card sob o mouse fura a fila, porque chama preparar direto)
+    let filaPre = Promise.resolve();
+    const preCarga = new IntersectionObserver((es) => es.forEach((e) => { if (!e.isIntersecting) return; const s = estado.find((x) => x.a === e.target); if (s && gl3) filaPre = filaPre.then(() => gl3.preparar(s)).catch(() => {}); preCarga.unobserve(e.target); }), { rootMargin: '600px 0px' });
     window.RS_PROF = {
       camadas: (a) => { const s = estado.find((x) => x.a === a); return !!(gl3 && s && s.prof && gl3.camadas(s)); },
       clique: (a) => { const s = estado.find((x) => x.a === a); return !!(gl3 && s && s.prof && gl3.clique(s)); },

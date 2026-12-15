@@ -85,7 +85,7 @@ function iniciar() {
       cab.scale.setScalar(raio); ini.scale.setScalar(raio); ini.position.copy(curva.getPointAt(0)); ini.material.color.copy(ca);
       if (tx) { uTx.L.value = curva.getLength(); uTx.rr.value = raio; const p0 = curva.getPointAt(0), p1 = curva.getPointAt(1); uTx.sent.value = p1.x < p0.x ? -1 : 1; }
     };
-    return () => {
+    const fn = () => {
       const b = sec.getBoundingClientRect();
       const a = quadInOut(Math.min(1, Math.max(0, -(b.top - fator[0] * H) / (fator[1] * H))));
       const vis = a > 0 && b.bottom > -H && b.top < H * 1.6; mesh.visible = sombra.visible = vis; cab.visible = ini.visible = false; if (!vis) return; // sem bolinha na ponta
@@ -95,6 +95,9 @@ function iniciar() {
       mesh.geometry.setDrawRange(0, n); sombra.geometry.setDrawRange(0, n);
       // (a ponta é o próprio fim do tubo: sem disco extra, que piscava)
     };
+    // (15/12) aquecimento: monta o tubo e deixa os materiais visíveis para compilar antes de a pessoa chegar (tirava ~120 ms da rolagem)
+    fn.aquece = () => { montar(); const v = mesh.visible; mesh.visible = sombra.visible = true; return () => { mesh.visible = sombra.visible = v; }; };
+    return fn;
   }
   const proc = document.getElementById('processo'), procImg = document.querySelector('#sobre .sb-alvo') || (proc && proc.querySelector('.img'));   // (12/12) a volta agora é no rosto em pontos da seção Sobre
   const amb = document.getElementById('ambiente') || proc;
@@ -185,6 +188,10 @@ function iniciar() {
     false && proc && criarFita(   // (15/12) fita do "Do roteiro à entrega" retirada a pedido do Ricardo
       proc, () => { const t = doc(proc.querySelector('h2')); return percursoProc(t.t + t.h * 0.1, doc(document.getElementById('sobre') || procImg)); }, '#ffb347', '#ff5a00', [0.5, 1.4], 'DO BRIEFING À ENTREGA  ·  ROTEIRO  ·  DIREÇÃO  ·  EDIÇÃO  ·  FINALIZAÇÃO  ·  ', 0.3),
   ].filter(Boolean);
+  { const ocioso = window.requestIdleCallback || ((f) => setTimeout(f, 200));
+    const aquece = () => { try { const volta = fitas.map((f) => f.aquece && f.aquece()); r.compile(scene, cam); volta.forEach((v) => v && v()); } catch (e) { /* sem aquecimento: monta na hora, como antes */ } };
+    const quando = () => setTimeout(() => ocioso(aquece, { timeout: 2500 }), 1200);
+    if (document.readyState === 'complete') quando(); else addEventListener('load', quando, { once: true }); }
   let ultY = scrollY, velY = 0;
 
   // ---------- cartão-gelatina: malha subdividida, "janela mole" puxada pelo meio da borda de cima
