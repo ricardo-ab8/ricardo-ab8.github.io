@@ -11,7 +11,13 @@
     void main(){vec2 b=(u-.5)*sc*.95+.5;vec2 q=b;
       for(int i=0;i<10;i++){float d=texture2D(dp,q).r;q=mix(q,b+m*(d-piv)*k,.6);}
       gl_FragColor=texture2D(im,clamp(q,.001,.999));}`;
-  const carrega = (src) => new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = erro; i.src = src; });
+  // (15/12) carregamento leve: decodifica fora da linha principal, só quando o mockup chega perto da tela, um de cada vez,
+  // e manda uma textura por quadro (antes os 4 carregavam e subiam juntos na abertura da página e travavam a animação)
+  const carrega = (src) => (window.createImageBitmap
+    ? fetch(src).then((r) => { if (!r.ok) throw new Error(src); return r.blob(); }).then((b) => createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))
+    : new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = erro; i.src = src; }));
+  const umQuadro = () => new Promise((r) => requestAnimationFrame(() => r()));
+  let fila = Promise.resolve();
   els.forEach((el) => {
     const foto = el.querySelector('img.mk-foto'); if (!foto) return;
     const cv = document.createElement('canvas'); cv.className = 'mk-gl';
@@ -30,16 +36,22 @@
     const palco = el.closest('.mk-palco') || el;
     palco.addEventListener('pointermove', (e) => { const r = palco.getBoundingClientRect(); dentro = true; alvo = [((e.clientX - r.left) / r.width - 0.5) * 2, ((e.clientY - r.top) / r.height - 0.5) * 2]; });
     palco.addEventListener('pointerleave', () => { dentro = false; });
-    new IntersectionObserver(([en]) => { visivel = en.isIntersecting; }).observe(el);
-    Promise.all([carrega(foto.currentSrc || foto.src), carrega(el.dataset.prof)]).then(([a, b]) => {
-      iw = a.naturalWidth; ih = a.naturalHeight; tex(a, 0); tex(b, 1);
-      gl.uniform1i(gl.getUniformLocation(pr, 'im'), 0); gl.uniform1i(gl.getUniformLocation(pr, 'dp'), 1);
-      el.append(cv); pronto = true; el.classList.add('com-gl');
-    }).catch(() => {});
+    let rodando = false, pedido = false;
+    const liga = () => { if (pronto && visivel && !rodando) { rodando = true; requestAnimationFrame(quadro); } };
+    new IntersectionObserver(([en]) => { visivel = en.isIntersecting; liga(); }).observe(el);
+    const prepara = () => { if (pedido) return; pedido = true;
+      fila = fila.then(() => Promise.all([carrega(foto.currentSrc || foto.src), carrega(el.dataset.prof)])).then(async ([a, b]) => {
+        iw = a.naturalWidth || a.width; ih = a.naturalHeight || a.height; tex(a, 0); await umQuadro(); tex(b, 1); await umQuadro();
+        gl.uniform1i(gl.getUniformLocation(pr, 'im'), 0); gl.uniform1i(gl.getUniformLocation(pr, 'dp'), 1);
+        el.append(cv); pronto = true; el.classList.add('com-gl'); liga();
+      }).catch(() => {}); };
+    const perto = new IntersectionObserver(([en]) => { if (en.isIntersecting) { prepara(); perto.disconnect(); } }, { rootMargin: '700px 0px' }); perto.observe(el);
+    let tUlt = 0, sx = '', sy = '';
     const quadro = (t) => {
+      if (!pronto || !visivel) { rodando = false; return; }
       requestAnimationFrame(quadro);
-      if (!pronto || !visivel) return;
-      const r = el.getBoundingClientRect(), dpr = Math.min(devicePixelRatio, 1.5), W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
+      if (!dentro && t - tUlt < 32) return; tUlt = t;   // respirando sozinho: 30 quadros/s bastam (com o mouse em cima, 60)
+      const r = el.getBoundingClientRect(), dpr = Math.min(devicePixelRatio, 1.25), W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
       if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; gl.viewport(0, 0, W, H); }
       const a = dentro || calmo ? alvo : [Math.sin(t / 2600) * 0.45, Math.cos(t / 3400) * 0.25];   // respira sozinho
       if (calmo && !dentro) { a[0] = 0; a[1] = 0; }
@@ -49,8 +61,8 @@
       gl.uniform2f(uS, ae < ai ? ae / ai : 1, ae < ai ? 1 : ai / ae);
       gl.uniform2f(uM, -m[0], -m[1] * 0.6);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      palco.style.setProperty('--mx', m[0].toFixed(3)); palco.style.setProperty('--my', m[1].toFixed(3));
+      const nx = m[0].toFixed(2), ny = m[1].toFixed(2);   // só mexe no estilo quando muda de verdade (cada mudança recalcula a página)
+      if (nx !== sx || ny !== sy) { sx = nx; sy = ny; palco.style.setProperty('--mx', nx); palco.style.setProperty('--my', ny); }
     };
-    requestAnimationFrame(quadro);
   });
 })();
