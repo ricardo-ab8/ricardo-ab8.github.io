@@ -14,16 +14,33 @@
   const sec = document.getElementById('sobre'); if (!sec) return;
   const cv = sec.querySelector('.sb-cv'), ctx = cv.getContext('2d');
   const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches, toque = matchMedia('(pointer: coarse)').matches;
-  // filtro de desfoque no canvas (Safari não tem: aí fica sem o desfoque e sem o bloom)
-  const temFiltro = (() => { const c = document.createElement('canvas').getContext('2d'); c.filter = 'blur(2px)'; return c.filter === 'blur(2px)'; })();
   const PALAVRAS = ['RICARDO', 'ALMEIDA', 'RAB8', 'STUDIO', 'DIREÇÃO', 'ROTEIRO', 'EDIÇÃO', 'MOTION', 'DESIGN', 'IA', '3D', 'VFX', 'RENDER', '4K', '24FPS', 'CORTE', 'COR', 'SOM', 'BRASIL', 'GOIÁS', 'PLAY', 'REC'];
   const SOLTOS = '0123456789ABCDEF:.-_/<>=+*#';
   const texto = (n) => { let s = ''; while (s.length < n) s += Math.random() < 0.55 ? PALAVRAS[(Math.random() * PALAVRAS.length) | 0] : Array.from({ length: 2 + (Math.random() * 4 | 0) }, () => SOLTOS[(Math.random() * SOLTOS.length) | 0]).join(''); return s.slice(0, n).split(''); };
   let W = 0, H = 0, dpr = 1, imR = null, imN = null, mundo = null, P = [], cols = [], bolhas = [], passo = 4, cx = 0, cy = 0, esc = 1;
   let mx = 0, my = 0, sx = 0, sy = 0, px = null, py = null, lx = 0, ly = 0, vis = false, pend = false, tAnt = 0, dentro = false;
+  let vx = '', vy = '';
   let brilhos = [], flick = 0, proxFlick = 2, glitch = 0, glitchY = 0;
   const longe = document.createElement('canvas'), lctx = longe.getContext('2d');   // colunas do fundo (desfocadas)
   const bloom = document.createElement('canvas'), bctx = bloom.getContext('2d');   // brilho geral
+  const mapa = document.createElement('canvas'), mctx = mapa.getContext('2d');      // mapa em cache (só redesenha quando gira)
+  // desempenho: nível 0 = cheio · 1 = médio · 2 = leve. Notebook básico já começa no 1; se não acompanhar, desce sozinho.
+  let nivel = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4 ? 1 : 0;
+  const Q = [{ dpr: 1.5, cols: 1, passo: 1, bloom: true }, { dpr: 1, cols: 0.6, passo: 1.15, bloom: true }, { dpr: 1, cols: 0.38, passo: 1.35, bloom: false }];
+  // letras pré-desenhadas (uma linha por cor), em vez de milhares de fillText por quadro
+  const CHARS = [...new Set((SOLTOS + PALAVRAS.join('')).split(''))], CI = {}; CHARS.forEach((c, i) => { CI[c] = i; });
+  const GF = 16; let atlas = null, atlasTema = null, cel = 0, atlasK = 1;
+  const montaAtlas = (claro) => {
+    atlasK = Math.min(2, dpr * 1.25); cel = Math.ceil(GF * 1.3 * atlasK);
+    atlas = document.createElement('canvas'); atlas.width = cel * CHARS.length; atlas.height = cel * 4;
+    const a = atlas.getContext('2d'); a.font = `500 ${GF * atlasK}px "JetBrains Mono", Consolas, monospace`;
+    const cores = claro ? ['rgb(11,20,38)', 'rgb(30,50,100)', 'rgb(255,190,140)', 'rgb(255,130,60)'] : ['rgb(245,250,255)', 'rgb(150,195,255)', 'rgb(255,190,140)', 'rgb(255,130,60)'];
+    cores.forEach((c, r) => { a.fillStyle = c; CHARS.forEach((ch, i) => a.fillText(ch, i * cel + cel * 0.15, r * cel + cel * 0.8)); });
+    atlasTema = claro;
+  };
+  if (document.fonts) document.fonts.ready.then(() => { atlasTema = null; });
+  // pontos do rosto pré-desenhados por faixa de cor (NB x NQ + 1 para os brilhos)
+  const PR = 8; let pontos = null, pontosTema = null;
 
   const ler = (im, n) => { const o = document.createElement('canvas'); o.width = o.height = n; const c = o.getContext('2d', { willReadFrequently: true }); c.drawImage(im, 0, 0, n, n); return c.getImageData(0, 0, n, n).data; };
   const novaColuna = (inicio) => {
@@ -32,18 +49,20 @@
       v: (0.18 + Math.random() * 0.5) * (1.25 - z * 0.6), fl: Array.from({ length: n }, () => Math.random() * 6.283), q: Math.random() < 0.06 };
   };
   const monta = () => {
-    dpr = Math.min(devicePixelRatio || 1, 1.5);
+    dpr = Math.min(devicePixelRatio || 1, Q[nivel].dpr); atlasTema = null; pontosTema = null; mapaChave = null;
     const r = sec.getBoundingClientRect(); W = r.width; H = r.height;
     cv.width = W * dpr | 0; cv.height = H * dpr | 0; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    longe.width = Math.ceil(W / 2); longe.height = Math.ceil(H / 2); lctx.setTransform(0.5, 0, 0, 0.5, 0, 0);
-    bloom.width = Math.ceil(W / 4); bloom.height = Math.ceil(H / 4);
+    longe.width = Math.ceil(W / 3); longe.height = Math.ceil(H / 3); lctx.setTransform(1 / 3, 0, 0, 1 / 3, 0, 0);   // 1/3 da resolução: ampliado fica desfocado de graça
+    bloom.width = Math.ceil(W / 8); bloom.height = Math.ceil(H / 8);
+    if (GL) GL.tamanho();
+    mapa.width = cv.width; mapa.height = cv.height; mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const mob = W < 760;
-    cols = Array.from({ length: mob ? 60 : 170 }, () => novaColuna(true));
+    cols = Array.from({ length: Math.round((mob ? 60 : 170) * Q[nivel].cols) }, () => novaColuna(true));
     bolhas = Array.from({ length: mob ? 10 : 22 }, () => ({ x: Math.random(), y: Math.random(), z: Math.random(), v: 0.03 + Math.random() * 0.08, r: 2 + Math.random() * 7 }));
     if (!imR || !imN) return;
     const lado = Math.min(H * (mob ? 0.5 : 0.64), W * (mob ? 0.85 : 0.42));
     cx = W * (mob ? 0.5 : 0.4); cy = mob ? H * 0.32 : H * 0.47; esc = lado;
-    passo = Math.max(4, Math.round(lado / (mob ? 82 : 105)));
+    passo = Math.max(4, Math.round(lado / (mob ? 82 : 105) * Q[nivel].passo));
     const n = Math.round(lado / passo), A = ler(imR, n), N = ler(imN, n); P = [];
     const Lk = [-0.78, 0.3, 0.55], lk = Math.hypot(...Lk);
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
@@ -66,10 +85,19 @@
     const cosc = s0 * Math.sin(f) + c0 * Math.cos(f) * Math.cos(l);
     return [gx + R * Math.cos(f) * Math.sin(l), gy - R * (c0 * Math.sin(f) - s0 * Math.cos(f) * Math.cos(l)) * sqy, cosc];
   };
-  const desenhaMapa = (t, claro, e) => {
+  let mapaChave = null, mapaT = 0;
+  const desenhaMapa = (t, claro, e, now) => {
     if (!mundo) return;
-    const R = Math.min(W * 0.62, H * 1.15), gx = cx - sx * 12, sqy = 0.55, gy = H * 0.98 + R * 0.22 - sy * 6;
-    const l0 = -50 - sx * 4 + Math.sin(t * 0.07) * 5, f0 = -46 + sy * 2;
+    const R = Math.min(W * 0.62, H * 1.15), gx = cx, sqy = 0.55, gy = H * 0.98 + R * 0.22;   // o deslocamento do mouse entra só na hora de colar
+    const l0 = -50 - sx * 4 + Math.sin(t * 0.07) * 5, f0 = -46 + sy * 2, fe = Math.min(1, e * 1.4);
+    const m = mapaChave;
+    const muda = !m || m.claro !== claro || (now - mapaT > 110 && (Math.abs(m.l0 - l0) > 0.08 || Math.abs(m.f0 - f0) > 0.06 || Math.abs(m.fe - fe) > 0.03));
+    if (muda) { mapaChave = { claro, l0, f0, fe }; mapaT = now; mctx.clearRect(0, 0, W, H); pintaMapa(mctx, claro, fe, R, gx, gy, sqy, l0, f0); }
+    ctx.drawImage(mapa, -sx * 12, -sy * 6, W, H);
+    const g = ctx.createLinearGradient(0, H * 0.82, 0, H); g.addColorStop(0, claro ? 'rgba(238,241,247,0)' : 'rgba(3,8,22,0)'); g.addColorStop(1, claro ? 'rgba(238,241,247,1)' : 'rgba(3,8,22,1)');
+    ctx.fillStyle = g; ctx.fillRect(0, H * 0.82, W, H * 0.18);
+  };
+  const pintaMapa = (ctx, claro, fe, R, gx, gy, sqy, l0, f0) => {
     const linha = (ring, k, cx0, cy0) => {
       ctx.beginPath(); let on = false;
       for (let q = 0; q < ring.length; q += 2) {
@@ -81,7 +109,6 @@
       }
       ctx.stroke();
     };
-    const fe = Math.min(1, e * 1.4);
     ctx.lineWidth = 1; ctx.strokeStyle = claro ? `rgba(11,20,38,${0.06 * fe})` : `rgba(150,185,255,${0.07 * fe})`;
     for (let lat = -80; lat <= 80; lat += 20) { const r = []; for (let lon = -180; lon <= 180; lon += 6) r.push(lon, lat); linha(r, 1); }
     for (let lon = -180; lon < 180; lon += 20) { const r = []; for (let lat = -88; lat <= 88; lat += 6) r.push(lon, lat); linha(r, 1); }
@@ -89,8 +116,6 @@
     for (const r of mundo.paises) linha(r, 1);
     ctx.lineWidth = 1.2; ctx.strokeStyle = claro ? `rgba(235,110,30,${0.3 * fe})` : `rgba(255,190,140,${0.32 * fe})`;   // Brasil só um pouco mais claro
     linha(mundo.brasil[0], 1);
-    const g = ctx.createLinearGradient(0, H * 0.82, 0, H); g.addColorStop(0, claro ? 'rgba(238,241,247,0)' : 'rgba(3,8,22,0)'); g.addColorStop(1, claro ? 'rgba(238,241,247,1)' : 'rgba(3,8,22,1)');
-    ctx.fillStyle = g; ctx.fillRect(0, H * 0.82, W, H * 0.18);
   };
 
   // ---------- código em volume: nasce do mapa embaixo, sobe e some no alto desfocado; só nas laterais (nunca na frente do rosto)
@@ -98,13 +123,14 @@
     const desl = -sx * W * 0.016, deslY = -sy * H * 0.008;          // tudo anda para o mesmo lado (o que está perto anda mais)
     const fxC = cx - sx * esc * 0.02, zona = esc * 0.42;
     lctx.clearRect(0, 0, W, H);
+    if (atlasTema !== claro) montaAtlas(claro);
     for (const c of cols) {
       if (!calmo) { c.y -= c.v * dt; if (c.y + c.n * 0.03 < -0.25) Object.assign(c, novaColuna(false)); if (Math.random() < 0.05) { const i = (Math.random() * c.n) | 0; c.ch[i] = SOLTOS[(Math.random() * SOLTOS.length) | 0]; } }
       const s = 1 / (0.8 + c.z * 1.2), fs = 12 * s, lh = fs * 1.08, perto = c.z < 0.5;
       const x0 = W * 0.5 + c.wx * W * 0.5 * s + desl * (1.2 - c.z), y0 = H * (0.5 + (c.y - 0.5) * s) + deslY * (1.2 - c.z);
       const dx = Math.abs(x0 - fxC) / zona; if (dx < 0.72) continue;             // faixa do rosto livre
       const mz = Math.min(1, (dx - 0.72) / 0.35), aBase = (perto ? 0.95 : 0.7) * (1 - c.z * 0.45) * (claro ? 0.75 : 1) * mz;
-      const fonte = `500 ${fs.toFixed(1)}px "JetBrains Mono", Consolas, monospace`; ctx.font = fonte; lctx.font = fonte;
+      const u = fs / (GF * atlasK), dw = cel * u, ox = 0.15 * cel * u, oy = 0.8 * cel * u;
       for (let i = 0; i < c.n; i++) {
         const y = y0 + i * lh; if (y < -lh || y > H + lh) continue;
         const pisca = Math.sin(t * (3 + (c.fl[i] % 5)) + c.fl[i] * 7); if (pisca < -0.55) continue;
@@ -115,10 +141,12 @@
         if (a < 0.03) continue;
         const g = perto && !cabeca && y > H * 0.36 ? ctx : lctx;                     // ponta de cima e o alto: desfocados
         const x = x0 + (y - H * 0.5) * 0.035 * (1 - c.z * 0.5);
-        g.fillStyle = c.q ? `rgba(255,${cabeca ? 190 : 130},${cabeca ? 140 : 60},${a})` : claro ? `rgba(${cabeca ? 11 : 30},${cabeca ? 20 : 50},${cabeca ? 38 : 100},${a})` : cabeca ? `rgba(245,250,255,${a})` : `rgba(150,195,255,${a})`;
-        g.fillText(c.ch[i], x, y);
+        const ci = CI[c.ch[i]]; if (ci === undefined) continue;
+        g.globalAlpha = a > 1 ? 1 : a;
+        g.drawImage(atlas, ci * cel, ((c.q ? 2 : 0) + (cabeca ? 0 : 1)) * cel, cel, cel, x - ox, y - oy, dw, dw);
       }
     }
+    ctx.globalAlpha = 1; lctx.globalAlpha = 1;
     for (const b of bolhas) {
       if (!calmo) { b.y -= b.v * dt; if (b.y < -0.1) { b.y = 1.05; b.x = Math.random(); } }
       const x = b.x * W + desl * (1.2 - b.z), y = b.y * H, r = b.r * (1.4 - b.z);
@@ -126,17 +154,53 @@
       const gr = lctx.createRadialGradient(x, y, 0, x, y, r * 3); gr.addColorStop(0, claro ? 'rgba(30,60,140,.16)' : 'rgba(170,205,255,.2)'); gr.addColorStop(1, claro ? 'rgba(30,60,140,0)' : 'rgba(170,205,255,0)');
       lctx.fillStyle = gr; lctx.fillRect(x - r * 3, y - r * 3, r * 6, r * 6);
     }
-    if (temFiltro) ctx.filter = 'blur(3px)';
     ctx.drawImage(longe, 0, 0, W, H);
-    ctx.filter = 'none';
   };
 
   const NB = 8, NQ = 3;
+  // pontos do rosto na placa de vídeo (WebGL, gl.POINTS): milhares de pontos num só desenho; o resultado é colado no canvas 2D
+  const COR = new Float32Array((NB * NQ + 1) * 3);
+  const GL = (() => {
+    const c = document.createElement('canvas'), g = c.getContext('webgl', { premultipliedAlpha: true, antialias: false, alpha: true, preserveDrawingBuffer: true });
+    if (!g) return null;
+    const sh = (tp, src) => { const o = g.createShader(tp); g.shaderSource(o, src); g.compileShader(o); return g.getShaderParameter(o, g.COMPILE_STATUS) ? o : null; };
+    const vs = sh(g.VERTEX_SHADER, 'attribute vec2 p;attribute float s;attribute vec4 c;uniform vec2 res;varying vec4 vc;varying float vs;void main(){float z=max(s,1.);vc=vec4(c.rgb,c.a*min(1.,s*s));vs=z;gl_PointSize=z;vec2 q=p/res*2.-1.;gl_Position=vec4(q.x,-q.y,0.,1.);}');
+    const fs = sh(g.FRAGMENT_SHADER, 'precision mediump float;varying vec4 vc;varying float vs;void main(){float r=length(gl_PointCoord-.5)*2.;float a=vc.a*clamp((1.-r)*vs*.5+.25,0.,1.);gl_FragColor=vec4(vc.rgb*a,a);}');
+    if (!vs || !fs) return null;
+    const pr = g.createProgram(); g.attachShader(pr, vs); g.attachShader(pr, fs); g.linkProgram(pr); if (!g.getProgramParameter(pr, g.LINK_STATUS)) return null;
+    g.useProgram(pr); const buf = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, buf);
+    const at = (n, k, off) => { const l = g.getAttribLocation(pr, n); g.enableVertexAttribArray(l); g.vertexAttribPointer(l, k, g.FLOAT, false, 28, off); };
+    at('p', 2, 0); at('s', 1, 8); at('c', 4, 12);
+    g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.clearColor(0, 0, 0, 0);
+    const uRes = g.getUniformLocation(pr, 'res'); let dados = new Float32Array(7 * 8000), n = 0;
+    return {
+      c,
+      tamanho: () => { c.width = cv.width; c.height = cv.height; g.viewport(0, 0, c.width, c.height); g.uniform2f(uRes, W, H); },
+      inicio: () => { n = 0; },
+      ponto: (X, Y, d, ci, a) => { if ((n + 1) * 7 > dados.length) { const nv = new Float32Array(dados.length * 2); nv.set(dados); dados = nv; }
+        const o = n * 7; dados[o] = X; dados[o + 1] = Y; dados[o + 2] = d * dpr; dados[o + 3] = COR[ci * 3]; dados[o + 4] = COR[ci * 3 + 1]; dados[o + 5] = COR[ci * 3 + 2]; dados[o + 6] = a; n++; },
+      fim: () => { g.clear(g.COLOR_BUFFER_BIT); if (n) { g.bufferData(g.ARRAY_BUFFER, dados.subarray(0, n * 7), g.DYNAMIC_DRAW); g.drawArrays(g.POINTS, 0, n); } ctx.drawImage(c, 0, 0, W, H); },
+    };
+  })();
+  const montaPontos = (claro) => {
+    const D = PR * 2; pontos = document.createElement('canvas'); pontos.width = D * (NB * NQ + 1); pontos.height = D; const c = pontos.getContext('2d');
+    const base0 = claro ? [11, 20, 38] : null, quente = claro ? [235, 120, 50] : [255, 205, 165];
+    for (let b = 0; b < NB; b++) for (let q = 0; q < NQ; q++) {
+      const m = (q / (NQ - 1)) * 0.5, base = base0 || [190 + b * 8, 212 + b * 5, 255];
+      const rgb = [0, 1, 2].map((j) => base[j] + (quente[j] - base[j]) * m | 0), ci = b * NQ + q;
+      COR[ci * 3] = rgb[0] / 255; COR[ci * 3 + 1] = rgb[1] / 255; COR[ci * 3 + 2] = rgb[2] / 255;
+      c.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+      c.beginPath(); c.arc((b * NQ + q) * D + PR, PR, PR - 0.5, 0, 6.283); c.fill();
+    }
+    const bc = claro ? [235, 110, 30] : [235, 245, 255]; COR.set(bc.map((v) => v / 255), NB * NQ * 3);
+    c.fillStyle = claro ? 'rgb(235,110,30)' : 'rgb(235,245,255)'; c.beginPath(); c.arc(NB * NQ * D + PR, PR, PR - 0.5, 0, 6.283); c.fill();
+    pontosTema = claro;
+  };
   const pinta = (now) => {
     const dt = Math.min(0.05, (now - (tAnt || now)) / 1000); tAnt = now; const t = now / 1000;
     const claro = document.documentElement.classList.contains('claro');
     sx += (mx - sx) * 0.06; sy += (my - sy) * 0.06;
-    sec.style.setProperty('--sx', sx.toFixed(4)); sec.style.setProperty('--sy', sy.toFixed(4));
+    { const a = sx.toFixed(3), b = sy.toFixed(3); if (a !== vx || b !== vy) { vx = a; vy = b; sec.style.setProperty('--sx', a); sec.style.setProperty('--sy', b); } }
     const r = sec.getBoundingClientRect();
     const e = calmo ? 1 : Math.max(0, Math.min(1, (innerHeight - r.top) / (innerHeight * 0.85)));
     const sp = (1 - e) ** 3;
@@ -154,55 +218,60 @@
       g.addColorStop(0, claro ? 'rgba(80,120,200,.10)' : 'rgba(40,90,200,.09)'); g.addColorStop(1, claro ? 'rgba(80,120,200,0)' : 'rgba(40,90,200,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
 
     desenhaCodigo(t, dt, claro);
-    desenhaMapa(t, claro, e);
+    desenhaMapa(t, claro, e, now);
 
     if (P.length) {
       const yaw = sx * 0.16 + Math.sin(t * 0.3) * 0.03, pit = -sy * 0.07, cyw = Math.cos(yaw), syw = Math.sin(yaw), cp = Math.cos(pit), spt = Math.sin(pit);
       const foco = esc * 3, Rl = esc * 0.26, Rl2 = Rl * Rl, rMax = passo * 0.44;
       const varre = ((t * 0.16) % 1.6 - 0.3) * esc * 1.2 - esc * 0.6;
       if (!calmo) { for (let k = 0; k < 2; k++) if (Math.random() < 0.8) { const i = (Math.random() * P.length) | 0; if (P[i].b > 0.25) brilhos.push({ i, v: 1 }); } }
-      const cam = Array.from({ length: NB * NQ }, () => new Path2D()), clar = new Path2D();
+      if (pontosTema !== claro) montaPontos(claro);
+      const D = PR * 2, fe = 0.3 + 0.7 * e;
       const gx0 = cx - sx * 10, gy0 = cy - sy * 6;   // mesmo sentido das outras camadas
+      if (GL) GL.inicio();
       for (const p of P) {
         let x = p.x + p.ex * sp, y = p.y + p.ey * sp, z = p.z + p.ez * sp;
         if (glitch > 0 && Math.abs(y - glitchY) < esc * 0.035) x += Math.sin(t * 90) * 10;
         const x1 = x * cyw + z * syw, z1 = -x * syw + z * cyw, y1 = y * cp - z1 * spt, z2 = y * spt + z1 * cp;
         const k = foco / (foco - z2), X = gx0 + x1 * k, Y = gy0 + y1 * k; p.X = X; p.Y = Y;
         const nx1 = p.nx * cyw + p.nz * syw, nz1 = -p.nx * syw + p.nz * cyw, ny1 = p.ny * cp - nz1 * spt, nz2 = p.ny * spt + nz1 * cp;
-        let Lx = lx - X, Ly = -(ly - Y), Lz = esc * 0.3; const dl = Math.hypot(Lx, Ly, Lz); Lx /= dl; Ly /= dl; Lz /= dl;
-        const dif = Math.max(0, nx1 * Lx + ny1 * Ly + nz2 * Lz), dd = (X - lx) ** 2 + (Y - ly) ** 2, at = 1 / (1 + dd / Rl2);
-        const luz = Math.min(1, dif ** 3 * at * at * 1.1 * p.cab);
+        let Lx = lx - X, Ly = -(ly - Y), Lz = esc * 0.3; const dl = 1 / Math.sqrt(Lx * Lx + Ly * Ly + Lz * Lz); Lx *= dl; Ly *= dl; Lz *= dl;
+        const dif = Math.max(0, nx1 * Lx + ny1 * Ly + nz2 * Lz), ex_ = X - lx, ey_ = Y - ly, dd = ex_ * ex_ + ey_ * ey_, at = 1 / (1 + dd / Rl2);
+        const luz = Math.min(1, dif * dif * dif * at * at * 1.1 * p.cab);
         const fx = x + y * 0.55 - varre, fa = Math.abs(fx) < esc * 0.05 ? (1 - Math.abs(fx) / (esc * 0.05)) * 0.35 * p.b : 0;
         const tw = 0.86 + 0.14 * Math.sin(t * 2.1 + p.s);
         const B = Math.min(1, (p.b * tw + fa) * piscada * 1.18 + luz * 0.45) * p.f;
         const Bc = claro ? Math.min(1, (p.d * tw * piscada * 0.95 + luz * 0.35) * p.f) : B;
         if (Bc < 0.035) continue;
         const rr = rMax * (0.3 + 0.55 * Bc + 0.12 * luz) * Math.min(1.2, k);
-        const bi = Math.min(NB - 1, (Bc * NB) | 0), qi = Math.min(NQ - 1, (luz * NQ * 1.3) | 0), c = cam[bi * NQ + qi];
-        c.moveTo(X + rr, Y); c.arc(X, Y, rr, 0, 6.283);
-      }
-      const fe = 0.3 + 0.7 * e;
-      for (let b = 0; b < NB; b++) for (let q = 0; q < NQ; q++) {
-        const a = (0.18 + 0.82 * (b + 1) / NB) * fe, m = (q / (NQ - 1)) * 0.5;
-        const base = claro ? [11, 20, 38] : [190 + b * 8, 212 + b * 5, 255], quente = claro ? [235, 120, 50] : [255, 205, 165];
-        ctx.fillStyle = `rgba(${base[0] + (quente[0] - base[0]) * m | 0},${base[1] + (quente[1] - base[1]) * m | 0},${base[2] + (quente[2] - base[2]) * m | 0},${a})`;
-        ctx.fill(cam[b * NQ + q]);
+        const bi = Math.min(NB - 1, (Bc * NB) | 0), qi = Math.min(NQ - 1, (luz * NQ * 1.3) | 0);
+        const al = (0.18 + 0.82 * (bi + 1) / NB) * fe;
+        if (GL) GL.ponto(X, Y, rr * 2, bi * NQ + qi, al);
+        else { ctx.globalAlpha = al; ctx.drawImage(pontos, (bi * NQ + qi) * D, 0, D, D, X - rr, Y - rr, rr * 2, rr * 2); }
       }
       brilhos = brilhos.filter((g) => (g.v -= dt * 2.2) > 0);
       if (brilhos.length > 200) brilhos.splice(0, brilhos.length - 200);
-      for (const g of brilhos) { const p = P[g.i]; if (!p) continue; const rr = rMax * (0.35 + 0.55 * g.v); clar.moveTo(p.X + rr, p.Y); clar.arc(p.X, p.Y, rr, 0, 6.283); }
-      ctx.fillStyle = claro ? 'rgba(235,110,30,.75)' : 'rgba(235,245,255,.95)'; ctx.fill(clar);
+      ctx.globalAlpha = claro ? 0.75 : 0.95;
+      for (const g of brilhos) { const p = P[g.i]; if (!p) continue; const rr = rMax * (0.35 + 0.55 * g.v);
+        if (GL) GL.ponto(p.X, p.Y, rr * 2, NB * NQ, claro ? 0.75 : 0.95); else ctx.drawImage(pontos, NB * NQ * D, 0, D, D, p.X - rr, p.Y - rr, rr * 2, rr * 2); }
+      ctx.globalAlpha = 1;
+      if (GL) GL.fim();
     }
 
     // brilho geral (bloom): só no escuro, onde luz soma
-    if (temFiltro && !claro) {
+    if (Q[nivel].bloom && !claro) {   // 1/8 da resolução, ampliado: o desfoque sai de graça (sem ctx.filter)
       bctx.clearRect(0, 0, bloom.width, bloom.height); bctx.drawImage(cv, 0, 0, bloom.width, bloom.height);
-      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5; ctx.filter = 'blur(4px)';
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.45; ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(bloom, 0, 0, cv.width, cv.height); ctx.restore();
     }
   };
 
-  const laco = (now) => { pend = false; pinta(now); if (vis && !calmo) agenda(); };
+  let ema = 16, lento = 0, tL = 0;
+  const governa = (now) => { const d = now - tL; tL = now; if (!(d > 0 && d < 250)) return; ema += (d - ema) * 0.08;
+    if (ema < 24 || nivel >= 2) { lento = 0; return; } lento += d;
+    if (lento > 1200) { nivel++; lento = 0; ema = 16; monta(); } };
+  const laco = (now) => { pend = false; governa(now); pinta(now); if (vis && !calmo) agenda(); };
+  window.RS_SOBRE = { nivel: () => nivel };
   const agenda = () => { if (!pend) { pend = true; requestAnimationFrame(laco); } };
   new IntersectionObserver(([en]) => { vis = en.isIntersecting; if (vis) { tAnt = 0; agenda(); } }, { rootMargin: '120px 0px' }).observe(sec);
   if (!toque) addEventListener('pointermove', (ev) => {

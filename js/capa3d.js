@@ -11,7 +11,8 @@ function iniciar() {
   const cel = innerWidth < 760;
   const leve = cel || matchMedia('(pointer: coarse)').matches;   // celular/tablet: modo leve (menos pixels, sombra simples, sem a 2ª passada)
   const r = new THREE.WebGLRenderer({ antialias: true, powerPreference: leve ? 'default' : 'high-performance' });
-  r.setPixelRatio(Math.min(devicePixelRatio, leve ? 1.25 : 2));
+  const fraco = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;   // notebook básico: começa com menos pixels
+  r.setPixelRatio(Math.min(devicePixelRatio, leve ? 1.25 : fraco ? 1 : 2));
   r.toneMapping = THREE.AgXToneMapping; r.toneMappingExposure = 0.74; r.outputColorSpace = THREE.SRGBColorSpace;
   r.shadowMap.enabled = true; r.shadowMap.type = leve ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
   box.querySelector('.ph')?.remove();
@@ -47,7 +48,7 @@ function iniciar() {
   soft(10, 2, 0, -2, 14, Math.PI, 0, 1.2);         // rebatedor fraco na frente
   const pm = new THREE.PMREMGenerator(r); scene.environment = pm.fromScene(estudio, 0.03).texture; scene.environmentIntensity = 0.8;
   const sol = new THREE.DirectionalLight(0xffffff, 2.1); sol.position.set(-6, 9, 10);
-  sol.castShadow = true; sol.shadow.mapSize.set(leve ? 512 : 2048, leve ? 512 : 2048); sol.shadow.radius = 6; sol.shadow.bias = -0.0004; if ('intensity' in sol.shadow) sol.shadow.intensity = 0.65; sol.shadow.normalBias = 0.03;
+  sol.castShadow = true; sol.shadow.mapSize.set(leve ? 512 : fraco ? 1024 : 2048, leve ? 512 : fraco ? 1024 : 2048); sol.shadow.radius = 6; sol.shadow.bias = -0.0004; if ('intensity' in sol.shadow) sol.shadow.intensity = 0.65; sol.shadow.normalBias = 0.03;
   Object.assign(sol.shadow.camera, { left: -12, right: 12, top: 9, bottom: -9, near: 1, far: 40 }); scene.add(sol);
   const contra = new THREE.DirectionalLight(0xffffff, 0.7); contra.position.set(7, -3, -6); scene.add(contra);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x2a2c30, 0.35));
@@ -159,7 +160,12 @@ function iniciar() {
   box.addEventListener('click', (e) => { if (e.target.closest('a,button')) return;
     clearTimeout(tCor); if (e.detail >= 2) trocaForma(); else tCor = setTimeout(trocaCor, 260); });
   box.style.cursor = 'pointer';
-  const desenhar = () => { if (leve) { r.setRenderTarget(null); r.render(scene, cam); } else { r.setRenderTarget(rt); r.render(scene, cam); r.setRenderTarget(null); r.render(postScene, postCam); } };
+  // qualidade automática: se os quadros passam de ~24 ms por 1,5 s, baixa a resolução (até 0,6)
+  let ema = 16, tUlt = 0, lento = 0;
+  const governa = () => { const n = performance.now(), d = n - tUlt; tUlt = n; if (!(d > 0 && d < 250)) return; ema += (d - ema) * 0.08;
+    if (ema < 24) { lento = 0; return; } lento += d;
+    const pr = r.getPixelRatio(); if (lento > 1500 && pr > 0.6) { r.setPixelRatio(Math.max(0.6, pr * 0.75)); medir(); lento = 0; ema = 16; } };
+  const desenhar = () => { governa(); if (leve) { r.setRenderTarget(null); r.render(scene, cam); } else { r.setRenderTarget(rt); r.render(scene, cam); r.setRenderTarget(null); r.render(postScene, postCam); } };
   let visivel = true; new IntersectionObserver(([e]) => { visivel = e.isIntersecting; }).observe(box);
 
   // ---------- laço (física calma: mola até o lugar, atrito forte; o mouse empurra conforme a velocidade dele)

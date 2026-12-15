@@ -11,7 +11,8 @@ if (card && alvo && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
 function iniciar() {
   const r = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   const leve = innerWidth < 760 || matchMedia('(pointer: coarse)').matches;   // celular: menos pixels nessa tela que cobre a página
-  r.setPixelRatio(Math.min(devicePixelRatio, leve ? 1 : 2));
+  const fraco = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
+  r.setPixelRatio(Math.min(devicePixelRatio, leve || fraco ? 1 : 2));
   r.domElement.className = 'gl-fita';
   document.body.appendChild(r.domElement);
   const scene = new THREE.Scene();
