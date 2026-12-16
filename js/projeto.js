@@ -102,11 +102,19 @@
     pl.querySelector('.pl-cheia').addEventListener('click', () => {
       const d = document;
       if (d.fullscreenElement || d.webkitFullscreenElement) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+      emAlta();
       const pede = tela.requestFullscreen || tela.webkitRequestFullscreen;
       if (pede) { const r = pede.call(tela); if (r && r.catch) r.catch(() => { if (v.webkitEnterFullscreen) v.webkitEnterFullscreen(); }); }
       else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen();   // iPhone: só o vídeo entra em tela cheia
       if (v.muted) { v.muted = false; v.volume = Math.max(vol, 0.0001); somEstado(); }
     });
+    // (16/12) na página roda a versão leve (carrega rápido e fica no cache); a alta só entra na tela cheia, no mesmo ponto
+    const emAlta = () => {
+      const hd = v.dataset.hd; if (!hd || v.dataset.alta) return; v.dataset.alta = '1';
+      const t = v.currentTime, tocando = !v.paused;
+      v.innerHTML = `<source src="${hd}.webm" type="video/webm"><source src="${hd}.mp4" type="video/mp4">`; v.load();
+      v.addEventListener('loadedmetadata', () => { try { v.currentTime = t; } catch {} if (tocando) v.play().catch(() => {}); }, { once: true });
+    };
     const marcaCheia = () => f.classList.toggle('cheia', (document.fullscreenElement || document.webkitFullscreenElement) === tela);
     document.addEventListener('fullscreenchange', marcaCheia); document.addEventListener('webkitfullscreenchange', marcaCheia);
     pl.querySelector('.pl-menos').addEventListener('click', () => muda(-0.1));
@@ -281,7 +289,7 @@
 
   // (16/12) encaixe na altura da tela (notebook): o bloco de texto que não cabe na altura encolhe por inteiro, na proporção
   // (zoom nas peças de texto; vídeo, canvas e iframe ficam no tamanho). Refaz ao mudar o tamanho da janela.
-  const PULA = '.disp-cel,.disp-nav,.prox,.kit3d,.camadas,.marca-mural,.cp-inova';
+  const PULA = '.disp-cel,.disp-nav,.prox,.kit3d,.camadas,.marca-mural,.cp-inova,.mx-motion,.mx-cota,.jd-linha,.jd-fim,.jc-parada,.jc-antes,.jc-plaqueta';
   const midia = (c) => c.matches('iframe,canvas,video') || !!c.querySelector('iframe,canvas,video');
   const encaixe = () => {
     fx.querySelectorAll(':scope > .it').forEach((b) => {

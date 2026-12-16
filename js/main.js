@@ -17,8 +17,8 @@
   const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pagina = document.body.dataset.page || '';
   // ---------- luzes (tema claro só na tela inicial; o padrão é o azul escuro)
-  const luzOn = () => { try { return localStorage.getItem('rs-luz') === '1'; } catch { return false; } };
-  if (pagina === 'inicio') document.documentElement.classList.toggle('claro', luzOn());
+  // (16/12) o tema claro foi abandonado: sem botão, sempre o azul escuro
+  document.documentElement.classList.remove('claro'); try { localStorage.removeItem('rs-luz'); } catch {}
 
   // ---------- texto que rola nos botões
   const roll = (t) => `<span class="roll"><span data-t="${t}">${t}</span></span>`;
@@ -35,7 +35,6 @@
       <a class="logo" href="${raiz}inicio.html"><i class="marca" aria-hidden="true"></i>Ricardo Studio</a>
       <p class="intro"><span class="ln" style="--l:0"><span>Vídeo, motion, design e IA</span></span><span class="ln" style="--l:1"><span>com direção. Do briefing à entrega,</span></span><span class="ln" style="--l:2"><span>para marcas que querem aparecer.</span></span></p>
       <div class="acts">
-        ${pagina === 'inicio' ? `<button class="pill luzes" id="luzes" aria-pressed="false"><i class="lamp" aria-hidden="true"></i><span class="lz-t">Acender as luzes</span></button>` : ''}
         <button class="som" id="som" aria-label="Ligar som" aria-pressed="false"><i><b></b><b></b><b></b></i></button>
         <a class="pill or" href="${raiz}inicio.html#contato"><span class="dot"></span>${roll('Contratar')}</a>
         <button class="pill" id="btnMenu" aria-expanded="false" aria-controls="menu" aria-label="Abrir menu"><span class="troca" aria-hidden="true"><span><i class="dot" style="background:currentColor"></i>Menu</span><span><i class="fa">&#xf00d;</i>Fechar</span></span></button>
