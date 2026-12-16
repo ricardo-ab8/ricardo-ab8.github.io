@@ -57,5 +57,9 @@
   const iniciar = () => { coletar(); requestAnimationFrame(passo); };
   if (document.readyState === 'complete') iniciar(); else addEventListener('load', iniciar, { once: true });
   addEventListener('resize', () => medir());
-  setInterval(medir, 3000);        // imagens que carregam depois mudam a altura da página
+  // imagens que carregam depois mudam a altura da página: remede só quando a altura muda de verdade
+  // (15/12: antes era a cada 3 s, e cada medida forçava o layout de todos os blocos — um tranco periódico no notebook)
+  let altAnt = 0, pend = 0;
+  new ResizeObserver(() => { const a = document.documentElement.scrollHeight; if (a === altAnt || pend) return; altAnt = a;
+    pend = setTimeout(() => { pend = 0; requestAnimationFrame(medir); }, 250); }).observe(document.body);
 })();

@@ -12,7 +12,8 @@
   const sec = document.getElementById('sobre'); if (!sec) return;
   const cv = sec.querySelector('.sb-cv');
   const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches, toque = matchMedia('(pointer: coarse)').matches;
-  const claroAgora = () => document.documentElement.classList.contains('claro');
+  // (15/12) o Sobre fica sempre no escuro, mesmo com as luzes acesas (o tema claro entra e sai por um degradê no CSS)
+  const claroAgora = () => false;
 
   // névoa azul atrás do rosto: CSS (custa nada), anda com --sx/--sy
   const nevoa = document.createElement('i'); nevoa.className = 'sb-nevoa'; nevoa.setAttribute('aria-hidden', 'true'); cv.insertAdjacentElement('beforebegin', nevoa);

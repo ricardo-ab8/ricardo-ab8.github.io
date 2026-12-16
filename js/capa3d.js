@@ -10,11 +10,12 @@ if (box && !matchMedia('(prefers-reduced-motion: reduce)').matches) iniciar();
 function iniciar() {
   const cel = innerWidth < 760;
   const leve = cel || matchMedia('(pointer: coarse)').matches;   // celular/tablet: modo leve (menos pixels, sombra simples, sem a 2ª passada)
-  const r = new THREE.WebGLRenderer({ antialias: true, powerPreference: leve ? 'default' : 'high-performance' });
+  // (15/12) antialias do canvas só no modo leve: com a 2ª passada (distorção) o MSAA já está no alvo; os dois juntos gastavam o dobro
+  const r = new THREE.WebGLRenderer({ antialias: leve, powerPreference: leve ? 'default' : 'high-performance' });
   const fraco = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;   // notebook básico: começa com menos pixels
   r.setPixelRatio(Math.min(devicePixelRatio, leve ? 1.25 : fraco ? 1 : 2));
   r.toneMapping = THREE.AgXToneMapping; r.toneMappingExposure = 0.74; r.outputColorSpace = THREE.SRGBColorSpace;
-  r.shadowMap.enabled = true; r.shadowMap.type = leve ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+  r.shadowMap.enabled = true; r.shadowMap.type = leve || fraco ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
   box.querySelector('.ph')?.remove();
   box.prepend(r.domElement); r.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y';
 
@@ -54,8 +55,8 @@ function iniciar() {
   scene.add(new THREE.HemisphereLight(0xffffff, 0x2a2c30, 0.35));
 
   // ---------- materiais: branco, preto e laranja, foscos e brilhantes
-  const fosco = (c, rg = 0.62) => new (leve ? THREE.MeshStandardMaterial : THREE.MeshPhysicalMaterial)({ color: c, roughness: rg, metalness: 0 });
-  const brilho = (c, rg = 0.16) => (leve ? new THREE.MeshStandardMaterial({ color: c, roughness: Math.max(0.08, rg * 0.6), metalness: 0 }) : new THREE.MeshPhysicalMaterial({ color: c, roughness: rg, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.06 }));
+  const fosco = (c, rg = 0.62) => new (leve || fraco ? THREE.MeshStandardMaterial : THREE.MeshPhysicalMaterial)({ color: c, roughness: rg, metalness: 0 });
+  const brilho = (c, rg = 0.16) => (leve || fraco ? new THREE.MeshStandardMaterial({ color: c, roughness: Math.max(0.08, rg * 0.6), metalness: 0 }) : new THREE.MeshPhysicalMaterial({ color: c, roughness: rg, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.06 }));
   const MAT = [
     fosco('#d9dadc'), brilho('#e4e5e7'),          // branco
     fosco('#0b0c0e', 0.7), brilho('#060708', 0.12), // preto
@@ -79,7 +80,7 @@ function iniciar() {
     g.computeVertexNormals(); return g; };
   const cil = new THREE.CylinderGeometry(R * 0.36, R * 0.36, R * 2, 40);
   const GEO = {
-    esfera: new THREE.SphereGeometry(R, leve ? 32 : 64, leve ? 24 : 48),
+    esfera: new THREE.SphereGeometry(R, leve ? 32 : fraco ? 44 : 64, leve ? 24 : fraco ? 32 : 48),
     capsula: new THREE.CapsuleGeometry(R * 0.55, R * 0.9, 12, 32),
     rosca: new THREE.TorusGeometry(R * 0.66, R * 0.32, 32, 64),
     cubo: caixaRedonda(R * 1.45, R * 0.24),
@@ -121,7 +122,7 @@ function iniciar() {
   }
 
   // ---------- distorção líquida (rastro do mouse)
-  const rt = new THREE.WebGLRenderTarget(1, 1, { samples: leve ? 0 : 4 });
+  let rt = new THREE.WebGLRenderTarget(1, 1, { samples: leve ? 0 : fraco ? 2 : 4 });
   const NP = 24; const pts = Array.from({ length: NP }, () => new THREE.Vector3(-9, -9, 1));
   const post = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     uniforms: { tex: { value: rt.texture }, pts: { value: pts }, asp: { value: 1 } },
@@ -153,8 +154,11 @@ function iniciar() {
     else requestAnimationFrame(confere); };
   const ficouPronta = () => { pronta = true; window.RS_CAPA_PRONTA = true; box.classList.add('pronta'); document.dispatchEvent(new CustomEvent('rs:capa')); confere();
     setTimeout(() => { soltou = true; }, 6000); };   // segurança: se a entrada nunca acontecer
+  // (15/12) retângulo da caixa guardado (ler a cada movimento do mouse forçava o layout no meio da rolagem)
+  let caixa = null, rolY = 0; const pegaCaixa = () => { caixa = box.getBoundingClientRect(); rolY = scrollY; };
+  new ResizeObserver(() => { caixa = null; }).observe(box); addEventListener('resize', () => { caixa = null; });
   const mover = (x, y) => {
-    const b = box.getBoundingClientRect(); const u = (x - b.left) / b.width, w = 1 - (y - b.top) / b.height;
+    if (!caixa) pegaCaixa(); const dy = scrollY - rolY, b = { left: caixa.left, top: caixa.top - dy, width: caixa.width, height: caixa.height }; const u = (x - b.left) / b.width, w = 1 - (y - b.top) / b.height;
     if (u < 0 || u > 1 || w < 0 || w > 1) { mundo.set(99, 99, 0); return; }
     mouse.set(u * 2 - 1, w * 2 - 1); ray.setFromCamera(mouse, cam); ray.ray.intersectPlane(plano, mundo);
     if (!ultimo || Math.hypot(u - ultimo.x, w - ultimo.y) > 0.008) { pts[cabeca].set(u, w, 0); cabeca = (cabeca + 1) % NP; ultimo = { x: u, y: w }; mexeu = 1; }
@@ -166,10 +170,14 @@ function iniciar() {
     clearTimeout(tCor); if (e.detail >= 2) trocaForma(); else tCor = setTimeout(trocaCor, 260); });
   box.style.cursor = 'pointer';
   // qualidade automática: se os quadros passam de ~24 ms por 1,5 s, baixa a resolução (até 0,6)
-  let ema = 16, tUlt = 0, lento = 0;
-  const governa = () => { const n = performance.now(), d = n - tUlt; tUlt = n; if (!(d > 0 && d < 250)) return; ema += (d - ema) * 0.08;
-    if (ema < 24) { lento = 0; return; } lento += d;
-    const pr = r.getPixelRatio(); if (lento > 1500 && pr > 0.6) { r.setPixelRatio(Math.max(0.6, pr * 0.75)); medir(); lento = 0; ema = 16; } };
+  // (15/12) fps estável: reage rápido (~0,6 s abaixo de ~54 fps) e desce um degrau por vez:
+  // sem MSAA na 2ª passada → menos pixels (até 0,6); nunca sobe de novo (sem vai-e-volta). Trocar a sombra recompilaria os materiais (outro tranco)
+  let ema = 16.7, tUlt = 0, lento = 0, degrau = 0;
+  const governa = () => { const n = performance.now(), d = n - tUlt; tUlt = n; if (!(d > 0 && d < 120)) return; ema += (d - ema) * 0.1;
+    if (ema < 18.5) { lento = Math.max(0, lento - d); return; } lento += d; if (lento < 600) return;
+    lento = 0; ema = 16.7; degrau++;
+    if (rt.samples > 0) { const n2 = new THREE.WebGLRenderTarget(1, 1, { samples: 0 }); rt.dispose(); rt = n2; post.material.uniforms.tex.value = rt.texture; medir(); return; }
+    const pr = r.getPixelRatio(); if (pr > 0.6) { r.setPixelRatio(Math.max(0.6, pr * 0.85)); medir(); } };
   const desenhar = () => { governa(); if (leve) { r.setRenderTarget(null); r.render(scene, cam); } else { r.setRenderTarget(rt); r.render(scene, cam); r.setRenderTarget(null); r.render(postScene, postCam); } };
   let visivel = true; new IntersectionObserver(([e]) => { visivel = e.isIntersecting; }).observe(box);
 
@@ -220,5 +228,13 @@ function iniciar() {
     desenhar();
   };
   passo(); requestAnimationFrame(() => requestAnimationFrame(ficouPronta));   // 1º quadro já desenhado (shaders compilados)
+  // (15/12) as formas do duplo clique são enviadas à placa num momento ocioso (antes travava na 1ª troca de forma)
+  // desenha cada forma minúscula por um quadro na própria cena (mesmas luzes e sombra = os mesmos shaders da troca)
+  const aquece = () => { const g = new THREE.Group(); let k = 0;
+    for (const nome of Object.keys(GEO).concat('cruz')) { const f = fazForma(nome, MAT[k++ % MAT.length]); f.scale.setScalar(0.001); f.position.set(0, 0, 0); g.add(f); }
+    scene.add(g); desenhar(); scene.remove(g); };
+  const ociosoCapa = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 3000 }) : setTimeout(f, 1500));
+  const depois = () => setTimeout(() => ociosoCapa(aquece), 2500);
+  if (document.readyState === 'complete') depois(); else addEventListener('load', depois, { once: true });
   window.RS_CAPA = { giro: () => corpos.reduce((s, c) => s + c.w.length(), 0) / corpos.length, corpos: () => corpos.length, mexeu: () => mexeu };
 }

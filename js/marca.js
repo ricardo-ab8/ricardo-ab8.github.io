@@ -49,7 +49,7 @@
   const lp = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(lp); gl.vertexAttribPointer(lp, 2, gl.FLOAT, false, 0, 0);
   const U = {}; ['t', 'asp', 'ac', 'fu', 'base', 'dens', 'esc', 'raio', 'grad', 'fai', 'bri', 'fy'].forEach((k) => { U[k] = gl.getUniformLocation(pr, k); });
   gl.uniform3f(U.ac, rgb[0], rgb[1], rgb[2]); gl.uniform3f(U.base, base[0], base[1], base[2]); gl.uniform3f(U.fu, fumo[0], fumo[1], fumo[2]);
-  const ESC = 0.5;
+  const ESC = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4 ? 0.35 : 0.5;
   const medir = () => { cv.width = Math.max(2, Math.round(innerWidth * ESC)); cv.height = Math.max(2, Math.round(innerHeight * ESC)); gl.viewport(0, 0, cv.width, cv.height); gl.uniform1f(U.asp, innerWidth / innerHeight); };
   medir(); addEventListener('resize', medir);
 
@@ -62,14 +62,17 @@
     if (melhor) { alvo = CENAS[+melhor.dataset.cena] || CENAS[0]; document.body.dataset.cenaAtual = melhor.dataset.cena; }
   };
   let t0 = performance.now(), tt = 0, ult = 0;
+  // (15/12) a fumaça é lenta: 30 quadros/s bastam (metade do trabalho da placa de vídeo); no notebook fraco, resolução menor
+  let ultQ = 0;
   const quadro = (agora) => {
+    requestAnimationFrame(quadro);
+    if (document.hidden || agora - ultQ < 32) return; ultQ = agora;
     const dt = Math.min(0.05, (agora - t0) / 1000); t0 = agora; tt += reduz ? 0 : dt * atual[2];
     if (agora - ult > 120) { escolhe(); ult = agora; }
     const k = 1 - Math.exp(-dt * 1.6); for (let i = 0; i < atual.length; i++) atual[i] += (alvo[i] - atual[i]) * k;
     gl.uniform1f(U.t, tt); gl.uniform1f(U.dens, atual[0]); gl.uniform1f(U.esc, atual[1]); gl.uniform1f(U.raio, atual[3]);
     gl.uniform1f(U.grad, atual[4]); gl.uniform1f(U.fai, atual[5]); gl.uniform1f(U.bri, atual[6]); gl.uniform1f(U.fy, atual[7]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    requestAnimationFrame(quadro);
   };
   requestAnimationFrame(quadro);
 })();

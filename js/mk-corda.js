@@ -31,8 +31,8 @@
 
   let W = 0, H = 0, cq = 1, cordas = [];
   const monta = () => {
-    W = palco.clientWidth; H = palco.clientHeight; cq = W / 100;
-    const dpr = Math.min(devicePixelRatio, 2); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    W = palco.clientWidth; H = palco.clientHeight; cq = W / 100; CFG.forEach((c) => { c.ow = 0; });   // (15/12) largura da etiqueta lida uma vez (ler a cada quadro forçava o layout)
+    const dpr = Math.min(devicePixelRatio, 1.5); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     cordas = CFG.filter((c) => c.el).map((c) => {
       const ax = c.ax * cq, ay = c.ay * cq, seg = (c.L * cq * 1.03) / N;   // 3% de folga: a corda nunca fica reta como um arame
       const p = []; for (let i = 0; i <= N; i++) p.push({ x: ax, y: ay + (c.L * cq * i) / N, ox: ax, oy: ay + (c.L * cq * i) / N, w: i === 0 ? 0 : i === N ? 0.08 : 1 });
@@ -93,7 +93,8 @@
     const dtq = Math.min(0.05, tAnt ? (t - tAnt) / 1000 : 1 / 60); tAnt = t;
     const st = palco.style, m = [parseFloat(st.getPropertyValue('--mx')) || 0, parseFloat(st.getPropertyValue('--my')) || 0];
     // o retrovisor na foto anda (mx, .6·my)·(d-piv)·k/.95 da largura/altura (mesma conta do shader)
-    const desl = [m[0] * (dAnc - piv) * k / 0.95 * W, 0.6 * m[1] * (dAnc - piv) * k / 0.95 * H];
+    // (15/12) com as camadas NB3 o prof-mk.js diz quanto o retrovisor andou (a frente anda pela própria profundidade)
+    const r0 = cordas[0], desl = box.rsDesl && box.classList.contains('nb3-ok') ? box.rsDesl(r0.ax / W, r0.ay / H - 0.03) : [m[0] * (dAnc - piv) * k / 0.95 * W, 0.6 * m[1] * (dAnc - piv) * k / 0.95 * H];
     // "aceleração do carro" vinda do mouse: as etiquetas ficam para trás
     const v = [(m[0] - mAnt[0]) / dtq, (m[1] - mAnt[1]) / dtq]; mAnt = m;
     if (!dentro || vendo) { v[0] = 0; v[1] = 0; }
@@ -133,7 +134,7 @@
       const ry = r.yaw * 180 / Math.PI + a * (12 + incM[0] * 10), rx = a * (7 - incM[1] * 8);
       const cs2 = Math.cos(r.yaw); r.cos = cs2;
       r.c.el.style.setProperty('--sombra', ((1 - Math.abs(cs2)) * 0.45 * (1 - e)).toFixed(3));
-      r.c.el.style.transform = `translate(${(x - r.c.el.offsetWidth / 2).toFixed(2)}px,${(y - FURO * BASE * cq).toFixed(2)}px) rotate(${rz.toFixed(2)}deg) perspective(${(90 * cq).toFixed(0)}px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) scale(${(sc / BASE).toFixed(4)})`;
+      r.c.el.style.transform = `translate(${(x - (r.c.ow || (r.c.ow = r.c.el.offsetWidth)) / 2).toFixed(2)}px,${(y - FURO * BASE * cq).toFixed(2)}px) rotate(${rz.toFixed(2)}deg) perspective(${(90 * cq).toFixed(0)}px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) scale(${(sc / BASE).toFixed(4)})`;
     }
     // cordinhas: curva suave pelos pontos, escura com um brilho fino, nó no retrovisor e laço no furo
     ctx.clearRect(0, 0, W, H);

@@ -1474,3 +1474,27 @@ html.claro .sb-nevoa{background:radial-gradient(closest-side,rgba(80,120,200,.10
 /* (15/12) menu em tela baixa (notebook): mantém o desenho original e encolhe POR INTEIRO, na mesma proporção,
    a partir do canto de cima à direita (escala --mz calculada no main.js; 1 quando cabe) */
 .menu{scale:var(--mz,1);transform-origin:100% 0}
+/* (15/12) mockups em camadas NB3 (prof-mk.js v2): a corda do perfume já segue o retrovisor pelo prof-mk; o grupo não anda mais junto com --mx */
+.mk-foto-box.nb3-ok+.mk-penduricalho{transform:none}
+/* (15/12) Sobre sempre no escuro, mesmo no tema claro: entra por um degradê do claro para o azul-noite e sai do mesmo jeito */
+html.claro .ambiente .sobre{color:#eaf0ff;background:#030816}   /* a seção inteira no escuro */
+/* (15/12 c) sem transição por enquanto: o Sobre é um retângulo escuro (a fumaça ficou guardada em etapa7/_descartados/sobre-fumaca-css.txt) */
+/* (15/12 d) "Do roteiro à entrega" + Sobre viram um bloco só: no claro o retângulo escuro cobre os dois (mesmo ambiente do tema escuro)
+   e o respiro antes do título fica menor (era 22vh e parecia um buraco depois de "Ver todos os trabalhos") */
+.ambiente .proc{padding-top:12vh}
+html.claro .ambiente{background:#030816!important;color:#eaf0ff;--ink:#eaf0ff;--mut:#9aa6c0;--line:#ffffff1f}
+html.claro .ambiente .sobre{background:transparent}
+html.claro .ambiente .sobre::after{content:none}
+html.claro .sb-cta .pill:not(.or){background:#ffffff1a;color:#eaf0ff}
+html.claro .sb-nevoa{background:radial-gradient(closest-side,rgba(40,90,200,.09),rgba(40,90,200,0))}
+/* (15/12 e) "Do roteiro à entrega" compacto: título, frase e os 4 tópicos numa linha só (antes: lista empilhada à direita e muito espaço) */
+.ambiente .proc{padding-top:10vh;padding-bottom:2vh}
+.ambiente .proc h2{grid-column:1/span 10;margin-bottom:0}
+.ambiente .proc .txt{grid-column:1/-1;margin-top:3vh}
+.ambiente .proc .txt p{max-width:34em;margin:0;opacity:.8}
+.proc ol.em-linha{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(1rem,2.2vw,2.8rem);margin:5vh 0 0}
+.proc ol.em-linha li{border-bottom:0;border-top:1px solid var(--line);padding:1.1em 0 0;font-size:clamp(1rem,1.3vw,1.35rem);line-height:1.25}
+.proc ol.em-linha li b{display:block;margin-bottom:.7em;font:500 .72rem/1 "JetBrains Mono",Consolas,monospace;letter-spacing:.12em;opacity:.7}
+.proc ol.em-linha li,.proc ol.em-linha li:first-child{color:inherit;border-top-color:var(--line);cursor:default;transition:color .35s ease,border-color .35s ease}
+.proc ol.em-linha li.ativo{color:var(--or);border-top-color:var(--or)}
+@media (max-width:760px){.proc ol.em-linha{grid-template-columns:repeat(2,1fr);row-gap:1.4rem}.ambiente .proc h2.h-xl{grid-column:1/-1;font-size:8.6vw!important}}
