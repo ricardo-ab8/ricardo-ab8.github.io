@@ -9,6 +9,11 @@
     // voltou pelo histórico até uma página de origem: tira a entrada que saiu dela
     tirarDe(url) { const p = pilha.ler(); for (let i = p.length - 1; i >= 0; i--) if (p[i].url === url) { pilha.gravar(p.slice(0, i)); return p[i]; } return null; } };
   const store = { get(k) { try { return sessionStorage.getItem(k); } catch { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch {} }, del(k) { try { sessionStorage.removeItem(k); } catch {} } };
+  // (15/12) a casca (index.html) tem a logo RAB8 apagada no fundo, para a troca pelo menu (a tela de carregamento mostra a mesma logo).
+  // No zoom dos cards (ida e volta) e no voltar ela não deve aparecer: no notebook lento ficava segundos no preto entre as páginas.
+  { let pg = null; try { pg = window.parent !== window && window.parent.document.getElementById('pg'); } catch {}
+    if (pg) { pg.style.removeProperty('background');
+      addEventListener('pagehide', () => { if (!store.get('rs-troca')) pg.style.background = '#05070c'; }); } }
   const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pagina = document.body.dataset.page || '';
   // ---------- luzes (tema claro só na tela inicial; o padrão é o azul escuro)

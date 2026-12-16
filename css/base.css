@@ -1493,8 +1493,8 @@ html.claro .sb-nevoa{background:radial-gradient(closest-side,rgba(40,90,200,.09)
 .ambiente .proc .txt{grid-column:1/-1;margin-top:3vh}
 .ambiente .proc .txt p{max-width:34em;margin:0;opacity:.8}
 .proc ol.em-linha{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(1rem,2.2vw,2.8rem);margin:5vh 0 0}
-.proc ol.em-linha li{border-bottom:0;border-top:1px solid var(--line);padding:1.1em 0 0;font-size:clamp(1rem,1.3vw,1.35rem);line-height:1.25}
+.proc ol.em-linha li{border-bottom:0;border-top:1px solid var(--line);padding:1.1em 0 0;font-size:clamp(.75rem,1.4vw,1.35rem);line-height:1.25;white-space:nowrap}   /* (15/12) acompanha a largura: nunca quebra no notebook (escala 125–150%) */
 .proc ol.em-linha li b{display:block;margin-bottom:.7em;font:500 .72rem/1 "JetBrains Mono",Consolas,monospace;letter-spacing:.12em;opacity:.7}
 .proc ol.em-linha li,.proc ol.em-linha li:first-child{color:inherit;border-top-color:var(--line);cursor:default;transition:color .35s ease,border-color .35s ease}
 .proc ol.em-linha li.ativo{color:var(--or);border-top-color:var(--or)}
-@media (max-width:760px){.proc ol.em-linha{grid-template-columns:repeat(2,1fr);row-gap:1.4rem}.ambiente .proc h2.h-xl{grid-column:1/-1;font-size:8.6vw!important}}
+@media (max-width:760px){.proc ol.em-linha{grid-template-columns:repeat(2,1fr);row-gap:1.4rem}.proc ol.em-linha li{font-size:max(.95rem,3.6vw);white-space:normal}.ambiente .proc h2.h-xl{grid-column:1/-1;font-size:8.6vw!important}}
