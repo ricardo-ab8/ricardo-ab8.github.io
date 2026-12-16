@@ -1501,3 +1501,10 @@ html.claro .sb-nevoa{background:radial-gradient(closest-side,rgba(40,90,200,.09)
 
 /* (15/12 f) véu do zoom no mesmo preto da casca (eram dois pretos: piscava no meio da troca) */
 .veu-volta{background:#05070c}
+
+/* (15/12 g) Voltar/Início do topo no mesmo tamanho dos outros botões do cabeçalho (Contratar, Menu) */
+.hdr .pill.voltar-topo{font-size:clamp(.8rem,.95vw,1.05rem)!important;height:3.2em!important}
+
+/* (15/12 h) Voltar da esquerda não encolhe quando a tela é baixa (notebook com barra do navegador): ficava achatado */
+.pill.voltar{flex-shrink:0!important;min-height:3.1em}
+.pill.voltar{font-size:clamp(.8rem,.95vw,1.05rem)!important;height:3.2em!important;min-height:3.2em}
