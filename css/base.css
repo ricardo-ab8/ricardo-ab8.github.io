@@ -1508,3 +1508,54 @@ html.claro .sb-nevoa{background:radial-gradient(closest-side,rgba(40,90,200,.09)
 /* (15/12 h) Voltar da esquerda não encolhe quando a tela é baixa (notebook com barra do navegador): ficava achatado */
 .pill.voltar{flex-shrink:0!important;min-height:3.1em}
 .pill.voltar{font-size:clamp(.8rem,.95vw,1.05rem)!important;height:3.2em!important;min-height:3.2em}
+
+/* (16/12) páginas de projeto (rolam de lado) no padrão da página do curso: texto centralizado na altura e, na Klave,
+   os painéis enchem a tela de cima a baixo (o texto que não cabe na altura encolhe sozinho: js/projeto.js, encaixe) */
+@media (min-width:1000px){
+  .pg-proj .it.txt{justify-content:center}
+  body.pg-proj:not(.mp-pg):not(.cu-pg) .faixa > .it.kl{height:100vh;margin-block:-13vh;border-radius:0!important;padding-top:max(13vh,96px);padding-bottom:9vh;justify-content:center}
+}
+@media (min-width:1000px){
+  /* (16/12) a ficha de abertura usa a altura toda (começa logo abaixo do cabeçalho, Voltar no mesmo lugar): no notebook cabia mal em 74% */
+  .pg-proj .proj .it.info{height:100vh;margin-block:-13vh;padding-top:max(calc(13vh + 1vh),84px)!important;padding-bottom:4vh!important;box-sizing:border-box}
+}
+/* (16/12 c) camadas: painel de altura total no notebook, vídeos limitados para as legendas caberem */
+@media (min-width:1000px){
+  body.pg-proj .faixa > .it.camadas{height:100vh;margin-block:-13vh;border-radius:0!important;padding-top:max(13vh,92px);padding-bottom:4vh;justify-content:center;box-sizing:border-box}
+  .it.camadas .cam .v{height:min(34vh,420px,calc(100vh - 400px))}
+  .it.camadas .cap-cam{width:calc(min(34vh,420px,calc(100vh - 400px)) * .5625)}
+}
+@media (min-width:1000px) and (max-height:760px){.it.camadas .cap-cam span{font-size:.8rem;line-height:1.35}.it.camadas .cap-cam b{font-size:.72rem}.it.camadas .cap-cam{margin-top:9px}}
+/* (16/12 d) player de celular: o vídeo aparece inteiro (sem corte), com barra de progresso, tempos, play e volume */
+.cel{box-sizing:border-box}
+.cel .tela{position:absolute;inset:10px;border-radius:36px;overflow:hidden;background:#000;container-type:size;z-index:1;
+  --hw:1.7778;--sob:max(0px,calc(100cqh - 100cqw * var(--hw)));--pb:max(62px,calc(var(--sob) * .64))}
+.cel .tela video{position:absolute;left:0;top:max(0px,calc(var(--sob) * .36 - max(0px,62px - var(--sob) * .64)));width:100%;height:auto;aspect-ratio:var(--ar,9/16);max-height:100%;object-fit:contain;border-radius:0;background:#000;cursor:pointer}
+.disp-cel .som-vid{bottom:calc(var(--pb) + 10px);pointer-events:none}
+.pl{position:absolute;left:0;right:0;bottom:0;height:var(--pb);box-sizing:border-box;padding:6px 9% 10px;display:flex;flex-direction:column;justify-content:center;gap:4px;
+  background:linear-gradient(0deg,#000 55%,#0000);color:#fff;z-index:4;cursor:default;font:600 .62rem/1 var(--body)}
+.pl-barra{position:relative;height:14px;display:flex;align-items:center;cursor:pointer;touch-action:none;outline:none}
+.pl-trilha{position:relative;display:block;width:100%;height:4px;border-radius:3px;background:#ffffff38;overflow:hidden;transition:height .2s}
+.pl-prog{position:absolute;inset:0;display:block;background:#fff;transform-origin:left;transform:scaleX(0)}
+.pl-bola{position:absolute;top:50%;left:0;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0008;transform:scale(.6);transition:transform .2s}
+.pl-barra:hover .pl-trilha,.buscando .pl-trilha,.pl-barra:focus-visible .pl-trilha{height:6px}
+.pl-barra:hover .pl-bola,.buscando .pl-bola,.pl-barra:focus-visible .pl-bola{transform:scale(1)}
+.pl-t{display:flex;justify-content:space-between;color:#ffffffb0;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.pl-bts{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:2px}
+.pl-bts button{all:unset;box-sizing:border-box;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;cursor:pointer;color:#fff;transition:background .2s,transform .15s}
+.pl-bts button:hover{background:#ffffff22}.pl-bts button:active{transform:scale(.9)}
+.pl-bts button:focus-visible{outline:2px solid #fff8;outline-offset:1px}
+.pl-bts svg{width:17px;height:17px;fill:currentColor}
+.pl-bts svg .tr{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.pl-bts .pl-play{width:34px;height:34px;background:#fff;color:#000}.pl-bts .pl-play:hover{background:#fffd}
+.pl-play .ic-play{display:none}.pausado .pl-play .ic-play{display:block}.pausado .pl-play .ic-pausa{display:none}
+.mudo .pl-menos{opacity:.45}
+.pl-hud{position:absolute;left:9px;top:50%;translate:0 -50%;width:9px;height:30%;border-radius:6px;background:#ffffff40;backdrop-filter:blur(10px);overflow:hidden;z-index:5;opacity:0;transition:opacity .35s;pointer-events:none}
+.pl-hud.on{opacity:1}
+.pl-hud i{position:absolute;inset:0;background:#fff;transform-origin:bottom;transform:scaleY(.5);transition:transform .25s}
+.pl-hud svg{display:none}
+.cel-bt{all:unset;position:absolute;left:-12px;width:4px;height:7%;border-radius:2px 0 0 2px;background:#2c2f38;cursor:pointer;z-index:3;transition:background .2s,translate .12s}
+.cel-bt::after{content:"";position:absolute;inset:-4px -6px -4px -10px}
+.cel-bt:hover{background:#4a4f5c}.cel-bt:active{translate:2px 0}
+.cel-mais{top:23%}.cel-menos{top:31.5%}
+.disp-cel .som-vid{white-space:nowrap}

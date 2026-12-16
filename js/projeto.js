@@ -35,7 +35,7 @@
     if (d !== undefined) { if (desk.matches) { e.preventDefault(); mover(e.shiftKey && k === ' ' ? -pag : d); } return; }
     if (k === 'End' && desk.matches) { e.preventDefault(); alvo = max; }
   });
-  tr.addEventListener('pointerdown', (e) => { if (!desk.matches || e.target.closest('video,a,canvas,button')) return; arr = { x: e.clientX, a: alvo }; tr.setPointerCapture(e.pointerId); tr.classList.add('arrastando'); });
+  tr.addEventListener('pointerdown', (e) => { if (!desk.matches || e.target.closest('video,a,canvas,button,.pl,.cel-bt')) return; arr = { x: e.clientX, a: alvo }; tr.setPointerCapture(e.pointerId); tr.classList.add('arrastando'); });
   tr.addEventListener('pointermove', (e) => { if (arr) { const n = arr.a - (e.clientX - arr.x) * 1.5; mover(n - alvo); } });
   const solta = () => { arr = null; tr.classList.remove('arrastando'); };
   tr.addEventListener('pointerup', solta); tr.addEventListener('pointercancel', solta);
@@ -44,17 +44,75 @@
   addEventListener('touchstart', (e) => { ty = e.touches[0].clientY; }, { passive: true });
   addEventListener('touchmove', (e) => { if (ty == null || desk.matches) return; const y = e.touches[0].clientY; empurra((ty - y) * 1.4); ty = y; }, { passive: true });
 
+  // (16/12) player de celular: vídeo inteiro (sem corte), barra de progresso com busca, play/pausa e volume
+  //   (botões − / + na tela e nas laterais do aparelho; o volume começa no meio, 50%)
+  function celPlayer(f, v) {
+    const cel = f.querySelector('.cel');
+    const tela = document.createElement('div'); tela.className = 'tela';
+    cel.insertBefore(tela, v); tela.appendChild(v);
+    const dica = cel.querySelector('.som-vid'); if (dica) tela.appendChild(dica);
+    const fmt = (t) => { t = Math.max(0, t || 0); const m = Math.floor(t / 60), s = Math.floor(t % 60); return m + ':' + (s < 10 ? '0' : '') + s; };
+    const pl = document.createElement('div'); pl.className = 'pl';
+    pl.innerHTML = '<div class="pl-barra" role="slider" tabindex="0" aria-label="Posição do vídeo" aria-valuemin="0" aria-valuemax="100"><i class="pl-trilha"><i class="pl-prog"></i></i><b class="pl-bola"></b></div>'
+      + '<div class="pl-t"><span class="pl-a">0:00</span><span class="pl-d">0:00</span></div>'
+      + '<div class="pl-bts"><button type="button" class="pl-menos" aria-label="Diminuir volume"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 12h5" class="tr"/></svg></button>'
+      + '<button type="button" class="pl-play" aria-label="Pausar"><svg viewBox="0 0 24 24" class="ic-pausa"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg><svg viewBox="0 0 24 24" class="ic-play"><path d="M7 4.5v15l12-7.5z"/></svg></button>'
+      + '<button type="button" class="pl-mais" aria-label="Aumentar volume"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 12h5M18.5 9.5v5" class="tr"/></svg></button></div>';
+    tela.appendChild(pl);
+    const hud = document.createElement('div'); hud.className = 'pl-hud'; hud.innerHTML = '<i></i><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/></svg>'; tela.appendChild(hud);
+    ['mais', 'menos'].forEach((k) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'cel-bt cel-' + k; b.setAttribute('aria-label', k === 'mais' ? 'Aumentar volume' : 'Diminuir volume'); cel.appendChild(b); });
+    const prog = pl.querySelector('.pl-prog'), bola = pl.querySelector('.pl-bola'), barra = pl.querySelector('.pl-barra'), ta = pl.querySelector('.pl-a'), td = pl.querySelector('.pl-d'), hi = hud.querySelector('i');
+    const ar = () => { if (v.videoWidth) { tela.style.setProperty('--ar', v.videoWidth + '/' + v.videoHeight); tela.style.setProperty('--hw', (v.videoHeight / v.videoWidth).toFixed(4)); } td.textContent = fmt(v.duration); };
+    v.addEventListener('loadedmetadata', ar); if (v.readyState >= 1) ar();
+    let vol = 0.5, ultA = '', tHud = 0;
+    v.volume = vol;
+    const pinta = () => {
+      const d = v.duration || 0, p = d ? v.currentTime / d : 0;
+      prog.style.transform = 'scaleX(' + p.toFixed(4) + ')'; bola.style.left = (p * 100).toFixed(2) + '%';
+      const a = fmt(v.currentTime); if (a !== ultA) { ta.textContent = a; ultA = a; barra.setAttribute('aria-valuenow', Math.round(p * 100)); }
+    };
+    let raf = 0; const loop = () => { pinta(); raf = v.paused ? 0 : requestAnimationFrame(loop); };
+    v.addEventListener('play', () => { f.classList.remove('pausado'); if (!raf) raf = requestAnimationFrame(loop); });
+    v.addEventListener('pause', () => { f.classList.add('pausado'); pinta(); });
+    v.addEventListener('seeked', pinta);
+    const somEstado = () => { f.classList.toggle('com-som', !v.muted); f.classList.toggle('mudo', v.muted); hi.style.transform = 'scaleY(' + (v.muted ? 0 : vol) + ')'; hud.classList.toggle('mudo', v.muted); };
+    const mostraHud = () => { hud.classList.add('on'); clearTimeout(tHud); tHud = setTimeout(() => hud.classList.remove('on'), 1300); };
+    const muda = (d) => {
+      if (v.muted) { if (d > 0) { v.muted = false; if (vol <= 0) vol = 0.1; } }
+      else { vol = Math.min(1, Math.max(0, Math.round((vol + d) * 10) / 10)); if (vol <= 0) v.muted = true; }
+      v.volume = Math.max(vol, 0.0001); somEstado(); mostraHud(); if (v.paused && !f._pausou) v.play().catch(() => {});
+    };
+    const para = (e) => { e.stopPropagation(); };
+    pl.addEventListener('click', para); pl.addEventListener('pointerdown', para);
+    pl.querySelector('.pl-play').addEventListener('click', () => { if (v.paused) { f._pausou = false; v.play().catch(() => {}); } else { f._pausou = true; v.pause(); } });
+    pl.querySelector('.pl-mais').addEventListener('click', () => muda(0.1));
+    pl.querySelector('.pl-menos').addEventListener('click', () => muda(-0.1));
+    cel.querySelectorAll('.cel-bt').forEach((b) => { b.addEventListener('pointerdown', para); b.addEventListener('click', (e) => { e.stopPropagation(); muda(b.classList.contains('cel-mais') ? 0.1 : -0.1); }); });
+    // busca: clicar ou arrastar na barra escolhe o tempo
+    let arrasta = false;
+    const busca = (e) => { const r = barra.getBoundingClientRect(), p = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); if (v.duration) { v.currentTime = p * v.duration; pinta(); } };
+    barra.addEventListener('pointerdown', (e) => { arrasta = true; barra.setPointerCapture(e.pointerId); f.classList.add('buscando'); busca(e); });
+    barra.addEventListener('pointermove', (e) => { if (arrasta) busca(e); });
+    const fim = () => { arrasta = false; f.classList.remove('buscando'); };
+    barra.addEventListener('pointerup', fim); barra.addEventListener('pointercancel', fim);
+    barra.addEventListener('keydown', (e) => { const k = { ArrowRight: 5, ArrowLeft: -5 }[e.key]; if (k && v.duration) { e.preventDefault(); e.stopPropagation(); v.currentTime = Math.min(v.duration, Math.max(0, v.currentTime + k)); } });
+    // tocar na imagem liga/desliga o som (como antes)
+    v.addEventListener('click', () => { v.muted = !v.muted; if (!v.muted && vol <= 0) vol = 0.5; v.volume = vol; somEstado(); mostraHud(); });
+    somEstado();
+  }
+
   // vídeos: tocam mudos; um toque liga/desliga o som
   fx.querySelectorAll('.disp-cel,.disp-nav').forEach((f) => {
     const v = f.querySelector('video');
-    f.addEventListener('click', () => { v.muted = !v.muted; f.classList.toggle('com-som', !v.muted); if (v.paused) v.play().catch(() => {}); });
-    new IntersectionObserver(([en]) => { if (en.isIntersecting) v.play().catch(() => {}); else v.pause(); }, { root: desk.matches ? tr : null, threshold: 0.2 }).observe(f);
+    if (f.classList.contains('disp-cel')) celPlayer(f, v);
+    else f.addEventListener('click', () => { v.muted = !v.muted; f.classList.toggle('com-som', !v.muted); if (v.paused) v.play().catch(() => {}); });
+    new IntersectionObserver(([en]) => { if (en.isIntersecting) { if (!f._pausou) v.play().catch(() => {}); } else v.pause(); }, { root: desk.matches ? tr : null, threshold: 0.2 }).observe(f);
   });
 
   // entrada dos blocos (04/12/2026, como na Klave): cada bloco nasce pequeno e cresce quando chega na tela
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const its = fx.querySelectorAll(':scope > .it:not(.info):not(.disp-cel):not(.disp-nav):not(.prox):not(.kl):not(.kit3d):not(.cu-b)')   /* .cu-b: entrada e saída próprias (curso-processo.js) */;
-    const io = new IntersectionObserver((es) => es.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('ent'); io.unobserve(en.target); } }), { root: desk.matches ? tr : null, threshold: 0.12 });
+    const io = new IntersectionObserver((es) => es.forEach((en) => en.target.classList.toggle('ent', en.isIntersecting)), { root: desk.matches ? tr : null, threshold: 0.12 });   // (16/12) vai e volta: sai ao deixar a tela e entra de novo ao voltar (como na página do curso)
     its.forEach((el) => { el.classList.add('anima-it'); io.observe(el); });
   }
 
@@ -114,8 +172,8 @@
     const r = prox.getBoundingClientRect(), cl = document.createElement('div');
     cl.className = 'zoomcard'; cl.style.cssText = `top:${r.top}px;left:${r.left}px;width:${r.width}px;height:${r.height}px;border-radius:15px;background-image:url("${img}")`;
     document.body.appendChild(cl);
-    cl.animate([{ top: r.top + 'px', left: r.left + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: '15px' }, { top: '0px', left: '0px', width: innerWidth + 'px', height: innerHeight + 'px', borderRadius: '0px' }], { duration: 800, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' });
-    setTimeout(() => { location.href = prox.href; }, 780);
+    cl.animate([{ top: r.top + 'px', left: r.left + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: '15px' }, { top: '0px', left: '0px', width: innerWidth + 'px', height: innerHeight + 'px', borderRadius: '0px' }], { duration: 550, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' });   // (16/12) 800 → 550 ms
+    setTimeout(() => { location.href = prox.href; }, 530);
   }
 
 
@@ -197,4 +255,38 @@
     v.after(b); document.body.classList.add('com-inicio');
   };
   poeInicio();
+
+  // (16/12) encaixe na altura da tela (notebook): o bloco de texto que não cabe na altura encolhe por inteiro, na proporção
+  // (zoom nas peças de texto; vídeo, canvas e iframe ficam no tamanho). Refaz ao mudar o tamanho da janela.
+  const PULA = '.disp-cel,.disp-nav,.prox,.kit3d,.camadas,.marca-mural';
+  const midia = (c) => c.matches('iframe,canvas,video') || !!c.querySelector('iframe,canvas,video');
+  const encaixe = () => {
+    fx.querySelectorAll(':scope > .it').forEach((b) => {
+      if (b.matches(PULA)) return;
+      const kids = [...b.children].filter((c) => { const st = getComputedStyle(c); return st.position !== 'absolute' && st.position !== 'fixed' && st.display !== 'none'; });
+      const zz = kids.filter((c) => !c.matches('.voltar') && !midia(c));
+      zz.forEach((c) => { c.style.zoom = ''; }); if (b._larg) { b.style.width = ''; b._larg = 0; }
+      if (!desk.matches || !zz.length) return;
+      const cs = getComputedStyle(b); if (cs.display === 'flex' && cs.flexDirection.startsWith('row')) return;
+      const gap = parseFloat(cs.rowGap) || 0, pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+      const alt = (c) => c.offsetHeight;   // sem margens: a margem automática (que empurra o "role para o lado") não é altura que o conteúdo pede
+      const F = pad + gap * Math.max(0, kids.length - 1) + kids.filter((c) => !zz.includes(c)).reduce((t, c) => t + alt(c), 0);
+      let f = 1;
+      // altura que o conteúdo pede: a soma das peças (que vêm sem o zoom: × f) ou o que transborda da caixa
+      const pede = () => Math.max(F + f * zz.reduce((t, c) => t + Math.max(alt(c), c.scrollHeight), 0), b.scrollHeight);
+      const disp = b.clientHeight, w0 = b.offsetWidth; let w = w0;
+      const zoom = (nf) => { f = nf; zz.forEach((c) => { c.style.zoom = f.toFixed(3); }); };
+      // 1º encolhe até 78% (texto ainda legível); depois alarga o bloco (texto mais largo quebra menos); por fim, até 60%
+      for (let i = 0; i < 12; i++) {
+        const P = pede(); if (P <= disp + 1) break;
+        const k = Math.min(1, (disp - F) / Math.max(1, P - F));
+        if (f > 0.78) zoom(Math.max(0.78, f * k));
+        else if (w < w0 * 1.4) { w = Math.min(w0 * 1.4, w * 1.12); b.style.width = w.toFixed(0) + 'px'; b._larg = 1; }
+        else { zoom(Math.max(0.6, f * k)); if (f <= 0.6) break; }
+      }
+    });
+  };
+  let tEnc = 0; const agEnc = () => { clearTimeout(tEnc); tEnc = setTimeout(encaixe, 120); };
+  encaixe(); addEventListener('resize', agEnc); addEventListener('load', agEnc);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(agEnc);
 })();

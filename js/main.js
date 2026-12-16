@@ -111,9 +111,9 @@
     if (menu.classList.contains('open')) return;
     acum = Math.sign(d) === Math.sign(acum) ? acum + d : d;
     // projeto/marca também escondem (pedido 03/12): o cabeçalho, com o Voltar, volta ao rolar para cima
-    if (acum > 40) hdr.classList.add('some'); else if (acum < -30) hdr.classList.remove('some');
+    const tem = hdr.classList.contains('some'); if (acum > 40 && !tem) hdr.classList.add('some'); else if (acum < -30 && tem) hdr.classList.remove('some');   // (16/12) não reaplica
   };
-  addEventListener('scroll', () => { const y = scrollY; direcao(y - ultimoY); ultimoY = y; hdr.classList.toggle('topo', y < 40); }, { passive: true });
+  addEventListener('scroll', () => { const y = lenis ? lenis.animatedScroll : scrollY; direcao(y - ultimoY);   /* (16/12) lenis guarda a posição: ler scrollY aqui forçava recalcular a página a cada quadro */ ultimoY = y; if (hdr.classList.contains('topo') !== (y < 40)) hdr.classList.toggle('topo', y < 40); }, { passive: true });
   addEventListener('wheel', (e) => { if (document.body.classList.contains('pg-proj')) direcao(e.deltaY + e.deltaX); }, { passive: true });
   hdr.classList.add('topo');
   // páginas de projeto/marca: botão "Voltar" no centro do cabeçalho (faz o mesmo que o Voltar da página, com a volta animada)
@@ -179,7 +179,7 @@
   };
 
   // ---------- carregamento (1ª visita) ou cortina (troca de página)
-  { const f = document.createElement('script'); f.src = raiz + 'js/fundo-rab8.js?v=1212d'; f.defer = true; document.head.appendChild(f); }
+  { const f = document.createElement('script'); f.src = raiz + 'js/fundo-rab8.js?v=1612c'; f.defer = true; document.head.appendChild(f); }
   // véu da troca de página: fundo escuro com o logo no centro; abrir() recorta o véu no formato do logo e cresce
   const veuTroca = (chegada) => {
     const svg = raizAbs + 'assets/img/marca-rs/rab8-branco.svg';
@@ -205,7 +205,7 @@
         const cp = copia(r, true);
         v.classList.add('abre');
         document.dispatchEvent(new CustomEvent('rs:abre'));   // som de troca no momento da abertura
-        const T = 1150, t0 = performance.now(), ease = (t) => t * t * t * t;
+        const T = 700, t0 = performance.now(), ease = (t) => t * t * t * t;   // (16/12) 1150 → 700 ms
         const quadro = (now) => {
           const t = Math.min(1, (now - t0) / T), k = 1 + ease(t) * 38, w = r.width * k, h = r.height * k;
           const pos = `${(cx - w / 2).toFixed(1)}px ${(cy - h / 2).toFixed(1)}px, 0 0`, tam = `${w.toFixed(1)}px ${h.toFixed(1)}px, 100% 100%`;
@@ -224,7 +224,7 @@
         const m = `url("${svg}") no-repeat, linear-gradient(#000 0 0)`;
         v.style.webkitMask = m; v.style.mask = m; v.style.webkitMaskComposite = 'xor'; v.style.maskComposite = 'exclude';
         const cp = copia(r, false); cp.style.opacity = '0';   // o logo cinza vai surgindo enquanto o buraco fecha
-        const T = 1050, t0 = performance.now(), ease = (t) => t * t * t * t;
+        const T = 600, t0 = performance.now(), ease = (t) => t * t * t * t;   // (16/12) 1050 → 600 ms
         const poe = (t) => {
           const u = Math.max(0, Math.min(1, (t - 0.4) / 0.6)); cp.style.opacity = (u * u * (3 - 2 * u)).toFixed(3);
           const k = 1 + ease(1 - t) * 38, w = r.width * k, h = r.height * k;
@@ -238,7 +238,7 @@
           if (t < 1) return requestAnimationFrame(quadro);
           v.style.webkitMask = ''; v.style.mask = ''; v.classList.remove('fecha');   // o buraco vira o logo
           cp.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-out', fill: 'forwards' }).onfinish = () => cp.remove();
-          setTimeout(fim, 320);
+          setTimeout(fim, 120);   // (16/12) 320 → 120 ms
         };
         requestAnimationFrame(quadro);
       },
@@ -252,7 +252,7 @@
 
   // a animação de chegada só começa quando a página nova já consegue desenhar (senão os quadros travados do
   // carregamento "comem" a animação); até lá a imagem/escuro cobre a tela. Limite de 1,4 s.
-  const quandoPronto = (fn) => { let feito = false; const vai = () => { if (feito) return; feito = true; requestAnimationFrame(() => requestAnimationFrame(fn)); }; if (document.readyState === 'complete') vai(); else { addEventListener('load', vai, { once: true }); setTimeout(vai, 1400); } };
+  const quandoPronto = (fn) => { let feito = false; const vai = () => { if (feito) return; feito = true; requestAnimationFrame(() => requestAnimationFrame(fn)); }; if (document.readyState === 'complete') vai(); else { addEventListener('load', vai, { once: true }); setTimeout(vai, 800); } };
   const zoom = store.get('rs-zoom'), rotZ = parseFloat(store.get('rs-zoom-rot') || '3') || 3;
   let retorno = null; try { retorno = JSON.parse(store.get('rs-retorno') || 'null'); } catch {}
   // voltar do navegador/teclado/mouse (histórico) também faz a volta animada até o card de origem
@@ -288,7 +288,7 @@
       const r = alvo.getBoundingClientRect(), mr = palco.getBoundingClientRect();
       const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
       const S = Math.max(innerWidth / r.width, innerHeight / r.height) * 1.15, dx = innerWidth / 2 - cx, dy = innerHeight / 2 - cy;
-      const rot = retorno.rot || 0, T = 1100;
+      const rot = retorno.rot || 0, T = 650;   // (16/12) volta 1100 → 650 ms
       // card com profundidade: a volta usa o 3D (objeto nítido na frente, fundo desfocado que aparece e foca); a página não desfoca
       const p3 = !!(window.RS_PROF && await window.RS_PROF.volta(card, T));
       palco.style.transformOrigin = `${(cx - mr.left).toFixed(1)}px ${(cy - mr.top).toFixed(1)}px`; palco.style.willChange = 'transform, filter';
@@ -308,7 +308,7 @@
     entrar();
     // (15/12) não espera a página inteira carregar (ficava muito tempo no preto): no máximo 0,15 s; o preto sai devagar, no compositor
     { let foi = false; const sai = () => { if (foi) return; foi = true; requestAnimationFrame(() => requestAnimationFrame(() => {
-        veu.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, easing: 'cubic-bezier(.33,0,.2,1)', fill: 'forwards' }).onfinish = () => veu.remove(); })); };
+        veu.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, easing: 'cubic-bezier(.33,0,.2,1)', fill: 'forwards' }).onfinish = () => veu.remove(); })); };   // (16/12) 900 → 450 ms
       if (document.readyState === 'complete') sai(); else { addEventListener('load', sai, { once: true }); setTimeout(sai, 150); } }
   }
   else if (store.get('rs-troca')) {
@@ -323,12 +323,15 @@
     entrar();
     // o laranja só começa quando a página nova já carregou e desenhou um quadro (antes disso o navegador trava e a
     // animação "pularia" direto para cheia); dali em diante ela roda no compositor, lisa mesmo com a página trabalhando
-    let ench = null, fim = false;
-    quandoPronto(() => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { ench = tv.encher(1000); }, 350))));
+    // (16/12) mais rápido: o laranja começa no 1º quadro desenhado (não espera mais a página inteira nem 0,35 s parado),
+    // enche em 0,5 s, e a abertura sai quando ele encheu E a página está pronta (no máximo 0,7 s de espera)
+    let ench = null, fim = false, pronto = false;
+    requestAnimationFrame(() => requestAnimationFrame(() => { ench = tv.encher(500);
+      if (document.readyState === 'complete') pronto = true; else { addEventListener('load', () => { pronto = true; }, { once: true }); setTimeout(() => { pronto = true; }, 700); } }));
     const passo = () => {
       if (fim) return;
       if (ench) { const k = ench.effect.getComputedTiming().progress; tv.conta((k == null ? 1 : k) * 100);
-        if (ench.playState === 'finished') { fim = true; tv.conta(100); setTimeout(() => tv.abrir(), 140); return; } }
+        if (ench.playState === 'finished' && pronto) { fim = true; tv.conta(100); requestAnimationFrame(() => tv.abrir()); return; } }
       requestAnimationFrame(passo);
     };
     requestAnimationFrame(passo);
@@ -394,7 +397,7 @@
     palco.style.transformOrigin = `50% ${(scrollY + innerHeight / 2).toFixed(0)}px`;
     // a página escurece enquanto o logo fecha: no fim, o que se vê pelo logo já é quase o cinza do logo (troca sem salto)
     palco.animate([{ transform: 'scale(1)', filter: 'blur(0px) brightness(1)' }, { transform: 'scale(.975)', filter: 'blur(2px) brightness(.75)', offset: 0.45 },
-      { transform: 'scale(.96)', filter: 'blur(8px) brightness(.06)' }], { duration: 1050, easing: 'cubic-bezier(.5,0,.5,1)', fill: 'forwards' });
+      { transform: 'scale(.96)', filter: 'blur(8px) brightness(.06)' }], { duration: 600, easing: 'cubic-bezier(.5,0,.5,1)', fill: 'forwards' });
     veuTroca('fecha').fechar(() => { location.href = u.href; });
   });
   addEventListener('pageshow', (e) => { if (e.persisted) { curtain.className = 'curtain'; store.del('rs-troca'); document.querySelectorAll('.veu-volta,.tr-veu').forEach((v) => v.remove()); const m = document.querySelector('main'); if (m) { m.getAnimations().forEach((a) => a.cancel()); m.style.transformOrigin = ''; } } });

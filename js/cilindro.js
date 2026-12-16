@@ -22,7 +22,7 @@
     for (const b of blocos) {
       const st = b.el.style; const r0 = [st.rotate, st.scale, st.translate]; st.rotate = st.scale = st.translate = '';
       const r = b.el.getBoundingClientRect(); b.y = r.top + s + r.height / 2; b.h = r.height;
-      [st.rotate, st.scale, st.translate] = r0;
+      [st.rotate, st.scale, st.translate] = r0; b.r = r0[0]; b.e = r0[1]; b.t = r0[2];
     }
   };
   // mola de 2ª ordem frouxa (borracha)
@@ -33,14 +33,15 @@
     for (const b of blocos) {
       const n = (b.y - s - H / 2) / (H / 2);
       const st = b.el.style;
-      if (C < 0.002 || Math.abs(n) > 1.8) { if (st.rotate) st.rotate = st.scale = st.translate = ''; continue; }
+      // (16/12) só os blocos que estão na tela (com margem curta); antes ia até quase 2 telas fora, reescrevendo dezenas de blocos invisíveis
+      const fora = b.y + b.h / 2 - s < -60 || b.y - b.h / 2 - s > H + 60;
+      if (C < 0.002 || fora) { if (b.r) { st.rotate = st.scale = st.translate = ''; b.r = b.e = b.t = ''; } continue; }
       const nn = Math.max(-1.35, Math.min(1.35, n)), phi = nn * TH * C;
       const dy = (R * Math.sin(phi) - R * phi)                 // aproxima do centro, como na superfície do cilindro
         + a / MAXV * 34 * (0.35 + 0.65 * Math.min(1, Math.abs(nn)));   // borracha: as bordas atrasam mais
       const esc = 1 - 0.09 * (1 - Math.cos(phi)) / (1 - Math.cos(TH));
-      st.rotate = `x ${(-phi * 57.2958).toFixed(2)}deg`;
-      st.scale = esc.toFixed(4);
-      st.translate = `0 ${dy.toFixed(1)}px`;
+      const r = `x ${(-phi * 57.2958).toFixed(2)}deg`, e = esc.toFixed(4), t = `0 ${dy.toFixed(1)}px`;   // só escreve o que mudou
+      if (r !== b.r) st.rotate = b.r = r; if (e !== b.e) st.scale = b.e = e; if (t !== b.t) st.translate = b.t = t;
     }
   };
   let tp = performance.now();

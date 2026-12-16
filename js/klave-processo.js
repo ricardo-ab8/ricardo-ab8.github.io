@@ -17,13 +17,15 @@
   const blocos = document.querySelectorAll('.kl');
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
     document.documentElement.classList.add('kl-anima');
-    blocos.forEach((b) => b.querySelectorAll(PECAS).forEach((el, i) => { el.dataset.e = ''; el.style.setProperty('--i', i); }));
+    blocos.forEach((b) => b.querySelectorAll(PECAS).forEach((el, i) => { el.dataset.e = ''; el.dataset.pe = ''; el.style.setProperty('--i', i); }));
   }
   const vis = new IntersectionObserver((es) => es.forEach((e) => {
-    if (!e.isIntersecting) return;
-    const b = e.target; b.classList.add('ent'); vis.unobserve(b);
+    const b = e.target;
+    // (16/12) vai e volta: ao sair da tela o bloco desfaz a entrada; ao voltar, entra de novo (como na página do curso)
+    if (!e.isIntersecting) { clearTimeout(b._tE); b.classList.remove('ent'); b.querySelectorAll('[data-pe]').forEach((el) => { el.dataset.e = ''; }); return; }
+    b.classList.add('ent');
     if (b.matches('.kl-sis, .kl-pipe')) setTimeout(() => b.classList.add('on'), 450);
-    setTimeout(() => b.querySelectorAll('[data-e]').forEach((el) => el.removeAttribute('data-e')), 2200);   // devolve os hovers originais
+    clearTimeout(b._tE); b._tE = setTimeout(() => b.querySelectorAll('[data-e]').forEach((el) => el.removeAttribute('data-e')), 2200);   // devolve os hovers originais
   }), { threshold: 0.2 });
   blocos.forEach((el) => vis.observe(el));
 

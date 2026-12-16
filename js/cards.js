@@ -206,7 +206,7 @@
           if (!atual || atual.s !== s) return;
           // (10/12) no zoom do clique o mouse não mexe na imagem: o deslocamento volta ao centro em ~0,35 s e fica; na volta chega centralizado
           if (atual.volta) { x = 0; y = 0; }
-          else if (atual.clique) { if (atual.cx === undefined) { atual.cx = x; atual.cy = y; } const k = Math.min(1, (performance.now() - atual.clique) / 350), e2 = 1 - (1 - k) ** 3; x = atual.cx * (1 - e2); y = atual.cy * (1 - e2); }
+          else if (atual.clique) { if (atual.cx === undefined) { atual.cx = x; atual.cy = y; } const k = Math.min(1, (performance.now() - atual.clique) / 220), e2 = 1 - (1 - k) ** 3; x = atual.cx * (1 - e2); y = atual.cy * (1 - e2); }
           const W = atual.W, H = atual.H, pr = (atual.clique || atual.volta) ? Math.max(Math.min(devicePixelRatio, 1.25), atual.t.w / W) : Math.min(devicePixelRatio, 1.25);   // no clique: resolução cheia da imagem (a página amplia ~3x)
           if (cv.width !== Math.round(W * pr) || cv.height !== Math.round(H * pr)) { cv.width = Math.round(W * pr); cv.height = Math.round(H * pr); }
           gl.viewport(0, 0, cv.width, cv.height);
@@ -226,7 +226,7 @@
             else atual.cv = c0;
           }
           if (atual.clique || atual.volta) {   // clique: foco travado no que está mais perto, fundo desfocando e a câmera descendo
-            const c = atual.volta ? atual.cv : Math.min(1, (performance.now() - atual.clique) / 850), ec = c * c * (3 - 2 * c);
+            const c = atual.volta ? atual.cv : Math.min(1, (performance.now() - atual.clique) / 520)   /* (16/12) 850 → 520 ms, junto com o zoom */, ec = c * c * (3 - 2 * c);
             foco = atual.t.perto; borra = 7 * ec; desce = 0.035 * ec; fr = 0;
             const ss = (a0, a1) => { const q = Math.min(1, Math.max(0, (c - a0) / (a1 - a0))); return q * q * (3 - 2 * q); };
             zp = 0.24 * ec;                 // o objeto da frente vem antes (cresce mais que o fundo)
@@ -401,6 +401,21 @@
   medir(); addEventListener('resize', medir);
   const naTela = new IntersectionObserver((es) => es.forEach((en) => { const g = geleia.find((x) => x.a === en.target); if (g) g.na = en.isIntersecting; }), { rootMargin: '200px 0px' });
   geleia.forEach((g) => naTela.observe(g.a));
+  // (16/12) entrada do card na placa de vídeo: a mesma mola de antes é simulada uma vez e vira uma animação do navegador
+  // (transform + opacidade, roda no compositor). Antes era calculada no JS a cada quadro e qualquer quadro atrasado virava tranco.
+  const entrar = (g) => {
+    const m = new Mola(1.5, 0.55, 0, 1); m.y = g.ab.y; m.yd = g.ab.yd; m.xp = 1;
+    const T = 1 / 60, pts = [[0, m.y]]; let t = 0;
+    for (let i = 1; i < 300; i++) { m.passo(T, 1); t += T; if (i % 2 === 0) pts.push([t, m.y]); if (Math.abs(m.y - 1) < 0.0015 && Math.abs(m.yd) < 0.02) break; }
+    const fim = t + T, w = g.w || g.el.offsetWidth;
+    const qd = (y, off) => { const o = Math.max(0, y), sx = Math.max(0.002, o), sy = 1 + Math.max(0, 1 - o) * 0.06, tx = -g.lado * w * (1 - sx) / 2;
+      return { transform: `translateX(${tx.toFixed(1)}px) scale(${sx.toFixed(4)},${sy.toFixed(4)})`, opacity: Math.min(1, 0.35 + o * 0.65 / 0.85), offset: off }; };
+    const k = pts.map(([tt, y]) => qd(y, tt / fim)); k.push(qd(1, 1));
+    if (g.anim) g.anim.cancel();
+    g.el.style.borderRadius = '15px'; if (g.u) g.u.br = '15px';
+    g.anim = g.el.animate(k, { duration: fim * 1000, easing: 'linear' }); g.anim.onfinish = () => { g.anim = null; };
+    g.ab.y = 1; g.ab.yd = 0; g.ab.xp = 1; g.ult = null;   // o JS já fica no estado final; a animação cobre por cima até terminar
+  };
   let vel = 0; if (lenis) lenis.on('scroll', (e) => { vel = e.velocity || 0; });
   let tp = performance.now();
   const gel = (t) => {
@@ -409,7 +424,9 @@
     const alvo = Math.max(-0.16, Math.min(0.16, vel * 0.0045));
     for (const g of geleia) {
       if (!g.el || !g.na) continue;                                // fora da tela: não calcula nada
-      const o = Math.max(0, g.ab.passo(T, g.a.classList.contains('vis') ? 1 : 0.6)), fino = Math.max(0, 1 - o);   // fora da tela fica em 60%: a entrada é só a finalização
+      const quer = g.a.classList.contains('vis') ? 1 : 0.6;
+      if (quer === 1 && g.ab.y < 0.985 && !g.anim) entrar(g);
+      const o = Math.max(0, g.ab.passo(T, quer)), fino = Math.max(0, 1 - o);   // fora da tela fica em 60%: a entrada é só a finalização
       const a = g.m.passo(T, alvo), A = Math.min(1.3, Math.abs(a) / 0.16), w = g.w || g.el.offsetWidth;
       const sx = Math.max(0.002, o), sy = 1 + fino * 0.06;
       const tx = -g.lado * w * (1 - sx) / 2;                     // mantém a borda interna (a do meio) parada
@@ -426,7 +443,9 @@
       }
       const chave = tr + org + br + op + cp;
       if (chave === g.ult) continue; g.ult = chave;                // nada mudou: não mexe no estilo
-      g.el.style.transformOrigin = org; g.el.style.transform = tr; g.el.style.borderRadius = br; g.el.style.opacity = op; g.el.style.clipPath = cp;
+      const es = g.el.style, u = g.u || (g.u = {});   // (16/12) só escreve as propriedades que mudaram
+      if (u.org !== org) es.transformOrigin = u.org = org; if (u.tr !== tr) es.transform = u.tr = tr; if (u.br !== br) es.borderRadius = u.br = br;
+      if (u.op !== op) es.opacity = u.op = op; if (u.cp !== cp) es.clipPath = u.cp = cp;
     }
     requestAnimationFrame(gel);
   };
@@ -444,7 +463,7 @@
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
     e.preventDefault(); e.stopPropagation();
     const img = a.querySelector('.img img'), r = img.parentElement.getBoundingClientRect();
-    const src = img.currentSrc || img.src, dur = 900;
+    const src = img.currentSrc || img.src, dur = 550;   // (16/12) 900 → 550 ms
     const pai = a.parentElement.getBoundingClientRect(), lado = r.left + r.width / 2 < pai.left + pai.width / 2 ? 1 : -1;
     const rot = 6 * lado;                                        // card da esquerda tomba para a direita (e vice-versa)
     const palco = document.querySelector('main') || document.body, mr = palco.getBoundingClientRect();
@@ -463,7 +482,7 @@
     // o que fica fixo por cima (cabeçalho, fita) some junto
     document.querySelectorAll('.hdr, .gl-fita, .menu, .prox-barra').forEach((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: dur * 0.5, easing: 'ease-in', fill: 'forwards' }));
     const veu = document.createElement('div'); veu.className = 'veu-volta'; veu.style.opacity = '0'; document.body.append(veu);
-    veu.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 620, delay: dur - 600, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' });   // (15/12) preto entra devagar, junto com o fim do zoom
+    veu.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, delay: dur - 360, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' });   // (15/12) preto entra devagar, junto com o fim do zoom
     try {
       sessionStorage.setItem('rs-zoom', src); sessionStorage.setItem('rs-zoom-rot', String(rot));
       // pilha de origens (uma por página aberta): o Voltar de cada página sabe exatamente para onde e para qual card volta
