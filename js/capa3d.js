@@ -67,7 +67,7 @@ function iniciar() {
   const PALETAS = [['#ff4400', '#0a1cd6'], ['#5cc400', '#ff4400'], ['#0a1cd6', '#5cc400'], ['#ff1f5a', '#0a1cd6'], ['#ffb000', '#0a1cd6']];
   let paleta = 0; const alvoCor = [new THREE.Color(PALETAS[0][0]), new THREE.Color(PALETAS[0][1])];
   const alvoFundo = new THREE.Color('#5aa8ff');   // começa azul claro; a cada clique o fundo vira a cor principal da paleta
-  const trocaCor = () => { paleta = (paleta + 1) % PALETAS.length; alvoCor[0].set(PALETAS[paleta][0]); alvoCor[1].set(PALETAS[paleta][1]); alvoFundo.set(PALETAS[paleta][0]); };
+  const trocaCor = () => { paleta = (paleta + 1) % PALETAS.length; alvoCor[0].set(PALETAS[paleta][0]); alvoCor[1].set(PALETAS[paleta][1]); alvoFundo.set(paleta ? PALETAS[paleta][0] : '#5aa8ff'); };   // (15/12) fechou a volta: tudo volta à cor inicial, fundo incluído
   const PESO = [3, 2, 2, 3, 2, 3, 2, 3];                // quantas de cada no sorteio (mais laranja brilhante e preto brilhante, como na referência)
   const sorteio = PESO.flatMap((p, i) => Array(p).fill(i));
 
@@ -93,9 +93,21 @@ function iniciar() {
       const g = new THREE.ExtrudeGeometry(s, { depth: R * 0.32, bevelEnabled: true, bevelThickness: R * 0.16, bevelSize: R * 0.12, bevelSegments: 6, curveSegments: 1 });
       g.center(); g.computeVertexNormals(); return g; })(),
     disco: new THREE.CylinderGeometry(R * 0.95, R * 0.95, R * 0.45, 48),
+    // (15/12) formas novas da abertura
+    no: new THREE.TorusKnotGeometry(R * 0.56, R * 0.2, leve ? 96 : 160, leve ? 16 : 24),
+    dodeca: new THREE.DodecahedronGeometry(R * 1.05, 0),
+    prisma: new THREE.CylinderGeometry(R * 0.95, R * 0.95, R * 1.2, 3),
+    piramide: new THREE.ConeGeometry(R * 1.0, R * 1.5, 4),
+    coracao: (() => { const s = new THREE.Shape(), k = R * 0.105;   // coração gordinho
+      s.moveTo(0, -9 * k); s.bezierCurveTo(-3 * k, -6 * k, -10 * k, -2 * k, -10 * k, 3 * k); s.bezierCurveTo(-10 * k, 8 * k, -4 * k, 10 * k, 0, 6 * k);
+      s.bezierCurveTo(4 * k, 10 * k, 10 * k, 8 * k, 10 * k, 3 * k); s.bezierCurveTo(10 * k, -2 * k, 3 * k, -6 * k, 0, -9 * k);
+      const g = new THREE.ExtrudeGeometry(s, { depth: R * 0.3, bevelEnabled: true, bevelThickness: R * 0.18, bevelSize: R * 0.14, bevelSegments: 6, curveSegments: 24 });
+      g.center(); g.computeVertexNormals(); return g; })(),
+    mola: (() => { class Helice extends THREE.Curve { getPoint(t, o = new THREE.Vector3()) { const a = t * Math.PI * 2 * 3.2; return o.set(Math.cos(a) * R * 0.62, (t - 0.5) * R * 1.8, Math.sin(a) * R * 0.62); } }
+      return new THREE.TubeGeometry(new Helice(), leve ? 120 : 200, R * 0.17, leve ? 12 : 16, false); })(),
   };
-  const CONJUNTOS = [['esfera'], ['esfera', 'capsula', 'rosca'], ['cruz', 'cubo'], ['gema', 'octo', 'cone'], ['cilindro', 'disco', 'estrela'], ['esfera', 'capsula', 'rosca', 'cubo', 'cruz', 'cilindro', 'cone', 'gema', 'octo', 'estrela', 'disco']];
-  let conjunto = CONJUNTOS.length - 1;   // (15/12) começa já com todas as formas misturadas (antes: só bolas)
+  const CONJUNTOS = [['esfera'], ['esfera', 'capsula', 'rosca'], ['cruz', 'cubo'], ['gema', 'octo', 'cone'], ['cilindro', 'disco', 'estrela'], ['esfera', 'capsula', 'rosca', 'cubo', 'cruz', 'cilindro', 'cone', 'gema', 'octo', 'estrela', 'disco', 'no', 'dodeca', 'prisma', 'piramide', 'coracao', 'mola'], ['no', 'dodeca', 'prisma', 'piramide', 'coracao', 'mola']];
+  let conjunto = CONJUNTOS.length - 1;   // (15/12) começa com as formas novas (nó, dodecaedro, prisma, pirâmide, coração, mola); duplo clique segue para as outras
   const fazForma = (nome, mat) => {
     let f;
     if (nome === 'cruz') { f = new THREE.Group(); for (const [x, z] of [[0, 0], [Math.PI / 2, 0], [0, Math.PI / 2]]) { const k = new THREE.Mesh(cil, mat); k.rotation.set(x, 0, z); f.add(k); } }
