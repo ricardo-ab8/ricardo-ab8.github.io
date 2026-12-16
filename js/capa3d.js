@@ -104,7 +104,7 @@ function iniciar() {
     return f; };
   const corpos = [], vRel = new THREE.Vector3(), eixo = new THREE.Vector3();
   const trocaForma = () => {
-    conjunto = (conjunto + 1) % CONJUNTOS.length; const lista = CONJUNTOS[conjunto];
+    { let n; do n = Math.floor(Math.random() * CONJUNTOS.length); while (n === conjunto); conjunto = n; } const lista = CONJUNTOS[conjunto];
     for (const c of corpos) {
       const nova = fazForma(lista[Math.floor(Math.random() * lista.length)], c.mat);
       c.o.remove(c.forma); c.o.add(nova); c.forma = nova; nova.scale.setScalar(0.01); c.cresce = 0;
@@ -166,8 +166,9 @@ function iniciar() {
   addEventListener('pointermove', (e) => mover(e.clientX, e.clientY), { passive: true });
   box.addEventListener('pointerleave', () => mundo.set(99, 99, 0));
   let tCor = 0;                                         // 1 clique = cor · 2 cliques rápidos = formas
-  box.addEventListener('click', (e) => { if (e.target.closest('a,button')) return;
-    trocaCor(); });   // (15/12) clique só troca as cores; as formas não mudam
+  box.addEventListener('click', (e) => { if (e.target.closest('a,button')) return;   // (16/12) 1 clique = cores · 2 cliques rápidos = formas sorteadas
+    if (tCor) { clearTimeout(tCor); tCor = 0; trocaForma(); return; }
+    tCor = setTimeout(() => { tCor = 0; trocaCor(); }, 260); });
   box.style.cursor = 'pointer';
   // qualidade automática: se os quadros passam de ~24 ms por 1,5 s, baixa a resolução (até 0,6)
   // (15/12) fps estável: reage rápido (~0,6 s abaixo de ~54 fps) e desce um degrau por vez:

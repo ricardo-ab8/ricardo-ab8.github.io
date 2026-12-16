@@ -47,7 +47,9 @@
   // (16/12) player de celular: vídeo inteiro (sem corte), barra de progresso com busca, play/pausa e volume
   //   (botões − / + na tela e nas laterais do aparelho; o volume começa no meio, 50%)
   function celPlayer(f, v) {
-    const cel = f.querySelector('.cel');
+    // (16/12) também serve ao tablet (vídeo horizontal: moldura .nav vira tablet) e tem botão de tela cheia
+    const tab = f.classList.contains('disp-tab'), cel = f.querySelector(tab ? '.nav' : '.cel');
+    if (tab) cel.classList.add('tab');
     const tela = document.createElement('div'); tela.className = 'tela';
     cel.insertBefore(tela, v); tela.appendChild(v);
     const dica = cel.querySelector('.som-vid'); if (dica) tela.appendChild(dica);
@@ -57,7 +59,8 @@
       + '<div class="pl-t"><span class="pl-a">0:00</span><span class="pl-d">0:00</span></div>'
       + '<div class="pl-bts"><button type="button" class="pl-menos" aria-label="Diminuir volume"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 12h5" class="tr"/></svg></button>'
       + '<button type="button" class="pl-play" aria-label="Pausar"><svg viewBox="0 0 24 24" class="ic-pausa"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg><svg viewBox="0 0 24 24" class="ic-play"><path d="M7 4.5v15l12-7.5z"/></svg></button>'
-      + '<button type="button" class="pl-mais" aria-label="Aumentar volume"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 12h5M18.5 9.5v5" class="tr"/></svg></button></div>';
+      + '<button type="button" class="pl-mais" aria-label="Aumentar volume"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 12h5M18.5 9.5v5" class="tr"/></svg></button>'
+      + '<button type="button" class="pl-cheia" aria-label="Tela cheia"><svg viewBox="0 0 24 24"><path class="tr" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>';
     tela.appendChild(pl);
     const hud = document.createElement('div'); hud.className = 'pl-hud'; hud.innerHTML = '<i></i><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/></svg>'; tela.appendChild(hud);
     ['mais', 'menos'].forEach((k) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'cel-bt cel-' + k; b.setAttribute('aria-label', k === 'mais' ? 'Aumentar volume' : 'Diminuir volume'); cel.appendChild(b); });
@@ -86,6 +89,16 @@
     pl.addEventListener('click', para); pl.addEventListener('pointerdown', para);
     pl.querySelector('.pl-play').addEventListener('click', () => { if (v.paused) { f._pausou = false; v.play().catch(() => {}); } else { f._pausou = true; v.pause(); } });
     pl.querySelector('.pl-mais').addEventListener('click', () => muda(0.1));
+    pl.querySelector('.pl-cheia').addEventListener('click', () => {
+      const d = document;
+      if (d.fullscreenElement || d.webkitFullscreenElement) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+      const pede = tela.requestFullscreen || tela.webkitRequestFullscreen;
+      if (pede) { const r = pede.call(tela); if (r && r.catch) r.catch(() => { if (v.webkitEnterFullscreen) v.webkitEnterFullscreen(); }); }
+      else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen();   // iPhone: só o vídeo entra em tela cheia
+      if (v.muted) { v.muted = false; v.volume = Math.max(vol, 0.0001); somEstado(); }
+    });
+    const marcaCheia = () => f.classList.toggle('cheia', (document.fullscreenElement || document.webkitFullscreenElement) === tela);
+    document.addEventListener('fullscreenchange', marcaCheia); document.addEventListener('webkitfullscreenchange', marcaCheia);
     pl.querySelector('.pl-menos').addEventListener('click', () => muda(-0.1));
     cel.querySelectorAll('.cel-bt').forEach((b) => { b.addEventListener('pointerdown', para); b.addEventListener('click', (e) => { e.stopPropagation(); muda(b.classList.contains('cel-mais') ? 0.1 : -0.1); }); });
     // busca: clicar ou arrastar na barra escolhe o tempo
@@ -104,7 +117,7 @@
   // vídeos: tocam mudos; um toque liga/desliga o som
   fx.querySelectorAll('.disp-cel,.disp-nav').forEach((f) => {
     const v = f.querySelector('video');
-    if (f.classList.contains('disp-cel')) celPlayer(f, v);
+    if (f.classList.contains('disp-cel') || f.classList.contains('disp-tab')) celPlayer(f, v);
     else f.addEventListener('click', () => { v.muted = !v.muted; f.classList.toggle('com-som', !v.muted); if (v.paused) v.play().catch(() => {}); });
     new IntersectionObserver(([en]) => { if (en.isIntersecting) { if (!f._pausou) v.play().catch(() => {}); } else v.pause(); }, { root: desk.matches ? tr : null, threshold: 0.2 }).observe(f);
   });

@@ -1559,3 +1559,56 @@ html.claro .sb-nevoa{background:radial-gradient(closest-side,rgba(40,90,200,.09)
 .cel-bt:hover{background:#4a4f5c}.cel-bt:active{translate:2px 0}
 .cel-mais{top:23%}.cel-menos{top:31.5%}
 .disp-cel .som-vid{white-space:nowrap}
+/* (16/12 e) celular mais real: borda fina (moldura metálica de 2 px + 6 px de vidro preto) e aparelho maior */
+.cel{padding:6px;border-radius:44px;background:#030304;
+  box-shadow:0 0 0 1.5px #3b3f4a,0 0 0 3px #15161b,inset 0 0 0 1px #ffffff10,0 10px 22px 4px #0006,0 28px 50px -4px #0007,0 60px 110px -20px #0009}
+.cel .tela{inset:6px;border-radius:38px}
+.cel::before{top:15px;width:30%;height:20px;border-radius:11px}
+.cel-bt{left:-5px;width:3px;background:#3b3f4a}
+.cel-bt:hover{background:#5a5f6c}
+@media (min-width:1000px){
+  body.pg-proj .faixa > .it.disp-cel{height:100vh;margin-block:-13vh;padding-block:0;align-items:center}
+  body.pg-proj .faixa > .it.disp-cel .cel{height:min(84vh,calc(100vh - 124px));margin-top:min(8vh,56px)}
+}
+@media (max-width:999px){.cel{width:min(88vw,420px)}}
+/* (16/12 f) tags dos cards: a escrita letra a letra recalculava o layout da página a cada quadro; agora fica contida no próprio bloco */
+.cards .cardp .tags{height:1.2em;contain:strict}
+/* (16/12 g) fecho da página (Kit camisa e pistão): explicação final centralizada na vertical */
+.it.txt.fecho{gap:.9em;max-width:none}
+.it.txt.fecho .disp{font-size:clamp(1.8rem,2.8vw,3rem);line-height:1.02;text-transform:uppercase;margin:0}
+.it.txt.fecho p:not(.eyebrow){max-width:30em;color:var(--mut);line-height:1.55;margin:0}
+@media (min-width:1000px){body.pg-proj .faixa > .it.txt.fecho{width:min(34vw,540px);height:100vh;margin-block:-13vh;justify-content:center;padding-block:96px 6vh;box-sizing:border-box}}
+/* (16/12 h) tablet (vídeo horizontal) com o mesmo player do celular; botão de tela cheia nos dois */
+.nav.tab{position:relative;overflow:visible;box-sizing:border-box;aspect-ratio:16/10.4;padding:9px;border-radius:26px;background:#030304;
+  box-shadow:0 0 0 1.5px #3b3f4a,0 0 0 3px #15161b,inset 0 0 0 1px #ffffff10,0 14px 30px 4px #0006,0 40px 80px -10px #000a}
+.nav.tab .barra{display:none}
+.nav.tab .tela{inset:9px;border-radius:17px}
+.nav.tab .tela video{top:calc(var(--sob) * .5);aspect-ratio:var(--ar,16/9)}
+.nav.tab::before{content:"";position:absolute;top:50%;left:4px;width:4px;height:4px;margin-top:-2px;border-radius:50%;background:#1d1f25;z-index:2}
+.disp-tab .pl{height:auto;bottom:calc(var(--sob) * .5);padding:28px 4% 10px;background:linear-gradient(0deg,#000c 35%,#0000);opacity:0;transition:opacity .35s}
+.disp-tab:hover .pl,.disp-tab.pausado .pl,.disp-tab .pl:focus-within,.disp-tab.buscando .pl{opacity:1}
+.disp-tab .som-vid{bottom:calc(var(--sob) * .5 + 18px)}
+.disp-tab:hover .som-vid{opacity:0}
+.nav.tab .cel-bt{left:auto;top:-5px;width:6%;height:3px;border-radius:2px 2px 0 0}
+.nav.tab .cel-mais{right:12%}.nav.tab .cel-menos{right:19.5%}
+.cel-bt:active{translate:0 0}
+@media (min-width:1000px){.it.disp-tab .nav.tab{width:min(66vw,110vh);height:auto}}
+@media (max-width:999px){.it.disp-tab .nav.tab{width:100%}}
+.pl-bts .pl-cheia{position:absolute;right:0;width:26px;height:26px}
+.pl-bts{position:relative}
+.pl-bts .pl-cheia svg{width:15px;height:15px}
+/* tela cheia: o vídeo ocupa a tela inteira, controles por baixo */
+.tela:fullscreen,.tela:-webkit-full-screen{position:fixed;inset:0;border-radius:0;width:100vw;height:100vh;--sob:0px}
+.tela:fullscreen video,.tela:-webkit-full-screen video{top:0!important;height:100%;width:100%;max-height:none;aspect-ratio:auto;object-fit:contain}
+.tela:fullscreen .pl{height:auto;bottom:0;padding:40px max(4vw,24px) 22px;background:linear-gradient(0deg,#000d 40%,#0000);opacity:1;font-size:.8rem}
+.tela:fullscreen .pl-bts button{width:40px;height:40px}.tela:fullscreen .pl-bts .pl-play{width:50px;height:50px}
+.tela:fullscreen .pl-bts svg{width:22px;height:22px}
+.tela:fullscreen .som-vid{display:none}
+.cheia .pl-cheia svg path{d:path("M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5")}
+.nav.tab .tela{position:absolute;overflow:hidden;background:#000;container-type:size;z-index:1;--hw:.5625;--sob:max(0px,calc(100cqh - 100cqw * var(--hw)))}
+.nav.tab .tela video{position:absolute;left:0;width:100%;height:auto;max-height:100%;object-fit:contain;border-radius:0;background:#000;cursor:pointer}
+/* (16/12 i) Media Portal: nome maior (era uma linha só e parecia pequeno) */
+body.mp-pg .proj .info h1{font-size:clamp(3.4rem,6.4vw,7.4rem);line-height:.98}
+.it.txt.fecho p:not(.eyebrow){font-size:clamp(.95rem,1.05vw,1.1rem)!important;color:var(--mut)!important;line-height:1.55!important}
+/* (16/12 j) marca Media Portal: logo empilhado ficava pequeno; maior */
+body[data-marca="media-portal"] .marca-head.com3d h1 .palavra{height:clamp(96px,12.5vw,200px)}

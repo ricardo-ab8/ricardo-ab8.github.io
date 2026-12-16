@@ -114,6 +114,9 @@
     const tem = hdr.classList.contains('some'); if (acum > 40 && !tem) hdr.classList.add('some'); else if (acum < -30 && tem) hdr.classList.remove('some');   // (16/12) não reaplica
   };
   addEventListener('scroll', () => { const y = lenis ? lenis.animatedScroll : scrollY; direcao(y - ultimoY);   /* (16/12) lenis guarda a posição: ler scrollY aqui forçava recalcular a página a cada quadro */ ultimoY = y; if (hdr.classList.contains('topo') !== (y < 40)) hdr.classList.toggle('topo', y < 40); }, { passive: true });
+  // (16/12) rolando: a página não responde ao mouse (sem teste de "o que está sob o cursor" e sem hover dos cards a cada quadro); volta 160 ms depois de parar
+  { const alvoPE = document.querySelector('main'); let tRol = 0, rol = false;
+    if (alvoPE) addEventListener('scroll', () => { if (!rol) { rol = true; alvoPE.style.pointerEvents = 'none'; } clearTimeout(tRol); tRol = setTimeout(() => { rol = false; alvoPE.style.pointerEvents = ''; }, 160); }, { passive: true }); }
   addEventListener('wheel', (e) => { if (document.body.classList.contains('pg-proj')) direcao(e.deltaY + e.deltaX); }, { passive: true });
   hdr.classList.add('topo');
   // páginas de projeto/marca: botão "Voltar" no centro do cabeçalho (faz o mesmo que o Voltar da página, com a volta animada)

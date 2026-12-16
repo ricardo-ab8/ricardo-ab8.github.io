@@ -44,9 +44,12 @@
       if (r !== b.r) st.rotate = b.r = r; if (e !== b.e) st.scale = b.e = e; if (t !== b.t) st.translate = b.t = t;
     }
   };
-  let tp = performance.now();
+  let tp = performance.now(), media = 16, lentos = 0, desligado = false;
   const passo = (t) => {
-    const T = Math.min(0.05, Math.max(0.001, (t - tp) / 1000)); tp = t;
+    const dtq = t - tp, T = Math.min(0.05, Math.max(0.001, dtq / 1000)); tp = t;
+    // (16/12) qualidade automática: se o aparelho não dá conta (quadros lentos seguidos enquanto rola), o cilindro desliga e a rolagem fica lisa
+    if (ligado && dtq < 200) { media += (dtq - media) * 0.08; if (media > 26) lentos++; else lentos = Math.max(0, lentos - 1); }
+    if (lentos > 45) { desligado = true; for (const b of blocos) { const st = b.el.style; st.rotate = st.scale = st.translate = ''; } return; }
     vel *= Math.exp(-T * 9);
     const alvo = Math.max(-MAXV, Math.min(MAXV, vel * 0.0035));
     const w = 2 * Math.PI * 1.6, z = 0.36;                     // 1,6 Hz, amortecimento baixo → passa e volta

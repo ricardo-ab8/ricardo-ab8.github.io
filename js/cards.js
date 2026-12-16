@@ -352,6 +352,10 @@
     if (en.isIntersecting && !a.classList.contains('vis')) a.classList.add('vis');
   }), { rootMargin: '0px 0px 12% 0px' });   // começa um pouco antes de o card entrar na tela
   cards.forEach((a) => { a.removeAttribute('data-rv'); vis.observe(a); });
+  // (16/12) a imagem do card é decodificada antes de ele chegar na tela (antes decodificava no quadro em que aparecia: tranco na entrada)
+  const decod = new IntersectionObserver((es) => es.forEach((en) => { if (!en.isIntersecting) return; decod.unobserve(en.target);
+    en.target.querySelectorAll('img').forEach((im) => { im.loading = 'eager'; if (im.decode) im.decode().catch(() => {}); }); }), { rootMargin: '120% 0px' });
+  cards.forEach((a) => decod.observe(a));
   // a entrada só se repete depois que a seção inteira de trabalhos saiu da tela (rolar dentro dela não reinicia)
   const grades = new Set(cards.map((a) => a.closest('section') || a.parentElement));
   const saida = new IntersectionObserver((es) => es.forEach((en) => {
@@ -409,7 +413,7 @@
     for (let i = 1; i < 300; i++) { m.passo(T, 1); t += T; if (i % 2 === 0) pts.push([t, m.y]); if (Math.abs(m.y - 1) < 0.0015 && Math.abs(m.yd) < 0.02) break; }
     const fim = t + T, w = g.w || g.el.offsetWidth;
     const qd = (y, off) => { const o = Math.max(0, y), sx = Math.max(0.002, o), sy = 1 + Math.max(0, 1 - o) * 0.06, tx = -g.lado * w * (1 - sx) / 2;
-      return { transform: `translateX(${tx.toFixed(1)}px) scale(${sx.toFixed(4)},${sy.toFixed(4)})`, opacity: Math.min(1, 0.35 + o * 0.65 / 0.85), offset: off }; };
+      return { translate: `${tx.toFixed(1)}px 0px`, scale: `${sx.toFixed(4)} ${sy.toFixed(4)}`, opacity: Math.min(1, 0.35 + o * 0.65 / 0.85), offset: off }; };   // (16/12) translate/scale somam com o transform da gelatina (antes a entrada substituía o transform e o card pulava no fim)
     const k = pts.map(([tt, y]) => qd(y, tt / fim)); k.push(qd(1, 1));
     if (g.anim) g.anim.cancel();
     g.el.style.borderRadius = '15px'; if (g.u) g.u.br = '15px';
@@ -437,7 +441,7 @@
       const tr = `perspective(1400px) translateX(${tx.toFixed(1)}px) rotateX(${abre}deg) scale(${(sx * (1 + Ac * 0.07)).toFixed(4)},${(sy * est).toFixed(4)})`;
       const br = `${(15 + fino * 40).toFixed(1)}px / ${(15 + fino * 20).toFixed(1)}px`, op = Math.min(1, 0.35 + o * 0.65 / 0.85).toFixed(3);
       let cp = '';
-      if (A > 0.01 && g.w) {
+      if (false && A > 0.01 && g.w) {   // (16/12) curva das laterais desligada: o clip-path redesenhava a imagem a cada quadro ao rolar
         const W2 = g.w, H2 = g.h, c = Ac * W2 * 0.035, r = 15;   // as quinas saem (o card alarga 7%) e o meio das laterais volta ao lugar: curva nos dois lados
         cp = `path('M${r},0 L${W2 - r},0 Q${W2},0 ${W2},${r} Q${(W2 - c * 2).toFixed(1)},${H2 / 2} ${W2},${H2 - r} Q${W2},${H2} ${W2 - r},${H2} L${r},${H2} Q0,${H2} 0,${H2 - r} Q${(c * 2).toFixed(1)},${H2 / 2} 0,${r} Q0,0 ${r},0 Z')`;
       }
