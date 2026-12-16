@@ -436,6 +436,10 @@
   // entortando para o lado do card vizinho e com um pouco de blur, até o card encher a tela; no fim, preto rápido
   // e a página do projeto abre saindo do preto.
   const ease = 'cubic-bezier(.7,0,.25,1)';
+  // (15/12) passou o mouse no card: a página dele já começa a baixar, para o preto entre as páginas durar menos
+  const pre = new Set();
+  cards.forEach((a) => a.addEventListener('pointerenter', () => { const h = a.href; if (pre.has(h)) return; pre.add(h);
+    const l = document.createElement('link'); l.rel = 'prefetch'; l.href = h; document.head.appendChild(l); }, { passive: true }));
   cards.forEach((a) => a.addEventListener('click', (e) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
     e.preventDefault(); e.stopPropagation();
@@ -459,7 +463,7 @@
     // o que fica fixo por cima (cabeçalho, fita) some junto
     document.querySelectorAll('.hdr, .gl-fita, .menu, .prox-barra').forEach((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: dur * 0.5, easing: 'ease-in', fill: 'forwards' }));
     const veu = document.createElement('div'); veu.className = 'veu-volta'; veu.style.opacity = '0'; document.body.append(veu);
-    veu.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: dur - 230, easing: 'ease-in', fill: 'forwards' });
+    veu.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 620, delay: dur - 600, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' });   // (15/12) preto entra devagar, junto com o fim do zoom
     try {
       sessionStorage.setItem('rs-zoom', src); sessionStorage.setItem('rs-zoom-rot', String(rot));
       // pilha de origens (uma por página aberta): o Voltar de cada página sabe exatamente para onde e para qual card volta

@@ -1498,3 +1498,6 @@ html.claro .sb-nevoa{background:radial-gradient(closest-side,rgba(40,90,200,.09)
 .proc ol.em-linha li,.proc ol.em-linha li:first-child{color:inherit;border-top-color:var(--line);cursor:default;transition:color .35s ease,border-color .35s ease}
 .proc ol.em-linha li.ativo{color:var(--or);border-top-color:var(--or)}
 @media (max-width:760px){.proc ol.em-linha{grid-template-columns:repeat(2,1fr);row-gap:1.4rem}.proc ol.em-linha li{font-size:max(.95rem,3.6vw);white-space:normal}.ambiente .proc h2.h-xl{grid-column:1/-1;font-size:8.6vw!important}}
+
+/* (15/12 f) véu do zoom no mesmo preto da casca (eram dois pretos: piscava no meio da troca) */
+.veu-volta{background:#05070c}

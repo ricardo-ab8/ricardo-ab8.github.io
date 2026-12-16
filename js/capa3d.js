@@ -95,7 +95,7 @@ function iniciar() {
     disco: new THREE.CylinderGeometry(R * 0.95, R * 0.95, R * 0.45, 48),
   };
   const CONJUNTOS = [['esfera'], ['esfera', 'capsula', 'rosca'], ['cruz', 'cubo'], ['gema', 'octo', 'cone'], ['cilindro', 'disco', 'estrela'], ['esfera', 'capsula', 'rosca', 'cubo', 'cruz', 'cilindro', 'cone', 'gema', 'octo', 'estrela', 'disco']];
-  let conjunto = 0;
+  let conjunto = CONJUNTOS.length - 1;   // (15/12) começa já com todas as formas misturadas (antes: só bolas)
   const fazForma = (nome, mat) => {
     let f;
     if (nome === 'cruz') { f = new THREE.Group(); for (const [x, z] of [[0, 0], [Math.PI / 2, 0], [0, Math.PI / 2]]) { const k = new THREE.Mesh(cil, mat); k.rotation.set(x, 0, z); f.add(k); } }
@@ -113,7 +113,7 @@ function iniciar() {
     } };
   for (let i = 0; i < N; i++) {
     const mat = MAT[sorteio[Math.floor(Math.random() * sorteio.length)]];
-    const m = new THREE.Group(), forma = fazForma('esfera', mat); m.add(forma);
+    const m = new THREE.Group(), forma = fazForma(CONJUNTOS[conjunto][i % CONJUNTOS[conjunto].length], mat); m.add(forma);
     m.position.set((Math.random() - 0.5) * 10, 9 + Math.random() * 8, (Math.random() - 0.5) * 3);
     scene.add(m);
     const ang = i * 2.399, rr = Math.sqrt((i + 0.5) / N);   // lugares num aglomerado denso (espiral), enchendo o quadro

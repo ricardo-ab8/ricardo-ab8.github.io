@@ -191,5 +191,13 @@ function iniciar() {
     }
     r.render(scene, cam);
   }
+  // (15/12) aquecimento: compilar os materiais metálicos (com sombra e corte) na 1ª aparição travava a rolagem ~0,6 s.
+  // Agora eles compilam em paralelo logo depois que a página carrega, e um desenho de teste (fora da tela) termina o serviço.
+  const aquece = async () => {
+    try { mede(); cam.position.set(0.4, 0.9, 9.2); cam.lookAt(0, 0, 0); kit.updateMatrixWorld(); if (r.compileAsync) await r.compileAsync(scene, cam); } catch {}
+    const ocioso = window.requestIdleCallback || ((f) => setTimeout(f, 200));
+    ocioso(() => { if (!vis) try { r.render(scene, cam); } catch {} }, { timeout: 2000 });
+  };
+  if (document.readyState === 'complete') setTimeout(aquece, 600); else addEventListener('load', () => setTimeout(aquece, 600), { once: true });
   requestAnimationFrame(quadro);
 }

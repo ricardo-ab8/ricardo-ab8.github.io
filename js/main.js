@@ -306,7 +306,10 @@
     const veu = document.createElement('div'); veu.className = 'veu-volta'; document.body.appendChild(veu);
     document.documentElement.classList.remove('cz', 'cz-escuro');
     entrar();
-    quandoPronto(() => { veu.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: 'cubic-bezier(.45,0,.25,1)', fill: 'forwards' }).onfinish = () => veu.remove(); });
+    // (15/12) não espera a página inteira carregar (ficava muito tempo no preto): no máximo 0,15 s; o preto sai devagar, no compositor
+    { let foi = false; const sai = () => { if (foi) return; foi = true; requestAnimationFrame(() => requestAnimationFrame(() => {
+        veu.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, easing: 'cubic-bezier(.33,0,.2,1)', fill: 'forwards' }).onfinish = () => veu.remove(); })); };
+      if (document.readyState === 'complete') sai(); else { addEventListener('load', sai, { once: true }); setTimeout(sai, 150); } }
   }
   else if (store.get('rs-troca')) {
     // CHEGADA pelo menu/links: tela escura com o logo RAB8 no centro enchendo de laranja conforme a página carrega;
