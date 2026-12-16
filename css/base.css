@@ -1643,3 +1643,140 @@ body[data-marca="media-portal"] .marca-head.com3d h1 .palavra{height:clamp(96px,
 @media (min-width:1000px){.pg-proj .it.kit3d.dif3d{width:360vw}}
 @media (max-width:999px){.it.kit3d.dif3d{height:380vh}}
 .dif3d .k3-palco canvas{opacity:0;transition:opacity 1s var(--ease)}.dif3d.ok .k3-palco canvas{opacity:1}
+
+/* ===================== (16/12) identidades próprias dos projetos da Pavoni ===================== */
+/* ---- Mini escavadeira: "obra compacta" — amarelo de máquina + preto de sinalização, cotas de medida; verde Pavoni só no detalhe */
+body.pj-mini[data-marca]{--bg:#0d0d0a;--card:#16150f;--line:#3a3418;--or:#ffc20e;--mx:#ffc20e;--mxp:#0d0d0a;background:var(--bg)}
+body.pj-mini main.proj{background-image:linear-gradient(#ffc20e0a 1px,transparent 1px),linear-gradient(90deg,#ffc20e0a 1px,transparent 1px);background-size:56px 56px}
+body.pj-mini .info h1{color:var(--mx)}
+.mx-fita{height:22px;flex:none;background:repeating-linear-gradient(-45deg,var(--mxp) 0 16px,var(--mx) 16px 32px);margin-inline:calc(-1 * clamp(26px,3vw,48px))}
+.it.mx-cota{background:var(--mx);color:var(--mxp);display:flex;flex-direction:column;justify-content:space-between;gap:2vh;padding:0 clamp(26px,3vw,48px)}
+.mx-cota .eyebrow{color:var(--mxp);opacity:.7}
+.mx-cota .disp{margin:0;font-size:clamp(2.6rem,5vw,6rem);line-height:.92;text-transform:uppercase}
+.mx-cota p{margin:0;font-size:1.02rem;line-height:1.5;max-width:30em}
+.mx-cota .mx-corpo{display:flex;flex-direction:column;gap:2.4vh}
+.mx-medida{position:relative;height:clamp(90px,16vh,170px);display:flex;align-items:stretch;justify-content:space-between}
+.mx-parede{width:30%;background:repeating-linear-gradient(45deg,var(--mxp) 0 3px,transparent 3px 12px);border:3px solid var(--mxp);transition:translate 1.6s cubic-bezier(.65,0,.35,1) .35s}
+.mx-cota.ent .mx-parede.l{translate:22% 0}.mx-cota.ent .mx-parede.r{translate:-22% 0}
+.mx-linha{position:absolute;left:30%;right:30%;top:50%;height:0;border-top:2px solid var(--mxp);transition:left 1.6s cubic-bezier(.65,0,.35,1) .35s,right 1.6s cubic-bezier(.65,0,.35,1) .35s}
+.mx-cota.ent .mx-linha{left:36.6%;right:36.6%}
+.mx-linha::before,.mx-linha::after{content:"";position:absolute;top:-7px;width:0;height:0;border:6px solid transparent}
+.mx-linha::before{left:-2px;border-right:9px solid var(--mxp);border-left:0}.mx-linha::after{right:-2px;border-left:9px solid var(--mxp);border-right:0}
+.mx-m{position:absolute;left:50%;bottom:8px;translate:-50% 0;font:800 clamp(1rem,1.6vw,1.5rem)/1 var(--disp,inherit);white-space:nowrap;font-variant-numeric:tabular-nums}
+.it.mx-usos{background:transparent;display:flex;flex-direction:column;justify-content:center;gap:2vh}
+.mx-usos .mx-cab{display:flex;align-items:baseline;justify-content:space-between;gap:2vw}
+.mx-usos .mx-cab .disp{margin:0;font-size:clamp(2rem,3.4vw,3.8rem);line-height:.95;text-transform:uppercase;color:var(--mx)}
+.mx-usos .mx-cab p{margin:0;max-width:24em;color:#b9b6a6;font-size:.98rem;line-height:1.45}
+.mx-grade{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.mx-uso{position:relative;margin:0;aspect-ratio:560/382;background:#000;overflow:hidden}
+.mx-uso video,.mx-uso img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.mx-uso::before,.mx-uso::after{content:"";position:absolute;width:22px;height:22px;border:3px solid var(--mx);z-index:2;pointer-events:none}
+.mx-uso::before{left:8px;top:8px;border-right:0;border-bottom:0}.mx-uso::after{right:8px;bottom:8px;border-left:0;border-top:0}
+.mx-uso figcaption{position:absolute;left:0;bottom:0;z-index:2;display:flex;align-items:center;gap:.6em;padding:.55em .9em;background:var(--mx);color:var(--mxp);font:700 .74rem/1 var(--body);letter-spacing:.08em;text-transform:uppercase}
+.mx-uso figcaption b{font-variant-numeric:tabular-nums}
+.it.mx-motion{background:#16150f;border:1px solid #3a3418;display:flex;flex-direction:column;justify-content:center;gap:2.2vh;padding:clamp(26px,3vw,48px)}
+.mx-motion .eyebrow{color:var(--mx)}
+.mx-motion .disp{margin:0;font-size:clamp(1.9rem,2.8vw,3.2rem);line-height:.98;text-transform:uppercase}
+.mx-motion p{margin:0;color:#c9c6b6;line-height:1.55}
+.mx-motion .p-tags li{background:#0d0d0a;color:var(--mx);border:1px solid #3a3418}.mx-motion .p-tags li:nth-child(3){background:#48ff00;color:#04140a;border-color:#48ff00}
+.mx-player{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border:2px solid #3a3418;background:#0d0d0a}
+.mx-player .bar{height:6px;background:#2a2716;position:relative;overflow:hidden}
+.mx-player .bar i{position:absolute;inset:0;background:var(--mx);transform-origin:left;animation:mx-bar 6s linear infinite}
+@keyframes mx-bar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.mx-player .ctl{display:flex;gap:14px;color:var(--mx);font:700 .9rem/1 var(--body);letter-spacing:.1em}
+.mx-player .ctl span:last-child{margin-left:auto;color:#48ff00}
+body.pj-mini .it.txt.fecho .disp{color:var(--mx)}
+@media (min-width:1000px){
+  body.pg-proj .faixa > .it.mx-cota{width:min(80vh,54vw);height:100vh;margin-block:-13vh;border-radius:0!important;padding-top:max(10vh,80px);padding-bottom:0}
+  body.pg-proj .faixa > .it.mx-cota .mx-fita.t{margin-top:calc(-1 * max(10vh,80px))}
+  body.pg-proj .faixa > .it.mx-usos{width:min(170vh,110vw)}
+  body.pg-proj .faixa > .it.mx-motion{width:min(66vh,40vw)}
+  .pg-proj .it.kit3d.mx3d{width:340vw}
+}
+@media (max-width:999px){
+  .it.mx-cota{min-height:92vh}.mx-grade{grid-template-columns:1fr 1fr}.mx-usos .mx-cab{flex-direction:column}
+  .it.kit3d.mx3d{height:360vh}
+}
+.mx3d .k3-palco{background:radial-gradient(60% 70% at 62% 58%,#2a2613 0%,#15140c 55%,#0b0b08 100%)}
+.mx3d .k3-passo .eyebrow{color:var(--mx)}
+.mx3d .k3-cota{position:absolute;left:0;top:0;pointer-events:none;font:800 clamp(1rem,1.5vw,1.4rem)/1 var(--body);color:var(--mx);white-space:nowrap;opacity:0;font-variant-numeric:tabular-nums;text-shadow:0 2px 12px #000}
+.mx3d canvas{opacity:0;transition:opacity 1s}.mx3d.ok canvas{opacity:1}
+
+/* ---- Kit camisa e pistão: "o coração do motor" — monitor cardíaco verde, aço e calor do desgaste; Inova Pro com as cores da caixa */
+body.pj-cp[data-marca]{--bg:#07090a;--card:#0e1214;--line:#1e2a2a;--cp-aco:#c9ced4;--cp-q:#ff5a1f;--cp-v:#48ff00}
+body.pj-cp main.proj{background-image:radial-gradient(#48ff0010 1px,transparent 1.4px);background-size:22px 22px}
+.it.cp-pulso{background:#030605;display:flex;flex-direction:column;justify-content:center;gap:2.4vh;padding:clamp(26px,3vw,48px);background-image:linear-gradient(#48ff0012 1px,transparent 1px),linear-gradient(90deg,#48ff0012 1px,transparent 1px);background-size:32px 32px}
+.cp-pulso .eyebrow{color:var(--cp-v)}
+.cp-pulso .disp{margin:0;font-size:clamp(2.4rem,4.4vw,5.4rem);line-height:.94}
+.cp-pulso .disp em{font-style:normal;color:var(--cp-v)}
+.cp-pulso p{margin:0;color:#a9b3ad;max-width:30em;line-height:1.5}
+.cp-ecg{position:relative;height:clamp(90px,17vh,170px)}
+.cp-ecg svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.cp-ecg path{fill:none;stroke:var(--cp-v);stroke-width:3;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 0 6px #48ff00aa);stroke-dasharray:1 0}
+.cp-ecg .rastro{stroke-dasharray:var(--L) var(--L);animation:cp-ecg 2.6s linear infinite}
+.cp-ecg .fundo{opacity:.14;filter:none}
+@keyframes cp-ecg{from{stroke-dashoffset:var(--L)}to{stroke-dashoffset:calc(-1 * var(--L))}}
+.cp-bpm{display:flex;align-items:center;gap:.6em;font:800 1rem/1 var(--body);letter-spacing:.08em;color:var(--cp-v)}
+.cp-bpm i{width:14px;height:14px;background:var(--cp-v);border-radius:50%;box-shadow:0 0 12px #48ff00;animation:cp-bate 1.3s ease-in-out infinite}
+@keyframes cp-bate{0%,100%{scale:.7}12%{scale:1.35}24%{scale:.85}36%{scale:1.15}}
+.it.cp-pecas{background:#f3f4f2;color:#111416;display:flex;flex-direction:column;justify-content:center;gap:2.6vh;padding:clamp(26px,3vw,48px)}
+.cp-pecas .cp-cab{display:flex;justify-content:space-between;align-items:flex-end;gap:2vw;border-bottom:2px solid #111416;padding-bottom:1.6vh}
+.cp-pecas .eyebrow{color:#2a7a00}
+.cp-pecas .disp{margin:0;font-size:clamp(2rem,3.4vw,3.8rem);line-height:.95}
+.cp-pecas .cp-cab p{margin:0;max-width:22em;font-size:.95rem;line-height:1.45;color:#3c4246}
+.cp-linha{display:grid;grid-template-columns:1.25fr .8fr 1fr 1fr .9fr;gap:18px;align-items:end}
+.cp-peca{margin:0;display:flex;flex-direction:column;gap:10px}
+.cp-peca .ft{height:clamp(140px,30vh,330px);display:flex;align-items:flex-end;justify-content:center}
+.cp-peca img{max-width:100%;max-height:100%;object-fit:contain;mix-blend-mode:multiply;transition:translate .9s cubic-bezier(.16,1,.3,1),opacity .7s}
+.cp-peca figcaption{display:flex;flex-direction:column;gap:3px;border-top:1px solid #c9ccc8;padding-top:8px}
+.cp-peca figcaption b{font:800 .92rem/1.1 var(--body);text-transform:uppercase;letter-spacing:.04em}
+.cp-peca figcaption span{font-size:.8rem;color:#5b6266;line-height:1.35}
+.cp-pecas:not(.ent) .cp-peca img{translate:0 30px;opacity:0}
+.cp-pecas .cp-peca:nth-child(2) img{transition-delay:.08s}.cp-pecas .cp-peca:nth-child(3) img{transition-delay:.16s}.cp-pecas .cp-peca:nth-child(4) img{transition-delay:.24s}.cp-pecas .cp-peca:nth-child(5) img{transition-delay:.32s}
+.it.cp-sintomas{background:#0e1214;display:flex;flex-direction:column;justify-content:center;gap:3vh;padding:clamp(26px,3vw,48px)}
+.cp-sintomas .eyebrow{color:var(--cp-q)}
+.cp-sintomas .disp{margin:0;font-size:clamp(2rem,3.4vw,3.8rem);line-height:.95}
+.cp-sintomas > p{margin:0;color:#a9b0b4;max-width:32em;line-height:1.5}
+.cp-gauges{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.cp-g{margin:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 10px 16px;background:#07090a;border:1px solid #1e2a2a}
+.cp-g svg{width:100%;max-width:200px;height:auto;overflow:visible}
+.cp-g .arco{fill:none;stroke:#1e2a2a;stroke-width:12}
+.cp-g .calor{fill:none;stroke:url(#cpq);stroke-width:12}
+.cp-g .ag{transform-origin:100px 100px;transition:rotate 1.8s cubic-bezier(.5,0,.2,1.25) .3s}
+.cp-g .ag line{stroke:#fff;stroke-width:4;stroke-linecap:round}
+.cp-g figcaption{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.cp-g figcaption b{font:800 1.5rem/1 var(--body);color:var(--cp-q);font-variant-numeric:tabular-nums}
+.cp-g figcaption span{font:600 .74rem/1.2 var(--body);text-transform:uppercase;letter-spacing:.08em;color:#cfd5d8}
+.it.cp-inova{background:#0b0b0b;color:#fff;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:2vw;padding:0 clamp(26px,3vw,48px) 0 0;overflow:hidden}
+.cp-inova .cx{height:100%;background:linear-gradient(115deg,#0b0b0b 0 38%,#f5a623 38% 100%);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.cp-inova .cx img{height:86%;width:auto;object-fit:contain;filter:drop-shadow(0 30px 40px #0009);rotate:-4deg;transition:rotate 1.2s cubic-bezier(.16,1,.3,1),translate 1.2s cubic-bezier(.16,1,.3,1)}
+.cp-inova:not(.ent) .cx img{rotate:8deg;translate:0 8%}
+.cp-inova .tx{display:flex;flex-direction:column;gap:2vh}
+.cp-inova .eyebrow{color:#f5a623}
+.cp-inova .disp{margin:0;font-size:clamp(2rem,3.4vw,3.8rem);line-height:.95}
+.cp-inova .disp em{font-style:normal;color:#f5a623}
+.cp-inova p{margin:0;color:#bdbdbd;line-height:1.5;max-width:26em}
+@media (min-width:1000px){
+  body.pg-proj .faixa > .it.cp-pulso{width:min(92vh,58vw);height:100vh;margin-block:-13vh;border-radius:0!important;padding-top:max(12vh,90px)}
+  body.pg-proj .faixa > .it.cp-pecas{width:min(170vh,108vw);height:100vh;margin-block:-13vh;border-radius:0!important;padding-top:max(12vh,90px);padding-bottom:7vh}
+  body.pg-proj .faixa > .it.cp-sintomas{width:min(96vh,62vw)}
+  body.pg-proj .faixa > .it.cp-inova{width:min(130vh,84vw);height:100vh;margin-block:-13vh;border-radius:0!important}
+}
+@media (max-width:999px){
+  .it.cp-pulso,.it.cp-pecas,.it.cp-sintomas{min-height:80vh}
+  .cp-linha{grid-template-columns:1fr 1fr}.cp-pecas .cp-cab{flex-direction:column;align-items:flex-start}
+  .cp-gauges{grid-template-columns:1fr}.it.cp-inova{grid-template-columns:1fr;padding:0 0 28px}.cp-inova .cx{height:52vh}.cp-inova .tx{padding:0 24px}
+}
+.mx3d .k3-palco::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#0b0b08e6 0%,#0b0b08aa 28%,transparent 48%)}
+.mx3d .k3-passos,.mx3d .k3-pe,.mx3d .k3-cota{z-index:2}
+@media (max-width:999px){.mx3d .k3-palco::after{background:linear-gradient(180deg,#0b0b08e6 0%,#0b0b0899 30%,transparent 50%)}}
+@media (min-width:1000px){body.pg-proj .faixa > .it.cp-sintomas{width:min(104vh,66vw);height:100vh;margin-block:-13vh;border-radius:0!important;padding-top:max(12vh,90px)}}
+.cp-g figcaption b{font-size:1.25rem}
+.cp-inova .cx img{height:82%;filter:drop-shadow(0 40px 50px #000c)}
+.cp-inova .cx{position:relative;background:radial-gradient(55% 50% at 50% 62%,#5a3c06 0%,#1c1404 55%,#0b0b0b 100%)}
+.cp-inova .cx::before{content:"";position:absolute;left:58%;top:-10%;width:14%;height:120%;background:#f5a623;rotate:18deg;opacity:.9}
+.cp-inova .cx img{position:relative;z-index:1}
+@media (max-width:999px){.cp-pulso .disp{font-size:clamp(1.8rem,8.4vw,3rem);overflow-wrap:anywhere}.mx-cota .disp,.cp-inova .disp,.cp-sintomas .disp,.cp-pecas .disp{font-size:clamp(1.8rem,8.4vw,3rem)}}
+@media (min-width:1000px){.cp-pulso .disp{font-size:clamp(2rem,min(4.2vw,6.2vh),5.2rem)}}
+@media (min-width:1000px) and (max-height:680px){.it.camadas .cap-cam span{font-size:.72rem;line-height:1.28}.it.camadas .cap-cam b{font-size:.74rem}}
+@media (min-width:1000px) and (max-height:680px){.it.camadas .cam .v{height:min(34vh,420px,calc(100vh - 445px))}.it.camadas .cap-cam{width:calc(min(34vh,420px,calc(100vh - 445px)) * .5625)}}

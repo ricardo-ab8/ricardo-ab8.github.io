@@ -281,7 +281,7 @@
 
   // (16/12) encaixe na altura da tela (notebook): o bloco de texto que não cabe na altura encolhe por inteiro, na proporção
   // (zoom nas peças de texto; vídeo, canvas e iframe ficam no tamanho). Refaz ao mudar o tamanho da janela.
-  const PULA = '.disp-cel,.disp-nav,.prox,.kit3d,.camadas,.marca-mural';
+  const PULA = '.disp-cel,.disp-nav,.prox,.kit3d,.camadas,.marca-mural,.cp-inova';
   const midia = (c) => c.matches('iframe,canvas,video') || !!c.querySelector('iframe,canvas,video');
   const encaixe = () => {
     fx.querySelectorAll(':scope > .it').forEach((b) => {
