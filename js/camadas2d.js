@@ -75,8 +75,9 @@ function iniciar() {
 
   const vids = [];   // {v, cena}
   const video = (nome, ci) => {
-    const v = document.createElement('video'); Object.assign(v, { muted: true, loop: true, playsInline: true, preload: ci < 2 ? 'auto' : 'metadata', crossOrigin: 'anonymous' });
-    v.src = base + nome; v.setAttribute('muted', ''); vids.push({ v, ci });
+    // (16/12) nada baixa antes da hora: as camadas entram numa fila (depois do vídeo principal), uma cena por vez
+    const v = document.createElement('video'); Object.assign(v, { muted: true, loop: true, playsInline: true, preload: 'none', crossOrigin: 'anonymous' });
+    v.dataset.src = base + nome; v.setAttribute('muted', ''); vids.push({ v, ci });
     const t = new THREE.VideoTexture(v); t.colorSpace = THREE.NoColorSpace; t.minFilter = THREE.LinearFilter; return { t, v };
   };
   // malhas de todas as cenas; ordem de desenho pela profundidade
@@ -86,6 +87,20 @@ function iniciar() {
     const o = new THREE.Mesh(geo, m); o.renderOrder = Math.round((z + 1) * 10) + ci; grupo.add(o);
     return { o, m, z, v, tipo, rot, ae, li };
   }));
+  // ---------- (16/12) carga em fila: cena por cena; uma cena só toca quando TODAS as camadas dela já têm dados para tocar sem parar
+  const pronta = CENAS.map(() => false), pedida = CENAS.map(() => false);
+  const espera = (v) => new Promise((ok) => { if (v.readyState >= 4) return ok();
+    const f = () => { v.removeEventListener('canplaythrough', f); clearTimeout(t); ok(); }; const t = setTimeout(f, 12000); v.addEventListener('canplaythrough', f); });
+  const carregaCena = (ci) => { if (pedida[ci]) return filaCarga; pedida[ci] = true;
+    const vs = M[ci].map((L) => L.v);
+    return (filaCarga = filaCarga.then(() => { vs.forEach((v) => { v.preload = 'auto'; v.src = v.dataset.src; v.load(); }); return Promise.all(vs.map(espera)); }).then(() => { pronta[ci] = true; })); };
+  let filaCarga = Promise.resolve(), cargaIniciada = false;
+  const iniciaCarga = () => { if (cargaIniciada) return; cargaIniciada = true; for (let i = 0; i < CENAS.length; i++) carregaCena(i); };
+  // espera o vídeo principal da página carregar antes (ou 6 s, ou o bloco chegar perto)
+  { const vp = document.querySelector('.disp-cel video, .disp-tab video');
+    if (vp && !vp.dataset.baixado) { vp.addEventListener('rs-baixado', iniciaCarga, { once: true }); setTimeout(iniciaCarga, 30000); } else iniciaCarga();
+    new IntersectionObserver(([e]) => { if (e.isIntersecting) iniciaCarga(); }, { rootMargin: '0px 60% 0px 60%' }).observe(bloco); }
+  window.RS_JD = { estado: () => M.map((c, ci) => ({ pronta: pronta[ci], tocando: c.filter((L) => !L.v.paused).length, rs: c.map((L) => L.v.readyState).join(''), t: c.map((L) => L.v.currentTime.toFixed(2)).join('/') })) };
   // sombra suave embaixo
   const sombra = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false,
     vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -166,9 +181,18 @@ function iniciar() {
     ae.style.opacity = clamp(abre * 1.5 - 0.2).toFixed(3);
 
     // vídeos: só a cena atual e a vizinha tocam
-    for (const { v, ci } of vids) {
-      const quer = pesos[ci] > 0.001 || Math.abs(ci - s) < 1.2;
-      if (quer && v.paused) { v.preload = 'auto'; v.play().catch(() => {}); } else if (!quer && !v.paused) v.pause();
+    // (16/12) só toca a cena que está na tela (e a vizinha durante a troca), e só quando já carregou; as camadas começam juntas
+    for (let ci = 0; ci < N; ci++) {
+      const quer = pesos[ci] > 0.001 && pronta[ci], vs = M[ci];
+      if (pesos[ci] > 0.001 && !pronta[ci] && cargaIniciada) carregaCena(ci);
+      if (quer && vs[0].v.paused) { vs.forEach((L) => { L.v.currentTime = 0; }); vs.forEach((L) => L.v.play().catch(() => {})); }
+      else if (!quer && !vs[0].v.paused) vs.forEach((L) => L.v.pause());
+      if (quer) {   // mantém as camadas no mesmo quadro do recorte: ajuste fino na velocidade, salto só se escorregar muito
+        const mestre = (vs.find((L) => L.tipo === 'recorte') || vs[0]).v, dur = mestre.duration || 0;
+        for (const L of vs) { if (L.v === mestre) continue; let d = L.v.currentTime - mestre.currentTime; if (dur && Math.abs(d) > dur / 2) d -= Math.sign(d) * dur;
+          if (Math.abs(d) > 0.25) { L.v.currentTime = mestre.currentTime; L.v.playbackRate = 1; }
+          else { const pr = Math.abs(d) > 0.03 ? Math.max(0.9, Math.min(1.1, 1 - d * 2)) : 1; if (L.v.playbackRate !== pr) L.v.playbackRate = pr; } }
+      }
     }
     const vc = M[cur].find((L) => L.tipo === 'recorte').v;
     const seg_ = CENAS[cur].ini + (vc.currentTime || 0), fq = Math.floor(seg_ * 30);

@@ -24,8 +24,14 @@
     palco.append(camada);
     const carta = camada.querySelector('.carta'), [iF, iV] = camada.querySelectorAll('img');
     let aberto = false, p = 0, z = 1, zm = 1, yaw = 0, yawAlvo = 0, inc = [0, 0], incM = [0, 0], rodando = false, tAnt = 0;
+    // (16/12) as artes carregam antes do clique (quando o quadro chega perto da tela) e, logo depois, a versão em alta
+    // resolução (data-perto-hd) entra no lugar já decodificada: o zoom mostra o detalhe e não aparece "carregando"
+    const [hF, hV] = (palco.dataset.pertoHd || '').split('|');
+    const troca = (img, url) => { if (!url) return; const n = new Image(); n.src = url; (n.decode ? n.decode() : Promise.resolve()).then(() => { img.src = url; }).catch(() => {}); };
     const carrega = () => { if (iF.src) return; iF.src = fr; iV.src = vs || fr;
-      iF.onload = () => { carta.style.aspectRatio = `${iF.naturalWidth} / ${iF.naturalHeight}`; }; };
+      iF.onload = () => { carta.style.aspectRatio = `${iF.naturalWidth} / ${iF.naturalHeight}`; iF.onload = null; troca(iF, hF); troca(iV, hV || hF); }; };
+    const io = new IntersectionObserver(([en]) => { if (en.isIntersecting) { io.disconnect(); carrega(); } }, { rootMargin: '100% 100% 100% 100%' });
+    io.observe(palco);
     const passo = (t) => {
       const dt = Math.min(0.05, tAnt ? (t - tAnt) / 1000 : 1 / 60); tAnt = t;
       p += ((aberto ? 1 : 0) - p) * (calmo ? 1 : 1 - Math.exp(-dt * 5.5));
@@ -62,4 +68,8 @@
     // Esc/Backspace com a peça na mão só a devolve (não aciona o Voltar da página)
     addEventListener('keydown', (e) => { if (aberto && (e.key === 'Escape' || e.key === 'Backspace')) { e.preventDefault(); e.stopImmediatePropagation(); fecha(); } }, true);
   });
+  // (16/12) imagens com data-hd (etiqueta do perfume): trocam pela versão em alta quando chegam perto da tela
+  const ioHd = new IntersectionObserver((ens) => ens.forEach((en) => { if (!en.isIntersecting) return; const img = en.target; ioHd.unobserve(img);
+    const n = new Image(); n.src = img.dataset.hd; (n.decode ? n.decode() : Promise.resolve()).then(() => { img.src = img.dataset.hd; }).catch(() => {}); }), { rootMargin: '100% 100% 100% 100%' });
+  document.querySelectorAll('img[data-hd]').forEach((img) => { img.loading = 'eager'; ioHd.observe(img); });
 })();

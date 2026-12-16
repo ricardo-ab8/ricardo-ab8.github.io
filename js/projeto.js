@@ -50,6 +50,16 @@
     // (16/12) também serve ao tablet (vídeo horizontal: moldura .nav vira tablet) e tem botão de tela cheia
     const tab = f.classList.contains('disp-tab'), cel = f.querySelector(tab ? '.nav' : '.cel');
     if (tab) cel.classList.add('tab');
+    // (16/12) carrega antes de mostrar: fica na capa com "carregando" até ter dados para tocar sem parar (ou 8 s)
+    v.autoplay = false; v.removeAttribute('autoplay'); v.preload = 'auto'; v.pause();
+    const pronto = () => { if (f._pronto) return; f._pronto = true; f.classList.remove('carregando'); if (f._visivel && !f._pausou) v.play().catch(() => {}); };
+    const folga = () => { const b = v.buffered, d = v.duration; if (!b.length || !d) return false; const fim = b.end(b.length - 1); return fim >= d - 0.3 || fim - v.currentTime >= 10; };   // 10 s já baixados à frente, ou o vídeo inteiro
+    if (folga()) f._pronto = true; else { f._pronto = false; f.classList.add('carregando'); const ve = () => { if (folga()) pronto(); }; v.addEventListener('progress', ve); v.addEventListener('canplaythrough', ve); setTimeout(pronto, 15000); if (v.readyState === 0) v.load(); }
+    // avisa quando o vídeo inteiro já baixou (as camadas da John Deere esperam por isso para não disputar a internet)
+    const tudo = () => { const b = v.buffered; if (b.length && v.duration && b.end(b.length - 1) >= v.duration - 0.3) { v.removeEventListener('progress', tudo); v.dataset.baixado = '1'; v.dispatchEvent(new Event('rs-baixado')); } };
+    v.addEventListener('progress', tudo); tudo();
+    v.addEventListener('waiting', () => f.classList.add('carregando'));
+    v.addEventListener('playing', () => f.classList.remove('carregando'));
     const tela = document.createElement('div'); tela.className = 'tela';
     cel.insertBefore(tela, v); tela.appendChild(v);
     const dica = cel.querySelector('.som-vid'); if (dica) tela.appendChild(dica);
@@ -119,7 +129,7 @@
     const v = f.querySelector('video');
     if (f.classList.contains('disp-cel') || f.classList.contains('disp-tab')) celPlayer(f, v);
     else f.addEventListener('click', () => { v.muted = !v.muted; f.classList.toggle('com-som', !v.muted); if (v.paused) v.play().catch(() => {}); });
-    new IntersectionObserver(([en]) => { if (en.isIntersecting) { if (!f._pausou) v.play().catch(() => {}); } else v.pause(); }, { root: desk.matches ? tr : null, threshold: 0.2 }).observe(f);
+    new IntersectionObserver(([en]) => { f._visivel = en.isIntersecting; if (en.isIntersecting) { if (!f._pausou && f._pronto !== false) v.play().catch(() => {}); } else v.pause(); }, { root: desk.matches ? tr : null, threshold: 0.2 }).observe(f);
   });
 
   // entrada dos blocos (04/12/2026, como na Klave): cada bloco nasce pequeno e cresce quando chega na tela

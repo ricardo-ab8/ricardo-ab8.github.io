@@ -1532,7 +1532,7 @@ html.claro .sb-nevoa{background:radial-gradient(closest-side,rgba(40,90,200,.09)
   --hw:1.7778;--sob:max(0px,calc(100cqh - 100cqw * var(--hw)));--pb:max(62px,calc(var(--sob) * .64))}
 .cel .tela video{position:absolute;left:0;top:max(0px,calc(var(--sob) * .36 - max(0px,62px - var(--sob) * .64)));width:100%;height:auto;aspect-ratio:var(--ar,9/16);max-height:100%;object-fit:contain;border-radius:0;background:#000;cursor:pointer}
 .disp-cel .som-vid{bottom:calc(var(--pb) + 10px);pointer-events:none}
-.pl{position:absolute;left:0;right:0;bottom:0;height:var(--pb);box-sizing:border-box;padding:6px 9% 10px;display:flex;flex-direction:column;justify-content:center;gap:4px;
+.tela > .pl{position:absolute;left:0;right:0;bottom:0;height:var(--pb);box-sizing:border-box;padding:6px 9% 10px;display:flex;flex-direction:column;justify-content:center;gap:4px;
   background:linear-gradient(0deg,#000 55%,#0000);color:#fff;z-index:4;cursor:default;font:600 .62rem/1 var(--body)}
 .pl-barra{position:relative;height:14px;display:flex;align-items:center;cursor:pointer;touch-action:none;outline:none}
 .pl-trilha{position:relative;display:block;width:100%;height:4px;border-radius:3px;background:#ffffff38;overflow:hidden;transition:height .2s}
@@ -1612,3 +1612,34 @@ body.mp-pg .proj .info h1{font-size:clamp(3.4rem,6.4vw,7.4rem);line-height:.98}
 .it.txt.fecho p:not(.eyebrow){font-size:clamp(.95rem,1.05vw,1.1rem)!important;color:var(--mut)!important;line-height:1.55!important}
 /* (16/12 j) marca Media Portal: logo empilhado ficava pequeno; maior */
 body[data-marca="media-portal"] .marca-head.com3d h1 .palavra{height:clamp(96px,12.5vw,200px)}
+/* (16/12 l) player: "carregando" (o vídeo só começa quando já pode tocar sem parar) */
+.disp-cel.carregando .tela::after,.disp-tab.carregando .tela::after{content:"";position:absolute;left:50%;top:45%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;
+  border:3px solid #ffffff30;border-top-color:#fff;animation:pl-gira .8s linear infinite;z-index:6;pointer-events:none}
+@keyframes pl-gira{to{transform:rotate(1turn)}}
+.carregando .som-vid{opacity:0}
+/* (16/12 m) painéis de cor (como na página do Diretor): um de tela cheia e outro menor, cores diferentes */
+.it.painel{display:flex;flex-direction:column;justify-content:center;gap:2.2vh;padding:clamp(26px,3vw,48px);box-sizing:border-box}
+.it.painel .disp{margin:0;text-transform:uppercase;line-height:.92;text-wrap:balance}
+.it.painel p:not(.eyebrow){margin:0;max-width:30em;line-height:1.5;font-size:clamp(.95rem,1.1vw,1.15rem)}
+.it.painel .eyebrow{font-size:.8rem;opacity:.75}
+.it.p-verde{background:#48ff00;color:#04140a}
+.it.p-verde .eyebrow,.it.p-verde .disp,.it.p-verde p{color:#04140a!important}
+.it.p-verde .disp{font-size:clamp(2.6rem,4.8vw,5.8rem)}
+.it.p-creme{background:#ece8df;color:#0b0c10;border-radius:28px}
+.it.p-creme .eyebrow{color:#1f7a00!important;opacity:1}
+.it.p-creme .disp{font-size:clamp(1.8rem,2.6vw,3rem);color:#0b0c10}
+.it.p-creme p{color:#3b3d44!important}
+.p-tags{list-style:none;margin:.6vh 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.p-tags li{font:600 .72rem/1 var(--body);letter-spacing:.06em;text-transform:uppercase;padding:.75em 1.1em;border-radius:99px;background:#0b0c10;color:#ece8df}
+.p-tags li:nth-child(3){background:#48ff00;color:#04140a}
+@media (min-width:1000px){
+  body.pg-proj .faixa > .it.p-verde{width:min(78vh,52vw);height:100vh;margin-block:-13vh;border-radius:0!important;padding-top:max(13vh,96px);padding-bottom:9vh}
+  body.pg-proj .faixa > .it.p-creme{width:min(64vh,34vw)}
+}
+@media (max-width:999px){.it.painel{border-radius:22px;min-height:60vh}}
+[data-marca] .it.txt.p-verde{background:#48ff00}[data-marca] .it.txt.p-creme{background:#ece8df}
+
+/* (16/12) Diferencial ZF em 3D: bloco um pouco mais curto que o kit; rótulos aparecem só no trecho dos pontos de desgaste */
+@media (min-width:1000px){.pg-proj .it.kit3d.dif3d{width:360vw}}
+@media (max-width:999px){.it.kit3d.dif3d{height:380vh}}
+.dif3d .k3-palco canvas{opacity:0;transition:opacity 1s var(--ease)}.dif3d.ok .k3-palco canvas{opacity:1}

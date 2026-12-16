@@ -30,6 +30,7 @@ function ext(e,cols){let s=[];for(let i=1;i<=14;i++)s.push(`${i*1.2}px ${i*1.6}p
 ext($('#m1'),['#F26122','#C9420F','#7a2208']);ext($('#m2'),['#FF7A1A','#C9420F','#7a2208']);
 const K=0.7666, OX=-430, OY=20, PAD=20;
 const hand=new Image(), pup=new Image(); hand.src='hand_o.png'; pup.src='puppet_o.png';
+let hb=null, pb=null;   // (16/12) bitmaps já decodificados: o drawImage do PNG grande redecodificava na troca de cena e travava a rolagem
 const HP=[1400,420], PP=[1420,590];
 const CROSS=[[1087,492],[1117,481],[1677,464],[1724,464],[1087,492],[1677,464]];
 const BODY=[[1179,885],[1192,818],[1591,779],[1650,878],[1252,1186],[1506,1035]];
@@ -54,10 +55,10 @@ window.render=function(t){
   $('#all').style.transform=`translateX(${-ex*1800}px)`; $('#all').style.filter=ex>0.04?`blur(${ex*24}px)`:'none';
   // puppet
   g.save();g.translate(OX+K*PP[0]+px,OY+K*PP[1]+py);g.rotate(pa);g.translate(-(OX+K*PP[0]),-(OY+K*PP[1]));
-  if(pup.complete)g.drawImage(pup,OX-PAD,OY-PAD);g.restore();
+  if(pb||pup.complete)g.drawImage(pb||pup,OX-PAD,OY-PAD);g.restore();
   // hand
   g.save();g.translate(OX+K*HP[0]+hx,OY+K*HP[1]+hy);g.rotate(ha);g.translate(-(OX+K*HP[0]),-(OY+K*HP[1]));
-  if(hand.complete)g.drawImage(hand,OX-PAD,OY-PAD);g.restore();
+  if(hb||hand.complete)g.drawImage(hb||hand,OX-PAD,OY-PAD);g.restore();
   // strings
   g.lineCap='round';
   CROSS.forEach((c,i)=>{const a=tf(c,HP,ha,hx,hy), b=tf(BODY[i],PP,pa,px,py);
@@ -71,5 +72,5 @@ window.render=function(t){
   const pt=t>=1.35?oB(seg(t,1.35,1.6),2.2):0; $('#tag').style.transform=`scale(${pt})`;
 };
 window.DUR=DUR;
-window.ready=()=>Promise.all([hand.decode(),pup.decode()]);
+window.ready=()=>Promise.all([hand.decode(),pup.decode()]).then(()=>Promise.all([createImageBitmap(hand),createImageBitmap(pup)])).then(([a,b])=>{hb=a;pb=b}).catch(()=>{});
 </script></body></html>
