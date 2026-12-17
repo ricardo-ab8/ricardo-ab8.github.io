@@ -2097,3 +2097,73 @@ body.pj-persona .info h1{background:linear-gradient(90deg,#fff 0%,#ffd0e1 55%,#9
 .ps-dlss .eyebrow{color:#1a6fd1}.ps-dlss .ps-cab p:not(.eyebrow){color:#3e4a5e}
 .ps-dlss .cmp-ab{box-shadow:0 0 0 2px #0e1424,14px 14px 0 var(--pr)}
 .it.ps-fim{background:#0a0812}
+/* (16/12 b) ORAYON (Clone e Persona): quadrados isolados de tamanhos e cores próprias, painel do DLSS 5 ampliado e ilhas */
+.ox-t{display:inline-block;margin-left:.15em;padding:.06em .28em .02em;border-radius:.18em;font-size:.62em;vertical-align:.18em;letter-spacing:.02em;
+  -webkit-text-fill-color:#fff;color:#fff;background:linear-gradient(90deg,#8b5cff,#ff4fd8);box-shadow:0 0 30px #ff4fd850}
+.it.ox-q{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:.5em;padding:clamp(18px,2vw,30px);border-radius:24px;overflow:hidden;box-sizing:border-box}
+.ox-q-n{margin:0;font:800 clamp(3.4rem,min(7vw,13vh),8rem)/.86 var(--disp,inherit);letter-spacing:-.03em}
+.ox-q-t{margin:0;font:800 .82rem/1.1 var(--body);letter-spacing:.14em;text-transform:uppercase}
+.ox-q-s{margin:0;font-size:.86rem;line-height:1.45;opacity:.78;max-width:18em}
+.ox-q::after{content:"";position:absolute;top:16px;right:16px;width:12px;height:12px;border-radius:50%;background:currentColor;opacity:.85}
+.ox-q.c-rosa{background:#ff4fd8;color:#1a0420}
+.ox-q.c-branco{background:#fff;color:#120a24}
+.ox-q.c-ciano{background:#3ad1ff;color:#03202c}
+.ox-q.c-noite{background:#101a3f;color:#e6ecff;box-shadow:inset 0 0 0 1px #2a3a78}
+.ox-q.c-lilas{background:#d9ccff;color:#1c0f40}
+.ox-q.c-branco .ox-q-n{background:linear-gradient(90deg,#5b21d6,#ff4fd8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ox-q.c-noite .ox-q-n{color:#7fd3ff}
+/* painel do DLSS 5 */
+.it.ox-dlss{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto auto;column-gap:clamp(20px,2.6vw,48px);align-items:center;padding:clamp(24px,3vw,52px);overflow:hidden}
+.ox-dlss.c-roxo{background:radial-gradient(60% 70% at 30% 40%,#b98cff,#8b5cff 60%,#6a2cff);color:#120a24}
+.ox-dlss.c-branco{background:#fff;color:#0e1424}
+.ox-dl-txt{display:flex;flex-direction:column;gap:1.6vh;min-width:0}
+.ox-dl-txt .eyebrow{color:inherit;opacity:.75}
+.ox-mega{margin:0;display:flex;align-items:flex-start;gap:.06em;font:900 clamp(4.4rem,min(9vw,17vh),11rem)/.8 var(--disp,inherit);letter-spacing:-.04em;text-transform:uppercase}
+.ox-mega span{color:transparent;-webkit-text-stroke:2px currentColor}
+.ox-mega b{font-weight:900;padding:0 .12em;border-radius:.1em;line-height:.9}
+.ox-dlss.c-roxo .ox-mega span{-webkit-text-stroke-color:#120a24}.ox-dlss.c-roxo .ox-mega b{background:#120a24;color:#ff4fd8}
+.ox-dlss.c-branco .ox-mega span{-webkit-text-stroke-color:#0e1424}.ox-dlss.c-branco .ox-mega b{background:linear-gradient(135deg,#ff3d7f,#2fb6ff);color:#fff}
+.ox-dl-txt .disp{margin:0;font-size:clamp(1.4rem,min(2.2vw,4vh),2.6rem);line-height:1.02;text-transform:uppercase}
+.ox-dl-txt > p:not(.eyebrow):not(.ox-mega){margin:0;line-height:1.5;max-width:30em;opacity:.85}
+.ox-dl-lista{list-style:none;margin:.6vh 0 0;padding:0;display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:0 clamp(16px,2vw,32px)}
+.ox-dl-lista li{display:flex;flex-direction:column;gap:4px;font-size:.74rem;line-height:1.3;max-width:10em;opacity:.85}
+.ox-dl-lista b{font:800 1.5rem/1 var(--body)}
+.ox-dlss .ox-dl-cmp{height:min(72vh,calc(100vh - 190px));box-shadow:0 0 0 2px currentColor,16px 16px 0 currentColor}
+.ox-dlss.c-branco .ox-dl-cmp{box-shadow:0 0 0 2px #0e1424,16px 16px 0 #ff3d7f}
+.ox-lupas{display:flex;flex-direction:column;gap:clamp(10px,1.4vh,16px);height:min(72vh,calc(100vh - 190px))}
+.ox-lupa{margin:0;flex:1;min-height:0;display:flex;flex-direction:column;gap:6px}
+.ox-lupa .cmp-ab{height:auto;flex:1;min-height:0;aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 3px currentColor}
+.ox-lupa .cmp-ali::after{width:24px;height:24px;background-size:13px;box-shadow:0 0 0 3px #ffffff40}
+.ox-lupa figcaption{font:800 .66rem/1 var(--body);letter-spacing:.14em;text-transform:uppercase;text-align:center}
+.ox-dlss .cmp-ab img{opacity:0;transition:opacity .6s}.ox-dlss.ent .cmp-ab img{opacity:1}
+@media (min-width:1000px){
+  body.pg-proj .faixa > .it.ox-q.p{width:min(40vh,24vw);height:min(40vh,24vw);flex:none}
+  body.pg-proj .faixa > .it.ox-q.m{width:min(52vh,30vw);height:min(58vh,34vw);flex:none}
+  body.pg-proj .faixa > .it.ox-q.topo{align-self:flex-start}
+  body.pg-proj .faixa > .it.ox-q.base{align-self:flex-end}
+  body.pg-proj .faixa > .it.ox-q.meio{align-self:center}
+  body.pg-proj .faixa > .it.ox-dlss{width:min(230vh,150vw);height:100vh;margin-block:-13vh;border-radius:0!important;padding-top:max(11vh,84px);padding-bottom:5vh;box-sizing:border-box}
+  /* ilhas: painel solto, com cantos, sem ocupar a altura toda */
+  body.pg-proj .faixa > .it.cl-dois.ox-ilha{height:auto;align-self:stretch;margin-block:0;border-radius:28px!important;padding:clamp(24px,2.6vw,44px);width:min(150vh,96vw)}
+  .cl-dois.ox-ilha .cl-retratos{height:min(48vh,calc(74vh - 120px),440px)}
+  body.pg-proj .faixa > .it.ps-cena.ox-ilha{height:auto;align-self:stretch;margin-block:0;border-radius:28px!important;padding:clamp(24px,2.6vw,44px);width:min(180vh,118vw)}
+}
+@media (max-width:999px){
+  .it.ox-q{min-height:46vw}
+  .it.ox-q.p{width:72%}.it.ox-q.p.topo{align-self:flex-start}.it.ox-q.p.meio{align-self:flex-end}
+  .it.ox-dlss{grid-template-columns:minmax(0,1fr);row-gap:3vh}
+  .ox-dlss .ox-dl-cmp{height:auto;width:calc(100% - 16px)}
+  .ox-lupas{flex-direction:row;height:auto}.ox-lupa{flex:1}
+  .ox-mega{font-size:22vw}
+  .ox-dl-lista{grid-template-columns:repeat(3,1fr)}
+  .it.ox-ilha{border-radius:24px}
+}
+/* (16/12 c) DLSS 5: coluna de texto na medida, lupas redondas do tamanho de um terço do comparador */
+.ox-lupa .cmp-ab{flex:none;width:100%;height:auto;aspect-ratio:1}
+@media (min-width:1000px){
+  body.pg-proj .faixa > .it.ox-dlss{width:max-content;grid-template-columns:min(30vw,520px) auto auto}
+  .ox-lupas{--h:min(72vh,calc(100vh - 190px));width:calc((var(--h) - 2 * 16px) / 3 - 22px);justify-content:space-between}
+  .ox-lupa{flex:none}
+  .ox-mega{font-size:clamp(5rem,min(10vw,19vh),13rem)}
+}
+@media (max-width:999px){.ox-lupa .cmp-ab{width:100%}}
