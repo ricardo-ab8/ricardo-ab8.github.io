@@ -30,7 +30,9 @@
       if (!pend) { pend = true; requestAnimationFrame(() => { pend = false; sec.style.setProperty('--sx', mx.toFixed(3)); sec.style.setProperty('--sy', my.toFixed(3)); }); } }, { passive: true });
   };
 
-  const gl = cv.getContext('webgl', { premultipliedAlpha: true, antialias: false, alpha: true, depth: false, stencil: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: true });
+  const opGL = { premultipliedAlpha: true, antialias: false, alpha: true, depth: false, stencil: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: true };
+  // (17/12) celular/placa fraca: tenta de novo sem a exigência de placa forte (antes virava imagem parada e o 3D 'sumia')
+  const gl = cv.getContext('webgl', opGL) || cv.getContext('webgl', { ...opGL, failIfMajorPerformanceCaveat: false });
   if (!gl) { estatico(); return; }
 
   const PALAVRAS = ['RICARDO', 'ALMEIDA', 'RAB8', 'STUDIO', 'DIREÇÃO', 'ROTEIRO', 'EDIÇÃO', 'MOTION', 'DESIGN', 'IA', '3D', 'VFX', 'RENDER', '4K', '24FPS', 'CORTE', 'COR', 'SOM', 'BRASIL', 'GOIÁS', 'PLAY', 'REC'];
@@ -39,8 +41,8 @@
   const texto = (n) => { let s = ''; while (s.length < n) s += Math.random() < 0.55 ? PALAVRAS[(Math.random() * PALAVRAS.length) | 0] : Array.from({ length: 2 + (Math.random() * 4 | 0) }, () => SOLTOS[(Math.random() * SOLTOS.length) | 0]).join(''); return s.slice(0, n).split(''); };
 
   // desempenho: 0 cheio · 1 médio · 2 leve. Notebook de até 4 núcleos já começa no 1.
-  let nivel = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4 ? 1 : 0;
-  const Q = [{ res: 1.5, cols: 170, passo: 1 }, { res: 1, cols: 110, passo: 1.2 }, { res: 0.75, cols: 70, passo: 1.45 }];
+  let nivel = toque || innerWidth < 760 || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4 ? 1 : 0;   // (17/12) celular já começa no 2º degrau
+  const Q = [{ res: 1.5, cols: 170, passo: 1 }, { res: 1, cols: 110, passo: 1.2 }, { res: 0.75, cols: 70, passo: 1.45 }, { res: 0.6, cols: 44, passo: 1.8 }];   // (17/12) 4º degrau, bem leve (no lugar da imagem parada)
 
   // ---------- utilidades WebGL
   const EDGE = 'float edge(float y,float H){return smoothstep(0.,.14*H,y)*(1.-smoothstep(.86*H,H,y));}';
@@ -185,7 +187,7 @@
     // (17/12) celular no estilo do TEAM da lusion: rosto grande, centrado na primeira tela (passa um pouco das laterais)
     const lado = mob ? Math.min(W * 1.45, innerHeight * 0.86) : Math.min(H * 0.64, W * 0.42);
     cx = W * (mob ? 0.5 : 0.4); cy = mob ? innerHeight * 0.47 : H * 0.47; esc = lado;
-    passo = mob ? Math.max(3, Math.round(lado / 175 * Q[nivel].passo)) : Math.max(4, Math.round(lado / 105 * Q[nivel].passo));   // (17/12) celular: pontos finos e densos, como na lusion
+    passo = mob ? Math.max(3, Math.round(lado / 130 * Q[nivel].passo)) : Math.max(4, Math.round(lado / 105 * Q[nivel].passo));   // (17/12) celular: pontos finos e densos, como na lusion
     rmaxK = mob ? 0.34 : 0.44;
     const n = Math.round(lado / passo), A = ler(imR, n), N = ler(imN, n), d = [];
     const Lk = [-0.78, 0.3, 0.55], lk = Math.hypot(...Lk);
@@ -246,7 +248,7 @@
   let ema = 16, lento = 0, tL = 0;
   const governa = (now) => { const d = now - tL; tL = now; if (!(d > 0 && d < 250)) return; ema += (d - ema) * 0.08;
     if (ema < 24) { lento = 0; return; } lento += d;
-    if (lento > 1200) { lento = 0; ema = 16; if (nivel < 2) { nivel++; monta(); } else estatico(); } };
+    if (lento > 1200) { lento = 0; ema = 16; if (nivel < Q.length - 1) { nivel++; monta(); } } };   // (17/12) nunca vira imagem parada: fica no degrau mais leve
   const laco = (now) => { pend = false; if (parado) return; governa(now); pinta(now); if (vis && !calmo) agenda(); };
   const agenda = () => { if (!pend && !parado) { pend = true; requestAnimationFrame(laco); } };
   window.RS_SOBRE = { nivel: () => (parado ? 'parado' : nivel), pontos: () => nP, letras: () => pCod.n };

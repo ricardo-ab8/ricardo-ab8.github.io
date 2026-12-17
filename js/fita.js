@@ -233,7 +233,7 @@ function iniciar() {
     tituloMan.removeAttribute('data-rv'); tituloMan.classList.add('h-letras');
     let n = 0;
     tituloMan.setAttribute('aria-label', tituloMan.innerHTML.replace(/<br[^>]*>/gi, ' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim());
-    tituloMan.innerHTML = tituloMan.innerHTML.split(/<br\s*\/?>/i).map((t) => `<span class="ln" aria-hidden="true"><span>${[...t.trim()].map((ch) => (ch === ' ' ? ' ' : `<span class="lt" style="--n:${n++}">${ch}</span>`)).join('')}</span></span>`).join('');
+    tituloMan.innerHTML = tituloMan.innerHTML.split(/<br\s*\/?>/i).map((t) => `<span class="ln" aria-hidden="true"><span>${t.trim().split(' ').map((w) => `<span class="pal">${[...w].map((ch) => `<span class="lt" style="--n:${n++}">${ch}</span>`).join('')}</span>`).join(' ')}</span></span>`).join('');   // (17/12) letras agrupadas por palavra: no celular a linha quebra entre palavras, nunca no meio
     linhasMan = [...tituloMan.querySelectorAll('.ln')];
   }
   const ATRASO = 0.3, BICO = 0.045;   // BICO: quanto cada borda afunda, em fração do tamanho atual do quadro   // quanto a borda de baixo atrasa em relação à de cima

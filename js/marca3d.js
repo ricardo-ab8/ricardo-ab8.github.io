@@ -143,7 +143,7 @@ function iniciar() {
     }
     if (telas.length) {
       const desk = W > 900, cx = desk ? 2.3 : 0;
-      grupo.position.x = cx; grupo.scale.setScalar(0.86); parede.position.x = cx * 0.6;
+      grupo.position.x = cx; grupo.scale.setScalar(W < 760 ? 1.6 : 0.86); parede.position.x = cx * 0.6;   // (17/12) celular: anéis do tamanho dos logos das outras marcas
       for (const T of telas) {
         const lig = clamp(ent * 6 - T.dist * 0.55), lado = desk ? clamp((T.x + cx * 0.6 + 4.5) / 8, 0.08, 1) : 0.7;
         const pis = T.base + 0.12 * Math.sin(rel * T.v + T.f) + (Math.sin(rel * 7 + T.f * 3) > 0.985 ? 0.25 : 0);

@@ -2360,3 +2360,86 @@ html.rs-cel.menu-cel,html.rs-cel.menu-cel body{overflow:hidden}
   .ambiente .sb-cruzes i{opacity:.75}
   .ambiente .sb-alvo{--lado:min(145vw,86svh);top:calc(max(26px,env(safe-area-inset-top,0px)) + 47svh - var(--lado)*.38)}
 }
+/* (17/12 e) menu do celular: links mais finos (peso médio da fonte do site, como na lusion) */
+html.rs-cel .menu nav a{font:500 clamp(1.55rem,7.4vw,2.1rem)/1.1 var(--body)!important;letter-spacing:.01em!important;padding:.36em .3em!important}
+@media (max-width:760px){.ambiente .sb-cv{filter:brightness(1.5) saturate(.3) hue-rotate(-25deg)!important}}   /* (17/12 e) sem drop-shadow (pesado no celular); o brilho difuso fica na névoa */
+
+/* (17/12 f) celular no formato da lusion: frase em cima (logo abaixo do cabeçalho), a caixa 3D enche o resto da tela
+   e o "+ ROLE PARA EXPLORAR +" embaixo; no manifesto, título enorme e leve, depois o texto e o botão */
+@media (max-width:760px){
+  .hero{padding-top:calc(max(26px,env(safe-area-inset-top,0px)) + 44px)!important}
+  .hero .intro-cel{order:-1;margin:0 0 14px!important;font:500 clamp(1.05rem,4.9vw,1.25rem)/1.22 var(--body)!important;max-width:21em}
+  .hero .box{border-radius:12px}
+  .manifesto h2.h-xl{font:400 clamp(3rem,14.5vw,4.6rem)/.98 var(--body)!important;letter-spacing:-.035em!important}
+  .manifesto .txt{margin-top:5vh!important}
+  .manifesto .txt p{font-size:clamp(.95rem,4.2vw,1.05rem);line-height:1.45}
+}
+@media (max-width:760px){
+  .manifesto h2.h-xl{width:100%!important}
+  .manifesto h2 .ln,.manifesto h2 .ln>span{white-space:normal!important;max-width:100%}
+  .manifesto .grid{display:block!important}
+  .manifesto .txt{width:auto!important;max-width:none!important;margin-left:0!important;padding:0!important}
+  .manifesto .txt p{max-width:24em}
+}
+.manifesto h2 .pal{white-space:nowrap}
+
+/* (17/12 g) CABEÇALHO DO CELULAR — estrutura única em todas as páginas (home, projetos, marcas, trabalhos, loja), como na lusion:
+   logo + "Ricardo / Studio" empilhado à esquerda; à direita o Voltar (só nas páginas que têm) e o menu como bolinha de 3 pontos */
+@media (max-width:760px){
+  html.rs-cel .hdr{align-items:center;padding-top:max(16px,env(safe-area-inset-top,0px))!important}
+  html.rs-cel .hdr .logo{font-size:1rem!important;padding-top:0!important;gap:.45em;line-height:.9}
+  html.rs-cel .hdr .logo .marca{height:1.75em}
+  html.rs-cel .hdr .logo .nome{display:inline-block;width:min-content;white-space:normal;line-height:.92}
+  html.rs-cel .hdr .voltar-topo{order:2;margin-left:auto!important;position:static!important;translate:none!important;left:auto!important;
+    font-size:.72rem!important;height:3.4em!important;padding:0 1.1em!important}
+  html.rs-cel .hdr .acts{order:3;margin-left:.5rem}
+  html.rs-cel body:not(.com-voltar) .hdr .acts{margin-left:auto}
+  html.rs-cel .hdr .acts>.pill.or{display:none!important}
+  html.rs-cel #btnMenu{width:2.9rem!important;height:2.9rem!important;min-height:0!important;padding:0!important;border-radius:50%!important;font-size:1rem!important;position:relative;justify-content:center}
+  html.rs-cel #btnMenu .troca{display:none}
+  html.rs-cel #btnMenu::before{content:"";position:absolute;inset:0;margin:auto;width:20px;height:6px;
+    background:radial-gradient(circle,currentColor 2.6px,transparent 3.1px) 0 0/6.7px 6px repeat-x;transition:opacity .2s,transform .3s var(--ease)}
+  html.rs-cel #btnMenu::after{content:"\f00d"!important;font-family:"FA Solid";font-weight:900;font-size:1.05rem;position:absolute;inset:0;display:grid;place-items:center;opacity:0;transform:rotate(-90deg) scale(.6);transition:opacity .2s,transform .3s var(--ease)}
+  html.rs-cel #btnMenu.aberto::before{opacity:0;transform:scale(.4)}
+  html.rs-cel #btnMenu.aberto::after{opacity:1;transform:none}
+  html.rs-cel .menu{padding-top:calc(max(16px,env(safe-area-inset-top,0px)) + 66px)}
+}
+.logo .pal{white-space:nowrap}
+@media (max-width:760px){html.rs-cel .hdr .logo .nome{width:min-content}html.rs-cel .hdr .logo .pal{display:block}}
+@media (max-width:760px){html.rs-cel .hdr .inicio-topo{display:none!important}}
+@media (max-width:760px){
+  html.rs-cel #btnMenu::after{display:none!important}
+  html.rs-cel #btnMenu.aberto::before{content:"\f00d";font-family:"FA Solid";font-weight:900;font-size:1.05rem;line-height:1;background:none;width:auto;height:auto;inset:0;margin:0;display:grid;place-items:center;opacity:1;transform:none}
+}
+/* (17/12 h) celular: logo 3D da Pavoni numa faixa no topo, acima do título (antes enchia a tela atrás do texto) */
+@media (max-width:760px){
+  body[data-marca="pavoni-tratorpe-as"] .marca-head.com3d{min-height:0;padding-top:calc(max(16px,env(safe-area-inset-top,0px)) + 66px + 36svh)!important;align-content:start}
+  body[data-marca="pavoni-tratorpe-as"] .marca-head.com3d .marca-3d{top:calc(max(16px,env(safe-area-inset-top,0px)) + 62px)!important;bottom:auto!important;height:36svh!important;width:100%!important;left:0!important;transform:none!important}
+  body[data-marca="pavoni-tratorpe-as"] .marca-head.com3d .marca-3d::after{background:linear-gradient(0deg,#050a06 0%,transparent 30%)!important}
+}
+/* (17/12 i) mesmo padrão em todas as páginas de marca no celular: logo 3D numa faixa no topo, texto embaixo;
+   e sem o Voltar repetido dentro da página (o do cabeçalho basta) */
+@media (max-width:760px){
+  body[data-marca] .marca-head.com3d{min-height:0!important;padding-top:calc(max(16px,env(safe-area-inset-top,0px)) + 66px + 36svh)!important;align-content:start!important}
+  body[data-marca] .marca-head.com3d .marca-3d{position:absolute!important;top:calc(max(16px,env(safe-area-inset-top,0px)) + 62px)!important;bottom:auto!important;height:36svh!important;width:100%!important;left:0!important;right:auto!important;transform:none!important;translate:none!important}
+  body[data-marca] .marca-head.com3d .marca-3d::after{background:linear-gradient(0deg,var(--bg,#050a06) 0%,transparent 30%)!important}
+  html.rs-cel main a.voltar{display:none!important}
+}
+/* (17/12 j) Play Reel no celular como na lusion: faixa "▶ PLAY REEL ▶▶▶" correndo em cima, vídeo alto e um botão de play branco grande */
+@media (max-width:760px){
+  .reel .linha-cruz:last-of-type{display:none}
+  .reel .linha-cruz{height:auto!important;min-height:0!important;margin-bottom:12px}
+  .reel .linha-cruz .cruzes{display:none!important}
+  .reel .linha-cruz .marq{position:static!important;opacity:1!important;font:500 clamp(1.05rem,5vw,1.3rem)/1 var(--body)!important;letter-spacing:0!important;color:var(--ink,#f2efe9)!important;padding:4px 0!important}
+  .reel .marq b{padding:0 1.6em 0 0!important;font-weight:500!important}
+  .reel .marq b::before{content:"▶"!important;color:currentColor!important;margin-right:.7em!important;font-size:.8em}
+  .reel .marq b::after{content:"▶▶▶";font-size:.8em;margin-left:1.6em;letter-spacing:.1em}
+  .reel .box{height:auto!important;aspect-ratio:4/5;border-radius:12px}
+  .reel .titulo .pl,.reel .titulo .rl{display:none!important}
+  .reel .titulo .play{font-size:3.4rem!important;width:2em!important;height:1.25em!important}
+}
+@media (max-width:760px){
+  .reel .linha-cruz .marq,.reel .linha-cruz .marq span{height:auto!important;font-size:clamp(1.05rem,5vw,1.3rem)!important;line-height:1.3!important;display:flex!important;align-items:center}
+  .reel .linha-cruz .marq b{font-size:inherit!important;line-height:inherit!important;display:inline-flex!important;align-items:center;opacity:1!important;transform:none!important;color:inherit!important;white-space:nowrap}
+}
+@media (max-width:760px){.reel .linha-cruz .marq{transform:none!important}}

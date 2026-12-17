@@ -27,10 +27,15 @@
       const t = performance.now(), dt = Math.min(0.2, (t - (tAnt || t)) / 1000); tAnt = t;
       let ga = e.gamma, be = e.beta; if (Math.abs(screen.orientation ? screen.orientation.angle : (window.orientation || 0)) === 90) [ga, be] = [be, -ga];
       if (bg === null) { bg = ga; bb = be; } const k = 1 - Math.exp(-dt / 3); bg += (ga - bg) * k; bb += (be - bb) * k;
-      G.x = lim((ga - bg) / 18); G.y = lim((be - bb) / 18); G.ativo = true; };
+      G.x = lim((ga - bg) / 18); G.y = lim((be - bb) / 18); G.ativo = true;
+      // inclinação absoluta → direção da gravidade na tela (em pé = para baixo; deitado na mesa = quase nada)
+      const rb = be * Math.PI / 180, rg = ga * Math.PI / 180; G.gx = Math.sin(rg) * Math.cos(rb); G.gy = -Math.sin(rb); };
+    // chacoalhar: aceleração do aparelho (sem a gravidade) → trancos que a capa usa para espalhar as peças
+    G.ax = 0; G.ay = 0;
+    addEventListener('devicemotion', (e) => { const a = e.acceleration; if (!a || a.x == null) return; G.ax += a.x; G.ay += a.y; }, { passive: true });
     addEventListener('deviceorientation', ori, { passive: true });   // Android: já chega; iPhone: só depois da permissão abaixo
     if (typeof DeviceOrientationEvent.requestPermission === 'function')
-      addEventListener('touchend', () => { DeviceOrientationEvent.requestPermission().catch(() => {}); }, { once: true, passive: true });
+      addEventListener('touchend', () => { DeviceOrientationEvent.requestPermission().catch(() => {}); if (window.DeviceMotionEvent && DeviceMotionEvent.requestPermission) DeviceMotionEvent.requestPermission().catch(() => {}); }, { once: true, passive: true });
   }
   const pagina = document.body.dataset.page || '';
   // ---------- luzes (tema claro só na tela inicial; o padrão é o azul escuro)
@@ -268,7 +273,7 @@
   const loader = $('#loader'), curtain = $('#curtain');
   const contador = (n) => { const s = String(Math.min(100, Math.round(n))).padStart(3, '0'); $$('.num span i', loader).forEach((c, k) => { c.style.transform = `translateY(-${Number(s[k]) * 10}%)`; }); $('.bar i', loader).style.width = Math.min(100, n) + '%'; loader.style.setProperty('--p', Math.min(100, n).toFixed(1) + '%'); };
   // logo letra por letra (para a animação de entrada)
-  { const lg = $('.logo'); const t = lg.textContent; lg.setAttribute('aria-label', t); lg.innerHTML = '<i class="marca" aria-hidden="true"></i><span class="nome">' + [...t].map((c, i) => (c === ' ' ? ' ' : `<span class="lt" aria-hidden="true" style="--i:${i}">${c}</span>`)).join('') + '</span>'; }
+  { const lg = $('.logo'); const t = lg.textContent; lg.setAttribute('aria-label', t); let i = 0; lg.innerHTML = '<i class="marca" aria-hidden="true"></i><span class="nome">' + t.trim().split(' ').map((w) => { const h = '<span class="pal">' + [...w].map((c) => `<span class="lt" aria-hidden="true" style="--i:${i++}">${c}</span>`).join('') + '</span>'; i++; return h; }).join(' ') + '</span>'; }   // (17/12) letras agrupadas por palavra (no celular: Ricardo / Studio empilhado)
   const entrar = () => { revelar(); requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => document.body.classList.add('entrou'), 120))); document.dispatchEvent(new CustomEvent('rs:entrou')); };
 
   // a animação de chegada só começa quando a página nova já consegue desenhar (senão os quadros travados do

@@ -36,7 +36,7 @@ function iniciar() {
         #include <colorspace_fragment>
         }` }));
   fundo.frustumCulled = false; fundo.renderOrder = -1; scene.add(fundo);
-  const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 100); cam.position.set(0, 0, 15);
+  const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 100); cam.position.set(0, 0, cel ? 24 : 15);   // (17/12) celular: câmera mais longe = peças menores
 
   // luz: ambiente de estúdio (reflexos em faixa nas brilhantes) + principal suave de cima/esquerda com sombra + contraluz fraca
   // estúdio próprio: sala cinza com softboxes compridos (faixa larga em cima, faixa vertical na esquerda, uma menor à direita)
@@ -71,7 +71,7 @@ function iniciar() {
   const PESO = [3, 2, 2, 3, 2, 3, 2, 3];                // quantas de cada no sorteio (mais laranja brilhante e preto brilhante, como na referência)
   const sorteio = PESO.flatMap((p, i) => Array(p).fill(i));
 
-  const N = cel ? 16 : 26, R = 1.5;   // menos bolas e maiores, enchendo o quadro (todas do mesmo tamanho)
+  const N = cel ? 42 : 26, R = 1.5;   // (17/12) celular: mais peças, menores, enchendo o quadro (como na lusion)   // menos bolas e maiores, enchendo o quadro (todas do mesmo tamanho)
   // ---------- formas (2 cliques rápidos trocam o conjunto; dentro do conjunto elas se misturam)
   const caixaRedonda = (s, rr) => {                     // cubo de cantos arredondados, sem addons
     const g = new THREE.BoxGeometry(s, s, s, 10, 10, 10), pos = g.attributes.position, h = s / 2 - rr, v = new THREE.Vector3(), q = new THREE.Vector3();
@@ -196,10 +196,18 @@ function iniciar() {
     if (mundo.x < 90 && antes.x < 90) velM.subVectors(mundo, antes).divideScalar(Math.max(dt, 1e-3)); else velM.set(0, 0, 0);
     antes.copy(mundo); const vm = Math.min(velM.length(), 40);
     // (17/12) celular: o giroscópio desloca o centro da gravidade, e as formas escorregam para o lado em que o aparelho inclina
-    const G = window.RS_GIRO, ox = G && G.ativo ? G.x * paredeX * 0.75 : 0, oy = G && G.ativo ? -G.y * paredeY * 0.75 : 0;
+    // (17/12) celular (como na lusion): as peças enchem o quadro; inclinar o aparelho desloca o bolo para o lado de baixo,
+    // chacoalhar dá trancos que espalham tudo, e elas batem nas paredes do quadro como numa caixinha e voltam a juntar
+    const G = window.RS_GIRO, caixa = cel && G && G.ativo;
+    let tx = 0, ty = 0; if (caixa && G.ax !== undefined) { tx = Math.max(-40, Math.min(40, G.ax)); ty = Math.max(-40, Math.min(40, G.ay)); G.ax = 0; G.ay = 0; }
+    const tranco = Math.hypot(tx, ty), ox = caixa ? (G.gx !== undefined ? G.gx * 0.6 + G.x * 0.4 : G.x) * paredeX * 0.55 : 0, oy = caixa ? (G.gy !== undefined ? -G.y * 0.7 : -G.y) * paredeY * 0.45 : 0;
     for (const c of corpos) {
       const p = c.o.position;
-      c.v.x -= (p.x - ox) * gx * dt; c.v.y -= (p.y - oy) * 3.2 * dt; c.v.z -= p.z * 2.4 * dt;                 // gravidade para o centro: juntam e se misturam
+      if (caixa) {
+        c.v.x -= (p.x - ox) * gx * dt; c.v.y -= (p.y - oy) * 3.2 * dt;
+        if (tranco > 1.2) { c.v.x += -tx * (0.7 + Math.random() * 0.8); c.v.y += -ty * (0.7 + Math.random() * 0.8); c.v.z += (Math.random() - 0.5) * tranco * 0.6;
+          c.w.x += (Math.random() - 0.5) * tranco * 0.8; c.w.y += (Math.random() - 0.5) * tranco * 0.8; }
+      } else { c.v.x -= p.x * gx * dt; c.v.y -= p.y * 3.2 * dt; } c.v.z -= p.z * 2.4 * dt;                 // gravidade para o centro: juntam e se misturam
       tmp.copy(p).sub(mundo); tmp.z = 0; const d = tmp.length();
       if (d < raioMouse) {                                                                            // o mouse repele forte e rápido
         const f = 1 - d / raioMouse;
@@ -216,9 +224,9 @@ function iniciar() {
       if (c.cresce < 1) { c.cresce = Math.min(1, c.cresce + dt * 3); const s = c.cresce; c.forma.scale.setScalar(1 + 2.7 * Math.pow(s - 1, 3) + 1.7 * Math.pow(s - 1, 2)); }
       c.v.multiplyScalar(Math.exp(-1.7 * dt));                                                        // leves: deslizam mais e depois assentam
       p.addScaledVector(c.v, dt);
-      const lx = paredeX + c.r * 3, ly = paredeY + c.r * 3;                                            // paredes da caixa
-      if (p.x > lx || p.x < -lx) { p.x = Math.sign(p.x) * lx; c.v.x *= -0.4; }
-      if ((p.y > ly && !c.caindo) || p.y < -ly) { p.y = Math.max(-ly, Math.min(ly, p.y)); c.v.y *= -0.4; }
+      const lx = cel ? paredeX - c.r * 0.6 : paredeX + c.r * 3, ly = cel ? paredeY - c.r * 0.6 : paredeY + c.r * 3, qq = cel ? -0.6 : -0.4;   // paredes da caixa (celular: dentro do quadro, com quique)
+      if (p.x > lx || p.x < -lx) { p.x = Math.sign(p.x) * lx; c.v.x *= qq; }
+      if ((p.y > ly && !c.caindo) || p.y < -ly) { p.y = Math.max(-ly, Math.min(ly, p.y)); c.v.y *= qq; }
       if (c.caindo && p.y < ly) c.caindo = false;
       if (Math.abs(p.z) > 2.6) { p.z = Math.sign(p.z) * 2.6; c.v.z *= -0.4; }
     }

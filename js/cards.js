@@ -182,9 +182,13 @@
         parar() { if (atual && !atual.clique && !atual.volta) { cv.classList.remove('on'); clearTimeout(desliga); atual = null; } },
         async entrar(s) {
           if (atual && atual.s === s) return;
-          const t = await this.preparar(s); if (!t || s.alvo === 1 || rolando()) return;
+          const t = await this.preparar(s); if (!t || s.alvo === 1 || (rolando() && !giroCel)) return;
           clearTimeout(desliga); const box = s.img.parentElement;
-          atual = { s, t, ini: performance.now(), W: box.clientWidth, H: box.clientHeight, ult: '' }; box.appendChild(cv); cv.classList.add('on');
+          // (17/12) troca de card: a tela 3D some, é limpa e só volta depois de desenhar o card novo
+          // (antes aparecia por um instante a imagem do card anterior dentro do novo)
+          cv.classList.remove('on'); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+          atual = { s, t, ini: performance.now(), W: box.clientWidth, H: box.clientHeight, ult: '' }; box.appendChild(cv);
+          requestAnimationFrame(() => requestAnimationFrame(() => { if (atual && atual.s === s) cv.classList.add('on'); }));
         },
         // saiu: some em 0,3 s e depois para de desenhar de vez (não gasta nada fora do card)
         sair(s) { if (atual && atual.s === s && !atual.clique && !atual.volta) { cv.classList.remove('on'); clearTimeout(desliga); desliga = setTimeout(() => { if (atual && atual.s === s && !cv.classList.contains('on')) atual = null; }, 350); } },
@@ -268,7 +272,7 @@
     })();
     // durante o scroll o 3D fica desligado (só liga com o mouse parado em cima do card)
     let ultRolagem = 0; const rolando = () => performance.now() - ultRolagem < 220;
-    addEventListener('scroll', () => { ultRolagem = performance.now(); if (gl3) gl3.parar(); }, { passive: true });
+    addEventListener('scroll', () => { ultRolagem = performance.now(); if (gl3 && !giroCel) gl3.parar(); }, { passive: true });   // (17/12) celular: o card tocado continua em 3D enquanto rola
     if (window.RS && window.RS.lenis) window.RS.lenis.on('scroll', () => { ultRolagem = performance.now(); });
     // pré-carga em fila: um card por vez (o card sob o mouse fura a fila, porque chama preparar direto)
     let filaPre = Promise.resolve();
@@ -294,18 +298,19 @@
         s.a.addEventListener('pointerover', () => gl3.preparar(s), { once: true });
       }
     });
-    // celular: escolhe o card mais perto do meio da tela (com a rolagem parada) e passa a inclinação do aparelho para ele
+    // (17/12) celular: o 3D liga quando o dedo encosta no card (zoom + foco de entrada) e daí a inclinação do aparelho mexe;
+    // fica ligado mesmo rolando e só desliga quando o card sai da tela ou outro card é tocado
     let celAtual = null, celT = 0;
-    const celEscolhe = (t) => {
-      if (t - celT < 120) return; celT = t;
-      const H = innerHeight; let melhor = null, dm = 1e9;
-      if (!rolando() && !document.documentElement.classList.contains('menu-cel')) for (const s of estado) {
-        const b = s.img.parentElement.getBoundingClientRect(); if (b.bottom < H * 0.1 || b.top > H * 0.9) continue;
-        const d = Math.abs(b.top + b.height / 2 - H / 2); if (d < dm) { dm = d; melhor = s; } }
-      if (melhor && dm > H * 0.34) melhor = null;
-      if (melhor === celAtual) return;
+    const celLiga = (s) => {
+      if (celAtual === s) return;
       if (celAtual) { celAtual.alvo = 1; celAtual.mx = 0; celAtual.my = 0; if (celAtual.prof && gl3) gl3.sair(celAtual); }
-      celAtual = melhor; if (melhor) { melhor.alvo = 1.04; if (melhor.prof && gl3) gl3.entrar(melhor); }
+      celAtual = s; s.alvo = 1.04; if (s.prof && gl3) gl3.entrar(s);
+    };
+    if (giroCel) estado.forEach((s) => s.a.addEventListener('touchstart', () => celLiga(s), { passive: true }));
+    const celEscolhe = (t) => {
+      if (!celAtual || t - celT < 200) return; celT = t;
+      const b = celAtual.img.parentElement.getBoundingClientRect();
+      if (b.bottom < 0 || b.top > innerHeight || document.documentElement.classList.contains('menu-cel')) { const s = celAtual; celAtual = null; s.alvo = 1; s.mx = 0; s.my = 0; if (s.prof && gl3) gl3.sair(s); }
     };
     let t0 = performance.now();
     const laco = (t) => {
