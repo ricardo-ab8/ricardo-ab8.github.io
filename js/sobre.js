@@ -174,6 +174,7 @@
     anel(mundo.brasil[0], 2);
     pMapa.envia(new Float32Array(d));
   };
+  let rmaxK = 0.44;
   const monta = () => {
     rs = Math.min(devicePixelRatio || 1, Q[nivel].res);
     const r = sec.getBoundingClientRect(); W = r.width; H = r.height;
@@ -181,9 +182,11 @@
     const mob = W < 760;
     montaCodigo(mob);
     if (!imR || !imN) return;
-    const lado = Math.min(H * (mob ? 0.5 : 0.64), W * (mob ? 0.85 : 0.42));
-    cx = W * (mob ? 0.5 : 0.4); cy = mob ? H * 0.32 : H * 0.47; esc = lado;
-    passo = Math.max(4, Math.round(lado / (mob ? 82 : 105) * Q[nivel].passo));
+    // (17/12) celular no estilo do TEAM da lusion: rosto grande, centrado na primeira tela (passa um pouco das laterais)
+    const lado = mob ? Math.min(W * 1.45, innerHeight * 0.86) : Math.min(H * 0.64, W * 0.42);
+    cx = W * (mob ? 0.5 : 0.4); cy = mob ? innerHeight * 0.47 : H * 0.47; esc = lado;
+    passo = mob ? Math.max(3, Math.round(lado / 175 * Q[nivel].passo)) : Math.max(4, Math.round(lado / 105 * Q[nivel].passo));   // (17/12) celular: pontos finos e densos, como na lusion
+    rmaxK = mob ? 0.34 : 0.44;
     const n = Math.round(lado / passo), A = ler(imR, n), N = ler(imN, n), d = [];
     const Lk = [-0.78, 0.3, 0.55], lk = Math.hypot(...Lk);
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
@@ -204,6 +207,7 @@
   const pinta = (now) => {
     const dt = Math.min(0.05, (now - (tAnt || now)) / 1000); tAnt = now; const t = calmo ? 0 : (now / 1000) % 3600;
     const claro = claroAgora(), cl = claro ? 1 : 0;
+    { const G = window.RS_GIRO; if (toque && G && G.ativo) { mx = G.x * 1.2; my = G.y; } }   // (17/12) celular: o giroscópio gira o rosto
     sx += (mx - sx) * 0.06; sy += (my - sy) * 0.06;
     { const a = sx.toFixed(3), b = sy.toFixed(3); if (a !== vx || b !== vy) { vx = a; vy = b; sec.style.setProperty('--sx', a); sec.style.setProperty('--sy', b); } }
     const r = sec.getBoundingClientRect();
@@ -233,7 +237,7 @@
       gl.uniform2f(U.res, W, H); gl.uniform2f(U.g0, cx - sx * 10, cy - sy * 6); gl.uniform2f(U.lp, lx, ly); gl.uniform2f(U.gli, glitch, glitchY);
       gl.uniform4f(U.rot, Math.cos(yaw), Math.sin(yaw), Math.cos(pit), Math.sin(pit)); gl.uniform1f(U.dpr, rs); gl.uniform1f(U.esc, esc); gl.uniform1f(U.t, t);
       gl.uniform1f(U.sp, sp); gl.uniform1f(U.varre, ((t * 0.16) % 1.6 - 0.3) * esc * 1.2 - esc * 0.6); gl.uniform1f(U.pisc, piscada); gl.uniform1f(U.claro, cl);
-      gl.uniform1f(U.fe, 0.3 + 0.7 * e); gl.uniform1f(U.rmax, passo * 0.44); gl.uniform1f(U.foco, esc * 3);
+      gl.uniform1f(U.fe, 0.3 + 0.7 * e); gl.uniform1f(U.rmax, passo * rmaxK); gl.uniform1f(U.foco, esc * 3);
       gl.drawArrays(gl.POINTS, 0, nP);
     }
   };

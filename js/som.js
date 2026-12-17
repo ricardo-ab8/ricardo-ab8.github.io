@@ -4,6 +4,7 @@
    O navegador só libera som depois do 1º clique/toque/tecla do visitante. O botão do header liga/desliga. */
 (() => {
   const btn = document.getElementById('som'); if (!btn) return;
+  if (matchMedia('(max-width: 760px)').matches) { btn.hidden = true; return; }   // (17/12) celular: sem som nenhum
   const base = ((document.querySelector('script[src*="js/som.js"]') || { getAttribute: () => 'js/som.js' }).getAttribute('src') || 'js/som.js').split('?')[0].replace('js/som.js', '') + 'assets/sfx/';
   const VOL_MUSICA = 0.05, VOL_GERAL_EFEITOS = 0.3;
   const NOMES = ['whoosh-grande', 'hover-card', 'hover-botao', 'clique-botao', 'menu-abre', 'menu-fecha', 'troca-pagina', 'som-liga'];

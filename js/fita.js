@@ -215,6 +215,8 @@ function iniciar() {
         gl_FragColor=vec4(o,a);}`,
   });
   mat.depthTest = false; const gel = new THREE.Mesh(geo, mat); gel.frustumCulled = false; gel.renderOrder = 2; sec.classList.add('gl'); gel.position.z = 50; scene.add(gel);
+  const SEMGEL = matchMedia('(max-width: 760px)').matches;   // (17/12) celular: sem a gelatina do reel
+  if (SEMGEL) { gel.visible = false; sec.classList.remove('gl'); sec.classList.add('pronto', 'sem-gel'); }
   const base = geo.attributes.position.array.slice();
 
   class Mola { constructor(f, z) { this.k1 = z / (Math.PI * f); this.k2 = 1 / ((2 * Math.PI * f) ** 2); this.y = null; this.yd = new THREE.Vector2(); this.xp = null; }
@@ -268,6 +270,15 @@ function iniciar() {
       tituloMan.style.opacity = String(1 - Math.min(1, Math.max(0, (t - 0.62) / 0.38)));
     }
 
+    // (17/12) celular: sem o cartão-gelatina que estica até o reel. O reel entra sozinho (fade simples no CSS)
+    // e aqui só segue a fita laranja.
+    if (SEMGEL) {
+      const pb = amb ? amb.getBoundingClientRect() : { top: 1e9, bottom: -1 };
+      r.domElement.style.visibility = b.bottom > 0 && b.top < H * 1.2 || pb.top < H && pb.bottom > 0 ? 'visible' : 'hidden';
+      const chave = scrollY + ':' + W + ':' + H;
+      if (r.domElement.style.visibility === 'visible' && (chave !== ultChave || quadrosExtra > 0)) { r.render(scene, cam); quadrosExtra = chave !== ultChave ? 6 : quadrosExtra - 1; ultChave = chave; }
+      return;
+    }
     // progresso do cartão: do lugar dele no manifesto até a caixa do reel
     const rc = card.getBoundingClientRect(), ra = alvo.getBoundingClientRect();
     const s0 = rc.top + scrollY - H * 0.38, s1 = ra.top + scrollY - (H - ra.height) / 2; // reel termina centralizado na tela

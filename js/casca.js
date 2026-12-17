@@ -12,7 +12,9 @@
   // ---------- música (única para o site inteiro)
   const VOL = 0.05, ls = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
   const musica = new Audio('assets/sfx/musica-ambiente' + ext); musica.loop = true; musica.preload = 'none'; musica.volume = 0;
-  let ligado = ls.get('rs-som') !== '0', abafado = false, fadeId = 0;
+  // (17/12) celular (até 760 px): site sem som (sem música e sem efeitos); o desktop segue igual
+  const CEL = matchMedia('(max-width: 760px)').matches;
+  let ligado = !CEL && ls.get('rs-som') !== '0', abafado = false, fadeId = 0;
   const avisos = new Set();
   const fade = (alvo, ms) => {
     const id = ++fadeId, de = musica.volume, t0 = performance.now();
@@ -22,7 +24,7 @@
   const tocar = () => { if (!ligado) return Promise.resolve(false); return musica.play().then(() => { fade(abafado ? 0.015 : VOL, 1800); return true; }).catch(() => false); };
   window.RS_SHELL = {
     get ligado() { return ligado; },
-    definir(v) { ligado = v; ls.set('rs-som', v ? '1' : '0'); if (v) tocar(); else fade(0, 700); avisos.forEach((fn) => { try { fn(ligado); } catch {} }); },
+    definir(v) { if (CEL) return; ligado = v; ls.set('rs-som', v ? '1' : '0'); if (v) tocar(); else fade(0, 700); avisos.forEach((fn) => { try { fn(ligado); } catch {} }); },
     tocar, duck(sim) { abafado = sim; if (ligado && !musica.paused) fade(sim ? 0.015 : VOL, 600); },
     aoMudar(fn) { avisos.add(fn); return () => avisos.delete(fn); },
     estado: () => ({ ligado, tocando: !musica.paused, volume: +musica.volume.toFixed(3), tempo: +musica.currentTime.toFixed(1) }),

@@ -2251,3 +2251,112 @@ body.pj-cm .info h1{background:linear-gradient(90deg,#fff,#d8ccff 55%,#a98bff);-
 .ar-sb{height:auto;width:min(58vw,calc((100vh - 200px) * 1400 / 991));aspect-ratio:1400/991}
 .ar-estudo figure{height:calc(100vh - 170px);aspect-ratio:1400/2492}
 @media (max-width:999px){.ar-sb{width:100%}.ar-estudo figure{height:auto;width:100%}}
+
+/* ===== (17/12) Celular (até 760 px): tela inicial no estilo lusion, menu em tela cheia, sem som. O desktop não muda. ===== */
+html.rs-cel .hdr .som{display:none!important}
+/* menu: cobre a tela inteira (por baixo do cabeçalho, que continua com o botão Fechar) */
+html.rs-cel .menu{inset:0!important;top:0!important;right:0!important;width:auto!important;scale:1!important;z-index:49;display:flex;flex-direction:column;gap:10px;
+  padding:calc(max(26px,env(safe-area-inset-top,0px)) + 64px) var(--px) max(16px,env(safe-area-inset-bottom,0px));background:#05070c00;transition:background .4s var(--ease2)}
+html.rs-cel .menu.open{background:#05070cf2;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+html.rs-cel .menu .c{box-shadow:none!important;border-radius:14px}
+html.rs-cel .menu .c:nth-child(1){flex:1;display:flex;flex-direction:column;justify-content:center;padding:18px 22px!important}
+html.rs-cel .menu nav a{font:900 clamp(1.9rem,9.6vw,2.7rem)/1 var(--disp)!important;letter-spacing:-.01em;text-transform:uppercase;padding:.3em .3em!important;margin:0 -.3em!important}
+html.rs-cel .menu nav a::after{content:"\f061";font-family:"FA Solid";font-weight:900;font-size:.5em;opacity:.35;transform:none;width:auto;height:auto;background:none}
+html.rs-cel .menu nav a[aria-current]::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--or);opacity:1;font-size:0}
+html.rs-cel .menu .news{padding:18px 22px!important}
+html.rs-cel .menu .news p{font-size:1.2rem!important;margin-bottom:.6em}
+html.rs-cel .menu .curso{padding:20px 22px!important;font-size:.85rem!important}
+/* entrada simples: sobem e aparecem em sequência (sem o giro do desktop) */
+html.rs-cel .menu .c{transform:translateY(40px)!important;opacity:0;transition:opacity .3s var(--ease2),transform .55s var(--ease)!important}
+html.rs-cel .menu.open .c{transform:none!important;opacity:1}
+html.rs-cel .menu.open .c:nth-child(2){transition-delay:.06s!important}html.rs-cel .menu.open .c:nth-child(3){transition-delay:.12s!important}
+html.rs-cel.menu-cel,html.rs-cel.menu-cel body{overflow:hidden}
+
+/* capa: o 3D ocupa a tela, com a frase de apresentação embaixo (como na lusion) */
+.hero .intro-cel{display:none}
+@media (max-width:760px){
+  .hero{padding-top:calc(max(26px,env(safe-area-inset-top,0px)) + 52px);height:100svh;min-height:560px;display:flex;flex-direction:column;box-sizing:border-box;padding-bottom:max(14px,env(safe-area-inset-bottom,0px))}
+  .hero .box{height:auto!important;flex:1 1 auto;min-height:0}
+  .hero .intro-cel{display:block;margin:18px 0 0;font:500 clamp(1.3rem,6vw,1.65rem)/1.18 var(--body);letter-spacing:-.02em;color:var(--ink,#f2efe9);max-width:18em}
+  .hero .intro-cel span{display:inline}
+  .hero .intro-cel{opacity:0;transform:translateY(16px);transition:opacity .8s var(--ease2) .2s,transform 1s var(--ease) .2s}
+  body.entrou .hero .intro-cel{opacity:1;transform:none}
+  .hero .cross{padding-top:12px!important}
+  /* reel: sem o cartão que estica (fita.js); entra com um fade simples quando aparece */
+  .manifesto .card{display:none}
+  .reel.sem-gel .box{opacity:0;transform:translateY(36px) scale(.97);transition:opacity .8s var(--ease2),transform 1s var(--ease)}
+  .reel.sem-gel.viu .box{opacity:1;transform:none}
+  .reel.sem-gel .titulo{transform:none!important;opacity:1!important}
+}
+@media (max-width:760px){.reel .titulo{font-size:clamp(1.8rem,8.6vw,2.4rem)!important;gap:.45em!important}}
+
+/* (17/12) Sobre no celular, no estilo do TEAM da lusion.co/about: rosto de pontos em tela cheia, título espaçado no topo,
+   [[006]] + pontinhos, cruzes no meio e o texto subindo por cima da parte de baixo do rosto */
+@media (max-width:760px){
+  .ambiente .sobre{height:auto;min-height:0;padding:calc(max(26px,env(safe-area-inset-top,0px)) + 70px) var(--px) 12vh}
+  .ambiente .sb-cv{height:100%!important;bottom:0!important}
+  .ambiente .sb-tit{position:relative;right:auto;top:auto!important;width:100%;justify-content:space-between;gap:0;margin:0;font:200 clamp(3.6rem,18vw,5.4rem)/.9 var(--body);letter-spacing:0}
+  .ambiente .sb-tit::before{display:none}
+  .ambiente .sb-num{top:calc(max(26px,env(safe-area-inset-top,0px)) + 70px + clamp(3.6rem,18vw,5.4rem) + 22px)!important;opacity:.75}
+  .ambiente .sb-num b{margin:0 1.6em}
+  .ambiente .sb-pontos{display:block;position:absolute;right:var(--px);top:calc(max(26px,env(safe-area-inset-top,0px)) + 70px + clamp(3.6rem,18vw,5.4rem) + 20px);width:112px;height:18px;opacity:.6;
+    background:radial-gradient(circle,currentColor 1.1px,transparent 1.6px) 0 0/10px 6px}
+  .ambiente .sb-cruzes{display:flex;top:48svh!important}
+  .ambiente .sb-lista{position:relative;left:auto;bottom:auto;margin:60svh 0 4vh}
+  .ambiente .sb-txt{position:relative;right:auto;bottom:auto;width:auto}
+  .ambiente .sb-lista,.ambiente .sb-txt{text-shadow:0 1px 14px #030816,0 0 3px #030816}
+  .ambiente .sb-alvo{--lado:min(150vw,88svh);width:calc(var(--lado)*.56);height:calc(var(--lado)*.72);left:calc(50% - var(--lado)*.28);top:calc(max(26px,env(safe-area-inset-top,0px)) + 56svh - var(--lado)*.38)}
+  .ambiente .sb-nevoa{left:50%;top:50svh;width:160vw}
+}
+
+/* (17/12 b) Sobre no celular: texto como o da lusion (TEAM) — parágrafo grande, leve e translúcido por cima do rosto,
+   nome em rótulo "::" no estilo do "Yannic Laurenz / CREATIVE DEVELOPER", lista depois */
+@media (max-width:760px){
+  .ambiente .sobre{display:flex;flex-direction:column}
+  .ambiente .sb-tit{order:0}
+  .ambiente .sb-txt{order:1;margin-top:48svh;position:relative;z-index:3}
+  .ambiente .sb-lista{order:2;margin:7vh 0 0}
+  .ambiente .sb-lista,.ambiente .sb-txt{text-shadow:none}
+  .ambiente .sb-txt p{font:400 clamp(1.12rem,5.2vw,1.32rem)/1.34 var(--body);letter-spacing:-.01em;color:#c9d2e6;opacity:.78;margin:0 0 .85em}
+  .ambiente .sb-txt p:nth-of-type(3){font-size:clamp(.98rem,4.4vw,1.1rem);opacity:.6}
+  .ambiente .sb-eb{display:grid!important;grid-template-columns:auto 1fr;column-gap:.9em;align-items:center;margin:0 0 1.2em!important;
+    font:500 clamp(1rem,4.6vw,1.15rem)/1.2 var(--body)!important;letter-spacing:0!important;text-transform:none!important;color:#eef2fb!important;opacity:.95!important}
+  .ambiente .sb-eb .dot{width:12px;height:16px;border-radius:0;background:radial-gradient(circle,#eef2fb 1.4px,transparent 1.9px) 0 0/6px 8px}
+  .ambiente .sb-eb .eb-cargo{grid-column:2;font:500 .66rem/1 "JetBrains Mono",Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;opacity:.55;margin-top:.5em}
+  .ambiente .sb-cta{margin-top:1.8em}
+  .ambiente .sb-lista li{opacity:.55}
+}
+.sb-eb .eb-cargo{display:none}
+@media (max-width:760px){.ambiente .sb-eb .eb-nome-cargo{display:none}.ambiente .sb-eb .eb-cargo{display:block}}
+
+/* (17/12 c) Sobre no celular bem próximo do TEAM da lusion: fundo quase preto, título regular grande de ponta a ponta,
+   rosto claro com brilho frio, 5 cruzes fortes no meio e texto translúcido por cima */
+@media (max-width:760px){
+  html.rs-cel .amb-fundo{background:#020408}
+  .ambiente .sb-tit{font:400 clamp(4rem,21vw,6rem)/.86 var(--body)!important;letter-spacing:-.01em;margin-top:-.04em;color:#f4f6fa}
+  .ambiente .sb-num{font-size:.8rem;opacity:.7}
+  .ambiente .sb-cv{filter:brightness(1.55) contrast(1.08) saturate(.35) hue-rotate(-25deg) drop-shadow(0 0 10px #9fd6d466)}
+  .ambiente .sb-nevoa{background:radial-gradient(closest-side,rgba(120,190,190,.16),rgba(120,190,190,0))!important}
+  .ambiente .sb-cruzes{top:46svh!important;left:calc(var(--px) - 2px);right:calc(var(--px) - 2px)}
+  .ambiente .sb-cruzes i{width:24px;height:24px;opacity:.95;color:#f4f6fa;filter:drop-shadow(0 0 2px #000)}
+  .ambiente .sb-txt{margin-top:46svh}
+  .ambiente .sb-txt p{color:#d7dde6!important;opacity:.5!important;font-weight:400!important;font-size:clamp(1.15rem,5.4vw,1.35rem)!important;line-height:1.3!important}
+  .ambiente .sb-txt p:nth-of-type(3){opacity:.4!important}
+  .ambiente .sb-eb{color:#f4f6fa!important;opacity:.85!important;margin-bottom:.9em!important}
+  .ambiente .sb-eb .eb-cargo{opacity:.45}
+}
+@media (max-width:760px){
+  .ambiente .sb-eb{opacity:1!important;text-shadow:0 0 12px #020408,0 0 3px #020408}
+  .ambiente .sb-eb>span:not(.dot):not(.eb-cargo){color:#fff}
+  .ambiente .sb-txt p{opacity:.58!important}
+}
+@media (max-width:760px){.ambiente .sb-txt p.sb-eb{opacity:1!important;color:#fff!important;font-size:clamp(1rem,4.6vw,1.15rem)!important}
+  .ambiente .sb-txt p.sb-eb .eb-cargo{display:block!important;color:#fff;opacity:.5}}
+/* (17/12 d) mais perto do TEAM: título regular grosso, rosto com brilho difuso (bloom) frio */
+@media (max-width:760px){
+  .ambiente .sb-tit{font:500 clamp(4rem,21vw,6rem)/.86 var(--body)!important;color:#fff}
+  .ambiente .sb-cv{filter:brightness(1.5) contrast(1.05) saturate(.3) hue-rotate(-25deg) drop-shadow(0 0 6px #b9e6e255) drop-shadow(0 0 22px #8fc9c444)}
+  .ambiente .sb-nevoa{width:190vw;background:radial-gradient(closest-side,rgba(130,200,195,.22),rgba(130,200,195,.06) 55%,rgba(130,200,195,0))!important}
+  .ambiente .sb-cruzes i{opacity:.75}
+  .ambiente .sb-alvo{--lado:min(145vw,86svh);top:calc(max(26px,env(safe-area-inset-top,0px)) + 47svh - var(--lado)*.38)}
+}

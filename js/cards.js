@@ -14,7 +14,9 @@
     passo(T, x) { const xd = (x - this.xp) / T; this.xp = x; const k2 = Math.max(this.k2, (T * T) / 2 + (T * this.k1) / 2, T * this.k1); this.y += T * this.yd; this.yd += (T * (x + this.k3 * xd - this.y - this.k1 * this.yd)) / k2; return this.y; }
   }
 
-  if (ponteiroFino) {
+  // (17/12) celular: o mesmo 3D, guiado pelo giroscópio (window.RS_GIRO, main.js); o card no meio da tela é o que mexe
+  const giroCel = !ponteiroFino && matchMedia('(max-width: 760px)').matches && 'DeviceOrientationEvent' in window;
+  if (ponteiroFino || giroCel) {
     // parallax de profundidade (03/12, como no lusion): o objeto da frente (recorte em frente-<slug>.webp) anda mais
     // que o fundo; ao entrar, um desfoque rápido com pulinho. Cards sem recorte seguem só com o zoom.
     const FRENTE = new Set();   // (desligado: o recorte por cima ficou evidente; substituído pelo mapa de profundidade)
@@ -28,7 +30,7 @@
       }
       return { a, img, frente, zoom: new Mola(1.6, 0.9, 0.4, 1), px: new Mola(2.5, 0.5, 2, 0), py: new Mola(2.5, 0.5, 2, 0), alvo: 1, mx: 0, my: 0 };
     });
-    estado.forEach((s) => {
+    if (ponteiroFino) estado.forEach((s) => {
       s.a.addEventListener('pointerenter', () => { s.alvo = 1.04; const box = s.a.querySelector('.img'); if (s.prof) return; box.classList.remove('pulo'); void box.offsetWidth; box.classList.add('pulo'); });
       s.a.addEventListener('pointerleave', () => { s.alvo = 1; s.mx = 0; s.my = 0; });
       s.a.addEventListener('pointermove', (e) => { const b = s.a.querySelector('.img').getBoundingClientRect(); s.mx = ((e.clientX - b.left) / b.width - 0.5) * -14; s.my = ((e.clientY - b.top) / b.height - 0.5) * -14; });
@@ -284,17 +286,31 @@
     estado.forEach((s) => {
       const m = s.img && s.img.getAttribute('src').match(/card-([a-z0-9-]+)\.webp/); s.slug = m && m[1];
       s.prof = !!(gl3 && s.slug && PROF.has(s.slug));
-      if (s.prof) {
+      if (s.prof) preCarga.observe(s.a);
+      if (s.prof && ponteiroFino) {
         s.a.addEventListener('pointerenter', () => gl3.entrar(s));
         s.a.addEventListener('pointermove', () => { if (!rolando() && s.alvo !== 1) gl3.entrar(s); });   // parou de rolar em cima: liga
         s.a.addEventListener('pointerleave', () => gl3.sair(s));
         s.a.addEventListener('pointerover', () => gl3.preparar(s), { once: true });
-        preCarga.observe(s.a);
       }
     });
+    // celular: escolhe o card mais perto do meio da tela (com a rolagem parada) e passa a inclinação do aparelho para ele
+    let celAtual = null, celT = 0;
+    const celEscolhe = (t) => {
+      if (t - celT < 120) return; celT = t;
+      const H = innerHeight; let melhor = null, dm = 1e9;
+      if (!rolando() && !document.documentElement.classList.contains('menu-cel')) for (const s of estado) {
+        const b = s.img.parentElement.getBoundingClientRect(); if (b.bottom < H * 0.1 || b.top > H * 0.9) continue;
+        const d = Math.abs(b.top + b.height / 2 - H / 2); if (d < dm) { dm = d; melhor = s; } }
+      if (melhor && dm > H * 0.34) melhor = null;
+      if (melhor === celAtual) return;
+      if (celAtual) { celAtual.alvo = 1; celAtual.mx = 0; celAtual.my = 0; if (celAtual.prof && gl3) gl3.sair(celAtual); }
+      celAtual = melhor; if (melhor) { melhor.alvo = 1.04; if (melhor.prof && gl3) gl3.entrar(melhor); }
+    };
     let t0 = performance.now();
     const laco = (t) => {
       const T = Math.min(0.05, Math.max(0.001, (t - t0) / 1000)); t0 = t;
+      if (giroCel) { celEscolhe(t); const G = window.RS_GIRO; if (celAtual && G) { celAtual.mx = -G.x * 7; celAtual.my = -G.y * 7; } }
       for (const s of estado) {
         const z0 = s.zoom.passo(T, s.alvo), z = z0, x = s.px.passo(T, s.mx), y = s.py.passo(T, s.my);
         if (s.prof) {

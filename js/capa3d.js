@@ -195,9 +195,11 @@ function iniciar() {
     const paredeY = Math.tan(cam.fov * Math.PI / 360) * cam.position.z, paredeX = paredeY * cam.aspect;
     if (mundo.x < 90 && antes.x < 90) velM.subVectors(mundo, antes).divideScalar(Math.max(dt, 1e-3)); else velM.set(0, 0, 0);
     antes.copy(mundo); const vm = Math.min(velM.length(), 40);
+    // (17/12) celular: o giroscópio desloca o centro da gravidade, e as formas escorregam para o lado em que o aparelho inclina
+    const G = window.RS_GIRO, ox = G && G.ativo ? G.x * paredeX * 0.75 : 0, oy = G && G.ativo ? -G.y * paredeY * 0.75 : 0;
     for (const c of corpos) {
       const p = c.o.position;
-      c.v.x -= p.x * gx * dt; c.v.y -= p.y * 3.2 * dt; c.v.z -= p.z * 2.4 * dt;                 // gravidade para o centro: juntam e se misturam
+      c.v.x -= (p.x - ox) * gx * dt; c.v.y -= (p.y - oy) * 3.2 * dt; c.v.z -= p.z * 2.4 * dt;                 // gravidade para o centro: juntam e se misturam
       tmp.copy(p).sub(mundo); tmp.z = 0; const d = tmp.length();
       if (d < raioMouse) {                                                                            // o mouse repele forte e rápido
         const f = 1 - d / raioMouse;

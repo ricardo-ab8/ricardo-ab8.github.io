@@ -15,6 +15,23 @@
     if (pg) { pg.style.removeProperty('background');
       addEventListener('pagehide', () => { if (!store.get('rs-troca')) pg.style.background = '#05070c'; }); } }
   const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // (17/12) celular (até 760 px): menu em tela cheia, sem som e 3D pelo giroscópio. O desktop não muda.
+  const CEL = matchMedia('(max-width: 760px)').matches; if (CEL) document.documentElement.classList.add('rs-cel');
+  // giroscópio: window.RS_GIRO = { x, y } de -1 a 1 (inclinação para os lados / para frente e para trás).
+  // A posição em que o celular está sendo segurado vira o "zero" e vai se ajustando devagar (~3 s).
+  // No iPhone o acesso ao sensor só pode ser pedido num toque: pede no primeiro toque na página.
+  if (CEL && !reduz && 'DeviceOrientationEvent' in window) {
+    const G = window.RS_GIRO = { x: 0, y: 0, ativo: false }; let bg = null, bb = null, tAnt = 0;
+    const lim = (v) => Math.max(-1, Math.min(1, v));
+    const ori = (e) => { if (e.gamma == null || e.beta == null) return;
+      const t = performance.now(), dt = Math.min(0.2, (t - (tAnt || t)) / 1000); tAnt = t;
+      let ga = e.gamma, be = e.beta; if (Math.abs(screen.orientation ? screen.orientation.angle : (window.orientation || 0)) === 90) [ga, be] = [be, -ga];
+      if (bg === null) { bg = ga; bb = be; } const k = 1 - Math.exp(-dt / 3); bg += (ga - bg) * k; bb += (be - bb) * k;
+      G.x = lim((ga - bg) / 18); G.y = lim((be - bb) / 18); G.ativo = true; };
+    addEventListener('deviceorientation', ori, { passive: true });   // Android: já chega; iPhone: só depois da permissão abaixo
+    if (typeof DeviceOrientationEvent.requestPermission === 'function')
+      addEventListener('touchend', () => { DeviceOrientationEvent.requestPermission().catch(() => {}); }, { once: true, passive: true });
+  }
   const pagina = document.body.dataset.page || '';
   // ---------- luzes (tema claro só na tela inicial; o padrão é o azul escuro)
   // (16/12) o tema claro foi abandonado: sem botão, sempre o azul escuro
@@ -83,7 +100,8 @@
   // o painel do menu tem a largura exata do grupo de botões (do som até o Fechar), alinhado embaixo dele
   // (15/12) largura do menu = do botão do som até o botão Menu/Fechar (o "Acender as luzes" fica de fora)
   let alinhado = '';
-  const alinharMenu = () => { const a = $('.hdr .acts').getBoundingClientRect(), sm = $('#som'), l = sm && sm.getClientRects().length && innerWidth >= 760 ? sm.getBoundingClientRect().left : a.left;
+  const alinharMenu = () => { if (CEL) { menu.removeAttribute('style'); return; }   // (17/12) celular: menu em tela cheia (só CSS)
+    const a = $('.hdr .acts').getBoundingClientRect(), sm = $('#som'), l = sm && sm.getClientRects().length && innerWidth >= 760 ? sm.getBoundingClientRect().left : a.left;
     const larg = Math.min(innerWidth - 24, Math.max(300, a.right - l)); menu.style.right = (innerWidth - a.right) + 'px'; menu.style.top = (a.bottom + 10) + 'px';
     // se faltar altura, encolhe por inteiro (escala k a partir do canto de cima à direita) e alarga na mesma proporção antes,
     // para que, encolhido, continue exatamente do botão do som ao Fechar
@@ -95,6 +113,7 @@
   const setMenu = (abrir) => {
     if (abrir) alinharMenu();
     menu.classList.toggle('open', abrir); btn.setAttribute('aria-expanded', abrir);
+    if (CEL) { document.documentElement.classList.toggle('menu-cel', abrir); const ln = window.RS && window.RS.lenis; if (ln) abrir ? ln.stop() : ln.start(); }
     btn.classList.toggle('aberto', abrir); btn.classList.toggle('light', abrir); btn.setAttribute('aria-label', abrir ? 'Fechar menu' : 'Abrir menu');
     if (abrir) { const seguir = () => { if (!menu.classList.contains('open')) return; alinharMenu(); requestAnimationFrame(seguir); }; requestAnimationFrame(seguir); }
   };
