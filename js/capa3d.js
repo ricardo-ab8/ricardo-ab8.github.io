@@ -36,7 +36,7 @@ function iniciar() {
         #include <colorspace_fragment>
         }` }));
   fundo.frustumCulled = false; fundo.renderOrder = -1; scene.add(fundo);
-  const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 100); cam.position.set(0, 0, cel ? 24 : 15);   // (17/12) celular: câmera mais longe = peças menores
+  const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 100); cam.position.set(0, 0, cel ? 19 : 15);   /* (17/12 b) peças maiores no celular */   // (17/12) celular: câmera mais longe = peças menores
 
   // luz: ambiente de estúdio (reflexos em faixa nas brilhantes) + principal suave de cima/esquerda com sombra + contraluz fraca
   // estúdio próprio: sala cinza com softboxes compridos (faixa larga em cima, faixa vertical na esquerda, uma menor à direita)
@@ -71,7 +71,7 @@ function iniciar() {
   const PESO = [3, 2, 2, 3, 2, 3, 2, 3];                // quantas de cada no sorteio (mais laranja brilhante e preto brilhante, como na referência)
   const sorteio = PESO.flatMap((p, i) => Array(p).fill(i));
 
-  const N = cel ? 42 : 26, R = 1.5;   // (17/12) celular: mais peças, menores, enchendo o quadro (como na lusion)   // menos bolas e maiores, enchendo o quadro (todas do mesmo tamanho)
+  const N = cel ? 24 : 26, R = 1.5;   // (17/12) celular: mais peças, menores, enchendo o quadro (como na lusion)   // menos bolas e maiores, enchendo o quadro (todas do mesmo tamanho)
   // ---------- formas (2 cliques rápidos trocam o conjunto; dentro do conjunto elas se misturam)
   const caixaRedonda = (s, rr) => {                     // cubo de cantos arredondados, sem addons
     const g = new THREE.BoxGeometry(s, s, s, 10, 10, 10), pos = g.attributes.position, h = s / 2 - rr, v = new THREE.Vector3(), q = new THREE.Vector3();
@@ -165,6 +165,18 @@ function iniciar() {
   };
   addEventListener('pointermove', (e) => mover(e.clientX, e.clientY), { passive: true });
   box.addEventListener('pointerleave', () => mundo.set(99, 99, 0));
+  // (17/12 b) celular: passar o dedo para rolar também espalha as peças (o navegador corta o pointermove na rolagem,
+  //   então o toque é lido direto). A 1ª passada de dedo na capa só espalha, sem rolar; depois rola e espalha junto.
+  let toque = null, swipe = 0, sx = 0, sy = 0, totY = 0, primeira = cel;
+  if (cel) {
+    box.addEventListener('touchstart', (e) => { const t = e.touches[0]; toque = { x: t.clientX, y: t.clientY }; mover(t.clientX, t.clientY); swipe = Math.max(swipe, 6); sx = 0; sy = 0; totY = 0; }, { passive: true });
+    box.addEventListener('touchmove', (e) => { const t = e.touches[0]; if (!toque) return;
+      const dx = t.clientX - toque.x, dy = t.clientY - toque.y; toque = { x: t.clientX, y: t.clientY };
+      if (primeira && e.cancelable) e.preventDefault();
+      mover(t.clientX, t.clientY); sx += dx; sy += dy; totY += dy; swipe = Math.min(40, swipe + Math.hypot(dx, dy) * 0.5); }, { passive: false });
+    const fim = () => { if (toque && primeira && Math.abs(totY) > 25) primeira = false; toque = null; mundo.set(99, 99, 0); };
+    box.addEventListener('touchend', fim, { passive: true }); box.addEventListener('touchcancel', fim, { passive: true });
+  }
   let tCor = 0;                                         // 1 clique = cor · 2 cliques rápidos = formas
   box.addEventListener('click', (e) => { if (e.target.closest('a,button')) return;   // (16/12) 1 clique = cores · 2 cliques rápidos = formas sorteadas
     if (tCor) { clearTimeout(tCor); tCor = 0; trocaForma(); return; }
@@ -201,8 +213,14 @@ function iniciar() {
     const G = window.RS_GIRO, caixa = cel && G && G.ativo;
     let tx = 0, ty = 0; if (caixa && G.ax !== undefined) { tx = Math.max(-40, Math.min(40, G.ax)); ty = Math.max(-40, Math.min(40, G.ay)); G.ax = 0; G.ay = 0; }
     const tranco = Math.hypot(tx, ty), ox = caixa ? (G.gx !== undefined ? G.gx * 0.6 + G.x * 0.4 : G.x) * paredeX * 0.55 : 0, oy = caixa ? (G.gy !== undefined ? -G.y * 0.7 : -G.y) * paredeY * 0.45 : 0;
+    const sw = swipe; swipe = Math.max(0, swipe - dt * 120);
+    const swx = sx * 0.04, swy = -sy * 0.04; sx *= Math.exp(-10 * dt); sy *= Math.exp(-10 * dt);
     for (const c of corpos) {
       const p = c.o.position;
+      if (sw > 0.5 && mundo.x < 90) {   // (17/12 b) dedo na capa: empurrão em leque a partir do dedo, puxado no sentido da passada
+        tmp.copy(p).sub(mundo); tmp.z = 0; const dd = Math.max(tmp.length(), 0.5), f = Math.exp(-dd / 4.5);
+        c.v.addScaledVector(tmp.normalize(), sw * f * 9 * dt); c.v.x += swx * f * 60 * dt; c.v.y += swy * f * 60 * dt; c.v.z += (Math.random() - 0.5) * sw * f * dt;
+      }
       if (caixa) {
         c.v.x -= (p.x - ox) * gx * dt; c.v.y -= (p.y - oy) * 3.2 * dt;
         if (tranco > 1.2) { c.v.x += -tx * (0.7 + Math.random() * 0.8); c.v.y += -ty * (0.7 + Math.random() * 0.8); c.v.z += (Math.random() - 0.5) * tranco * 0.6;
@@ -218,22 +236,23 @@ function iniciar() {
         tmp.copy(p).sub(mundo); tmp.z = 0; tmp.normalize();
         c.w.x += (-tmp.y * 2 + (Math.random() - 0.5)) * 70 * dt; c.w.y += (tmp.x * 2 + (Math.random() - 0.5)) * 70 * dt; c.w.z += (Math.random() - 0.5) * 50 * dt;
       }
-      if (c.w.lengthSq() > 144) c.w.setLength(12);
-      c.w.multiplyScalar(Math.exp(-(0.9 + 1.5 / (1 + c.w.lengthSq())) * dt));                                                         // giro livre, mas vai perdendo força até parar                                                         // giro (só aparece nas formas que não são esfera)
+      if (c.w.lengthSq() > (cel ? 36 : 144)) c.w.setLength(cel ? 6 : 12);
+      c.w.multiplyScalar(Math.exp(-((cel ? 2.4 : 0.9) + 1.5 / (1 + c.w.lengthSq())) * dt));   // (17/12 b) celular: o giro morre mais rápido (sem giro sem fim)
+      if (cel && c.w.lengthSq() < 0.04) c.w.set(0, 0, 0);                                                         // giro livre, mas vai perdendo força até parar                                                         // giro (só aparece nas formas que não são esfera)
       c.o.rotation.x += c.w.x * dt; c.o.rotation.y += c.w.y * dt; c.o.rotation.z += c.w.z * dt;
       if (c.cresce < 1) { c.cresce = Math.min(1, c.cresce + dt * 3); const s = c.cresce; c.forma.scale.setScalar(1 + 2.7 * Math.pow(s - 1, 3) + 1.7 * Math.pow(s - 1, 2)); }
       c.v.multiplyScalar(Math.exp(-1.7 * dt));                                                        // leves: deslizam mais e depois assentam
       p.addScaledVector(c.v, dt);
       const lx = cel ? paredeX - c.r * 0.6 : paredeX + c.r * 3, ly = cel ? paredeY - c.r * 0.6 : paredeY + c.r * 3, qq = cel ? -0.6 : -0.4;   // paredes da caixa (celular: dentro do quadro, com quique)
-      if (p.x > lx || p.x < -lx) { p.x = Math.sign(p.x) * lx; c.v.x *= qq; }
-      if ((p.y > ly && !c.caindo) || p.y < -ly) { p.y = Math.max(-ly, Math.min(ly, p.y)); c.v.y *= qq; }
+      if (p.x > lx || p.x < -lx) { p.x = Math.sign(p.x) * lx; c.v.x *= Math.abs(c.v.x) < 3 && cel ? 0 : qq; if (cel) c.w.multiplyScalar(0.85); }   // (17/12 b) encostada na parede: sem tremedeira nem giro
+      if ((p.y > ly && !c.caindo) || p.y < -ly) { p.y = Math.max(-ly, Math.min(ly, p.y)); c.v.y *= Math.abs(c.v.y) < 3 && cel ? 0 : qq; if (cel) c.w.multiplyScalar(0.85); }
       if (c.caindo && p.y < ly) c.caindo = false;
       if (Math.abs(p.z) > 2.6) { p.z = Math.sign(p.z) * 2.6; c.v.z *= -0.4; }
     }
     for (let i = 0; i < corpos.length; i++) for (let j = i + 1; j < corpos.length; j++) {        // esferas batem entre si
       const a = corpos[i], b = corpos[j]; tmp.subVectors(b.o.position, a.o.position); const d = tmp.length(), m = a.r + b.r;
       if (d < m && d > 1e-4) { tmp.multiplyScalar((m - d) / d * 0.5); a.o.position.sub(tmp); b.o.position.add(tmp); const imp = tmp.length() * 9; a.v.addScaledVector(tmp, -imp); b.v.addScaledVector(tmp, imp);
-        vRel.subVectors(b.v, a.v); const vr = vRel.length(); if (vr > 4) { eixo.crossVectors(tmp, vRel).multiplyScalar(0.12 * (1 - 4 / vr) / Math.max(tmp.length(), 1e-3)); a.w.sub(eixo); b.w.add(eixo); } else { const atr = Math.exp(-5 * dt); a.w.multiplyScalar(atr); b.w.multiplyScalar(atr); } }   // encostadas: o atrito freia o giro   // batida passa giro
+        vRel.subVectors(b.v, a.v); const vr = vRel.length(); if (cel ? (vr > 14 || ((sw > 0.5 || tranco > 1.2) && vr > 6)) : vr > 4) {   /* (17/12 b) celular: peças paradas e encostadas não trocam giro (era o giro sem fim) */ eixo.crossVectors(tmp, vRel).multiplyScalar((cel ? 0.05 : 0.12) * (1 - 4 / vr) / Math.max(tmp.length(), 1e-3)); a.w.sub(eixo); b.w.add(eixo); if (cel) { const atr = Math.exp(-3 * dt); a.w.multiplyScalar(atr); b.w.multiplyScalar(atr); } } else { const atr = Math.exp(-5 * dt); a.w.multiplyScalar(atr); b.w.multiplyScalar(atr); } }   // encostadas: o atrito freia o giro   // batida passa giro
     }
     for (const p of pts) p.z = Math.min(1, p.z + dt * 0.8);  // rastro some
     desenhar();
@@ -247,5 +266,5 @@ function iniciar() {
   const ociosoCapa = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 3000 }) : setTimeout(f, 1500));
   const depois = () => setTimeout(() => ociosoCapa(aquece), 2500);
   if (document.readyState === 'complete') depois(); else addEventListener('load', depois, { once: true });
-  window.RS_CAPA = { giro: () => corpos.reduce((s, c) => s + c.w.length(), 0) / corpos.length, corpos: () => corpos.length, mexeu: () => mexeu };
+  window.RS_CAPA = { giroMax: () => Math.max(...corpos.map((c) => c.w.length())), giro: () => corpos.reduce((s, c) => s + c.w.length(), 0) / corpos.length, corpos: () => corpos.length, mexeu: () => mexeu };
 }

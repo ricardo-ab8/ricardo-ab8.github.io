@@ -307,6 +307,7 @@
       celAtual = s; s.alvo = 1.04; if (s.prof && gl3) gl3.entrar(s);
     };
     if (giroCel) estado.forEach((s) => s.a.addEventListener('touchstart', () => celLiga(s), { passive: true }));
+    window.RS_CEL_PARA = () => { if (celAtual) { const s = celAtual; celAtual = null; s.alvo = 1; s.mx = 0; s.my = 0; if (s.prof && gl3) gl3.sair(s); } };   // (17/12 f) o zoom do clique desliga o 3D do card
     const celEscolhe = (t) => {
       if (!celAtual || t - celT < 200) return; celT = t;
       const b = celAtual.img.parentElement.getBoundingClientRect();
@@ -496,6 +497,26 @@
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     const S = Math.max(innerWidth / r.width, innerHeight / r.height) * 1.15;
     const dx = innerWidth / 2 - cx, dy = innerHeight / 2 - cy;
+    // (17/12 f) celular: só a imagem do card amplia (camada pequena, sem desfoque); antes a página inteira ampliava
+    //   com blur e o telefone não dava conta de redesenhar a cada quadro (lag)
+    if (innerWidth < 760) {
+      window.RS_CEL_PARA && window.RS_CEL_PARA();
+      const lenisC = window.RS && window.RS.lenis; if (lenisC) lenisC.stop();
+      const z = document.createElement('div'); z.className = 'zoom-cel';
+      z.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;z-index:400;border-radius:12px;background:#000 url("${src}") center/cover no-repeat;will-change:transform;pointer-events:none`;
+      document.body.appendChild(z);
+      z.animate([{ transform: 'none' }, { transform: `translate(${(dx * 0.35).toFixed(1)}px,${(dy * 0.35).toFixed(1)}px) rotate(${rot * 0.3}deg) scale(${(1 + (S - 1) * 0.18).toFixed(3)})`, offset: 0.45 },
+        { transform: `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) rotate(${rot}deg) scale(${S.toFixed(3)})` }], { duration: dur, easing: ease, fill: 'forwards' });
+      document.querySelectorAll('.hdr, .gl-fita, .menu').forEach((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: dur * 0.5, easing: 'ease-in', fill: 'forwards' }));
+      const veuC = document.createElement('div'); veuC.className = 'veu-volta'; veuC.style.cssText = 'opacity:0;z-index:401'; document.body.append(veuC);
+      veuC.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: dur - 280, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' });
+      try { sessionStorage.setItem('rs-zoom', src); sessionStorage.setItem('rs-zoom-rot', String(rot));
+        const aqui = location.href.split('#')[0], dest = new URL(a.href, location.href).href.split('#')[0];
+        let pil = JSON.parse(sessionStorage.getItem('rs-origens') || '[]').filter((o) => o.dest !== dest && o.url !== dest);
+        pil.push({ url: aqui, dest, y: scrollY, card: a.getAttribute('href'), img: src, rot }); sessionStorage.setItem('rs-origens', JSON.stringify(pil.slice(-12))); } catch {}
+      setTimeout(() => { location.href = a.href; }, dur + 10);
+      return;
+    }
     const prof3d = !!(window.RS_PROF && window.RS_PROF.clique(a));   // card com profundidade: o desfoque é do 3D
     const lenis = window.RS && window.RS.lenis; if (lenis) lenis.stop();
     document.documentElement.style.overflow = 'hidden';

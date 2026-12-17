@@ -228,7 +228,8 @@
       document.body.appendChild(cl);
       const ct = cl.querySelector('.disp'), dy = 198 - rt.top;
       cl.animate([{ top: r.top + 'px', height: r.height + 'px' }, { top: '0px', height: innerHeight + 'px' }], { duration: 650, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' });
-      ct.animate([{ transform: 'none' }, { transform: `translateY(${dy - (0 - r.top)}px)` }], { duration: 650, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' });
+      const fs0 = parseFloat(getComputedStyle(ct).fontSize), fs1 = Math.min(70.4, Math.max(48, innerWidth * 0.145));   // cresce até o tamanho do título da próxima página
+      ct.animate([{ transform: 'none', fontSize: fs0 + 'px' }, { transform: `translateY(${dy - (0 - r.top)}px)`, fontSize: fs1 + 'px' }], { duration: 650, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' });
       cl.querySelector('.pc-rod').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' });
       setTimeout(() => { location.href = prox.href; }, 640);
       return;

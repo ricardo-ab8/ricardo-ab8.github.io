@@ -5,7 +5,16 @@ import * as THREE from 'three';
 const card = document.getElementById('cardReel'), alvo = document.getElementById('reelBox'), sec = document.getElementById('reel'), man = document.getElementById('manifesto');
 const vid = document.getElementById('reelVid');
 if (card && alvo && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-  try { iniciar(); } catch (e) { sec.classList.add('pronto'); console.warn('fita', e); }
+  const vai = () => { try { iniciar(); } catch (e) { sec.classList.add('pronto'); console.warn('fita', e); } };
+  // (17/12 c) celular: a fita só monta depois da entrada (ou no 1º toque/rolagem). Antes ela competia com o carregamento
+  //   e com a capa 3D e travava a animação de volta ao início.
+  if (innerWidth < 760) {
+    sec.classList.add('pronto', 'sem-gel');
+    let foi = false; const uma = () => { if (foi) return; foi = true; removeEventListener('scroll', uma); removeEventListener('touchstart', uma); vai(); };
+    addEventListener('scroll', uma, { passive: true }); addEventListener('touchstart', uma, { passive: true });
+    const espera = () => (document.body.classList.contains('entrou') ? setTimeout(() => (window.requestIdleCallback || setTimeout)(uma, { timeout: 1500 }), 900) : setTimeout(espera, 200));
+    espera();
+  } else vai();
 }
 
 function iniciar() {

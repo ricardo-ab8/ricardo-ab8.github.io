@@ -99,6 +99,7 @@ function iniciar() {
   // tamanho, mouse, rolagem
   let W = 0, H = 0, t0 = performance.now(), rel = 0, ent = 0, vis = true;
   const mx = { x: 0, y: 0, sx: 0, sy: 0 };
+  const CELM = document.documentElement.classList.contains('rs-cel') || innerWidth < 760;
   const mede = () => { const w = caixa.clientWidth, h = caixa.clientHeight; if (!w || !h) return; if (w !== W || h !== H) { W = w; H = h; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); } };
   new ResizeObserver(mede).observe(caixa); mede();
   new IntersectionObserver(([e]) => { vis = e.isIntersecting; }).observe(caixa);
@@ -110,6 +111,8 @@ function iniciar() {
     requestAnimationFrame(quadro);
     const dt = Math.min(0.05, (now - t0) / 1000); t0 = now; if (!vis) return;
     rel += dt; ent = calmo ? 1 : Math.min(1, ent + dt / 1.6);
+    // (17/12 d) celular: o giroscópio inclina a logo (limitado, sem dar a volta; o centro volta sozinho em ~3 s)
+    { const G = window.RS_GIRO; if (CELM && G && G.ativo) { mx.x = clamp(G.x, -1, 1) * 0.5; mx.y = clamp(G.y, -1, 1) * 0.5; } }
     mx.sx += (mx.x - mx.sx) * (1 - Math.exp(-3 * dt)); mx.sy += (mx.y - mx.sy) * (1 - Math.exp(-3 * dt));
     const rol = clamp(scrollY / (innerHeight * 0.8));   // rolando, as camadas se abrem
     for (const P of pecas) {
@@ -153,7 +156,7 @@ function iniciar() {
       }
     }
     // (08/12) Media Portal: o mouse só inclina de leve (sem abrir/girar de lado); ORAYON segue como estava
-    const mf = estilo === 'vidro' ? 1 : pv ? 0.7 : 0.25, rf = estilo === 'vidro' ? 1 : pv ? 0.5 : 0;
+    const mf = CELM ? 1.3 : estilo === 'vidro' ? 1 : pv ? 0.7 : 0.25, rf = estilo === 'vidro' ? 1 : pv ? 0.5 : 0;
     grupo.rotation.set(mx.sy * 0.25 * mf + Math.sin(rel * 0.5) * 0.04 + (estilo === 'vidro' ? 0.12 : 0), mx.sx * 0.5 * mf + Math.sin(rel * 0.35) * (telas.length || pal3d ? 0.06 : 0.22) + rol * 0.6 * rf + (estilo === 'vidro' ? -0.35 : pv ? (pal3d ? -0.16 : -0.42) : telas.length ? -0.12 : 0), 0);
     grupo.position.y = Math.sin(rel * 0.9) * 0.06;
     // (08/12) ORAYON em tela cheia: estrela menor e à direita, texto à esquerda

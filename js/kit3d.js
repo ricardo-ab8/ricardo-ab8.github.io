@@ -12,6 +12,7 @@ if (bloco) iniciar();
 function iniciar() {
   const palco = bloco.querySelector('.k3-palco'), cv = palco.querySelector('canvas');
   const passos = [...palco.querySelectorAll('.k3-passo')], rots = [...palco.querySelectorAll('.k3-rot')], barra = palco.querySelector('.k3-barra i');
+  const CELK = innerWidth < 760; if (CELK) bloco.classList.add('k3-cola');   // (17/12 e) celular: palco preso por CSS (sticky), sem tremor
   const desk = matchMedia('(min-width: 1000px)'), leve = innerWidth < 760 || matchMedia('(pointer: coarse)').matches;
   const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -112,7 +113,7 @@ function iniciar() {
   let W = 0, H = 0, vis = false, ent = 0, prog = 0, pSuave = 0, t0 = performance.now(), passoAt = -1;
   const mede = () => {
     const w = palco.clientWidth, h = palco.clientHeight; if (!w || !h) return;
-    if (w !== W || h !== H) { W = w; H = h; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+    if (w !== W || h !== H) { W = w; H = h; r.setSize(w, h, false); cam.aspect = w / h; if (CELK) cam.setViewOffset(w, h, w * 0.17, -h * 0.16, w, h); cam.updateProjectionMatrix(); }   // celular: o 3D desce 13% (fica abaixo do texto)
   };
   new ResizeObserver(mede).observe(palco); mede();
   new IntersectionObserver(([e]) => { vis = e.isIntersecting; }, { rootMargin: '0px 30% 0px 30%' }).observe(bloco);
@@ -143,7 +144,7 @@ function iniciar() {
       if (!trilhoOk) prende(null, 0);   // sem o trilho (não deveria acontecer): mede pela tela
     } else {
       const off = clamp(-b.top, 0, Math.max(0, b.height - innerHeight));
-      palco.style.transform = `translate3d(0,${off}px,0)`;
+      if (!CELK) palco.style.transform = `translate3d(0,${off}px,0)`;
       prog = b.height > innerHeight ? off / (b.height - innerHeight) : 0;
       ent = clamp((innerHeight - b.top) / (innerHeight * 0.85));
     }
@@ -171,8 +172,8 @@ function iniciar() {
     chao.position.y = kit.position.y - 1.12 - 1.05 * ex;
 
     // câmera: enquadra o conjunto; explodido sobe e afasta; no foco chega perto do pistão
-    const centroY = 0.72 * ex, dist = (desk.matches ? 9.2 : 11.5) + 4.6 * ex - 4.6 * foco;
-    alvo.set(kit.position.x - (desk.matches ? 0.15 : 0), kit.position.y + centroY * kit.scale.x - 1.55 * foco, 0);
+    const centroY = 0.72 * ex, dist = (desk.matches ? 9.2 : 11.5) + 4.6 * ex - (CELK ? 1.6 : 4.6) * foco + (CELK ? 1.2 * ex : 0);
+    alvo.set(kit.position.x - (desk.matches ? 0.15 : 0), kit.position.y + centroY * kit.scale.x - (CELK ? 0.35 : 1.55) * foco, 0);
     camPos.set(alvo.x + 0.4, alvo.y + 0.9 - 0.3 * foco, dist);
     cam.position.copy(camPos); cam.lookAt(alvo);
 

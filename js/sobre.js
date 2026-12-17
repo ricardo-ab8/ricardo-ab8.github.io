@@ -17,6 +17,13 @@
 
   // névoa azul atrás do rosto: CSS (custa nada), anda com --sx/--sy
   const nevoa = document.createElement('i'); nevoa.className = 'sb-nevoa'; nevoa.setAttribute('aria-hidden', 'true'); cv.insertAdjacentElement('beforebegin', nevoa);
+  // (17/12 c) celular: o rosto é uma imagem única (PNG/WebP com fundo transparente, tirada do próprio 3D), menor e sem paralaxe.
+  //   Sem WebGL aqui: a página inicial fica bem mais leve no telefone.
+  if (document.documentElement.classList.contains('rs-cel') || innerWidth < 760) {
+    const im = new Image(); im.className = 'sb-rosto-cel'; im.alt = ''; im.setAttribute('aria-hidden', 'true'); im.decoding = 'async'; im.loading = 'lazy';
+    im.src = 'assets/img/sobre-rosto-cel.webp?v=1712a'; cv.replaceWith(im); sec.classList.add('sb-cel');
+    window.RS_SOBRE = { nivel: () => 'imagem', pontos: () => 0, letras: () => 0 }; return;
+  }
 
   // ---------- plano B: imagem parada (navegador sem placa de vídeo, ou máquina que não acompanha nem no leve)
   let parado = false;

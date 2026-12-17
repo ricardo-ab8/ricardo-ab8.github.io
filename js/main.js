@@ -316,7 +316,7 @@
       const S = Math.max(innerWidth / r.width, innerHeight / r.height) * 1.15, dx = innerWidth / 2 - cx, dy = innerHeight / 2 - cy;
       const rot = retorno.rot || 0, T = 650;   // (16/12) volta 1100 → 650 ms
       // card com profundidade: a volta usa o 3D (objeto nítido na frente, fundo desfocado que aparece e foca); a página não desfoca
-      const p3 = !!(window.RS_PROF && await window.RS_PROF.volta(card, T));
+      const p3 = innerWidth < 760 ? true : !!(window.RS_PROF && await window.RS_PROF.volta(card, T));   // (17/12 f) celular: volta sem desfoque (pesado) e sem o 3D do card
       palco.style.transformOrigin = `${(cx - mr.left).toFixed(1)}px ${(cy - mr.top).toFixed(1)}px`; palco.style.willChange = 'transform, filter';
       const anim = palco.animate([
         { transform: `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) rotate(${rot}deg) scale(${S.toFixed(3)})`, filter: p3 ? 'blur(0px)' : 'blur(6px)' },
