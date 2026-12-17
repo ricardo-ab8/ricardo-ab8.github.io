@@ -1579,12 +1579,14 @@ html.claro .sb-nevoa{background:radial-gradient(closest-side,rgba(40,90,200,.09)
 .it.txt.fecho p:not(.eyebrow){max-width:30em;color:var(--mut);line-height:1.55;margin:0}
 @media (min-width:1000px){body.pg-proj .faixa > .it.txt.fecho{width:min(34vw,540px);height:100vh;margin-block:-13vh;justify-content:center;padding-block:96px 6vh;box-sizing:border-box}}
 /* (16/12 h) tablet (vídeo horizontal) com o mesmo player do celular; botão de tela cheia nos dois */
-.nav.tab{position:relative;overflow:visible;box-sizing:border-box;aspect-ratio:16/10.4;padding:9px;border-radius:26px;background:#030304;
-  box-shadow:0 0 0 1.5px #3b3f4a,0 0 0 3px #15161b,inset 0 0 0 1px #ffffff10,0 14px 30px 4px #0006,0 40px 80px -10px #000a}
+/* (17/12 s) tablet recortado: cantos discretos, moldura fina proporcional (1,6% da largura) e a tela no tamanho
+   exato do vídeo 16:9 (sem faixas pretas). Proporção = 1 / (0,968 × 9/16 + 0,032); inset vertical = 1,6% ÷ 0,5765. */
+.nav.tab{position:relative;overflow:visible;box-sizing:border-box;aspect-ratio:1.73461/1;padding:0;border-radius:clamp(8px,1.05vw,14px);background:#050507;
+  box-shadow:0 0 0 1px #4a4e59,0 0 0 2px #121318,inset 0 0 0 1px #ffffff14,0 14px 30px 4px #0006,0 40px 80px -10px #000a}
 .nav.tab .barra{display:none}
-.nav.tab .tela{inset:9px;border-radius:17px}
+.nav.tab .tela{inset:2.7754% 1.6%;border-radius:clamp(2px,.3vw,4px)}
 .nav.tab .tela video{top:calc(var(--sob) * .5);aspect-ratio:var(--ar,16/9)}
-.nav.tab::before{content:"";position:absolute;top:50%;left:4px;width:4px;height:4px;margin-top:-2px;border-radius:50%;background:#1d1f25;z-index:2}
+.nav.tab::before{content:"";position:absolute;top:50%;left:.8%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:#1d1f25;z-index:2}
 .disp-tab .pl{height:auto;bottom:calc(var(--sob) * .5);padding:28px 4% 10px;background:linear-gradient(0deg,#000c 35%,#0000);opacity:0;transition:opacity .35s}
 .disp-tab:hover .pl,.disp-tab.pausado .pl,.disp-tab .pl:focus-within,.disp-tab.buscando .pl{opacity:1}
 .disp-tab .som-vid{bottom:calc(var(--sob) * .5 + 18px)}
@@ -2552,3 +2554,17 @@ html.rs-cel .hero .intro-cel{max-width:calc(100vw - 2*var(--px,16px))!important;
   .ambiente .sobre.sb-sem-rosto .sb-alvo{display:none}
 }
 .reel .linha-cruz:last-of-type .marq span{animation-direction:reverse!important}   /* (17/12 q) as faixas PLAY REEL andam em sentidos opostos (em cima →, embaixo ←) */
+/* (17/12 t) Celular — passagem para o próximo projeto como na lusion: o bloco do fim tem a altura da tela, o fundo e o título
+   da próxima página na MESMA posição do título dela; ao subir, cobre a tela e a troca é invisível (os textos surgem lá). */
+@media (max-width:760px){
+  html.rs-cel .it.prox.prox-cel{min-height:100vh!important;min-height:100lvh!important;margin-top:12vh!important;gap:0;justify-content:space-between;
+    padding:var(--pt,198px) var(--pl,15px) max(26px,env(safe-area-inset-bottom,0px))!important;background:var(--pb)!important}
+  html.rs-cel .it.prox.prox-cel .disp{font-size:clamp(3rem,14.5vw,4.4rem)!important;line-height:.98!important;margin:0;max-width:100%}
+  html.rs-cel .it.prox.prox-cel .disp img.pc-pal{display:block!important;height:96px;width:auto;max-width:100%}
+  html.rs-cel .prox-cel .pc-rod{opacity:calc(1 - var(--pp) * var(--pp));padding-right:calc(22px - var(--pl,15px))}
+}
+/* chegada: o topo da página nova fica escondido até o script posicionar o título (some sozinho em 2,5 s, por segurança) */
+html.chega-prox main .it.info > *,html.chega-prox main .marca-head > *{opacity:0;animation:chega-seg 0s 2.5s forwards}
+@keyframes chega-seg{to{opacity:1}}
+/* na chegada pelo próximo projeto o cabeçalho já está lá (é o mesmo da página anterior): sem animação de entrada */
+html.chega-hdr .hdr .logo .lt,html.chega-hdr .hdr .logo .marca,html.chega-hdr .hdr .acts>*{opacity:1!important;transform:none!important;transition:none!important}

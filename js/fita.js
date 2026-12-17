@@ -173,6 +173,15 @@ function iniciar() {
   // traço desenhado pelo Ricardo em vetor (Corel): assets/fita/fita-manifesto.svg. O desenho é encaixado na página
   // com a laçada centrada no cartão e o traço inteiro escalado para ~1,1 da largura da tela (mesma proporção).
   let tracoSvg = null, centroLaco = null, largSvg = 1;
+  // (17/12 r) os 500 pontos já vêm medidos (fita-manifesto-pts.json): medir o SVG na hora custava ~0,7 s e travava a 1ª rolagem no celular
+  const usarPts = (pts) => {
+    const xs = pts.map((q) => q[0]); largSvg = Math.max(...xs) - Math.min(...xs);
+    let iL = 60; for (let q = 60; q < pts.length; q++) if (pts[q][0] < pts[iL][0]) iL = q;
+    const trecho = pts.slice(Math.max(0, iL - 70), iL + 70), tx = trecho.map((q) => q[0]), ty = trecho.map((q) => q[1]);
+    centroLaco = [(Math.min(...tx) + Math.max(...tx)) / 2, (Math.min(...ty) + Math.max(...ty)) / 2];
+    tracoSvg = pts;
+  };
+  fetch('assets/fita/fita-manifesto-pts.json').then((r) => (r.ok ? r.json() : Promise.reject())).then((pts) => { if (Array.isArray(pts) && pts.length > 100) usarPts(pts); else throw 0; }).catch(() =>
   fetch('assets/fita/fita-manifesto.svg', { cache: 'no-cache' }).then((r) => (r.ok ? r.text() : null)).then((txt) => {
     if (!txt) return;
     const d = (txt.match(/\sd="([^"]+)"/) || [])[1]; if (!d) return;
@@ -187,7 +196,7 @@ function iniciar() {
     const trecho = pts.slice(Math.max(0, iL - 70), iL + 70), tx = trecho.map((q) => q[0]), ty = trecho.map((q) => q[1]);
     centroLaco = [(Math.min(...tx) + Math.max(...tx)) / 2, (Math.min(...ty) + Math.max(...ty)) / 2];
     tracoSvg = pts;
-  }).catch(() => {});
+  }).catch(() => {}));
   const fitas = [
     criarFita(man, () => { if (tracoSvg) { const c = doc(card), e = (1.45 * W) / largSvg, cx = c.l + c.w / 2 - 0.11 * W, cy = c.t + c.h / 2; const pts = tracoSvg.map(([x, y]) => [cx + (x - centroLaco[0]) * e, cy + (y - centroLaco[1]) * e]);
         // (sem deformar o traço: quem se ajusta é o parágrafo, no CSS)

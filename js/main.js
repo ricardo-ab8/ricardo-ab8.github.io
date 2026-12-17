@@ -279,6 +279,21 @@
   // a animação de chegada só começa quando a página nova já consegue desenhar (senão os quadros travados do
   // carregamento "comem" a animação); até lá a imagem/escuro cobre a tela. Limite de 1,4 s.
   const quandoPronto = (fn) => { let feito = false; const vai = () => { if (feito) return; feito = true; requestAnimationFrame(() => requestAnimationFrame(fn)); }; if (document.readyState === 'complete') vai(); else { addEventListener('load', vai, { once: true }); setTimeout(vai, 800); } };
+  // (17/12 t) CHEGADA pelo "Próximo projeto" (celular): o fim da página anterior já era o topo desta. O título começa
+  //   exatamente onde estava e desliza ao lugar dele; os outros textos do topo surgem um a um.
+  { let pj = null; try { pj = JSON.parse(store.get('rs-prox') || 'null'); } catch {} store.del('rs-prox');
+    const raizH = document.documentElement;
+    if (pj && innerWidth < 760) requestAnimationFrame(() => {
+      const h1 = document.querySelector('main .it.info h1, main .marca-head h1');
+      if (!h1) { raizH.classList.remove('chega-prox'); return; }
+      const alvo = h1.querySelector('img.palavra') || h1, itens = [];
+      [...h1.parentElement.children].forEach((e) => { if (e === h1) return; if (e.tagName === 'DL') itens.push(...e.children); else itens.push(e); });
+      [h1, ...itens].forEach((e) => { e.removeAttribute('data-rv'); e.style.transitionDelay = ''; });
+      const r = alvo.getBoundingClientRect(), s = r.height ? pj.h / r.height : 1, dx = pj.l - r.left, dy = pj.t - r.top, move = Math.abs(dy) > 3 || Math.abs(s - 1) > 0.02;
+      raizH.classList.remove('chega-prox');
+      if (move) alvo.animate([{ transform: `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) scale(${s.toFixed(3)})`, transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }], { duration: 850, easing: 'cubic-bezier(.65,0,.25,1)' });
+      itens.forEach((e, i) => e.animate([{ opacity: 0, transform: 'translateY(28px)' }, { opacity: 1, transform: 'none' }], { duration: 750, delay: (move ? 420 : 160) + i * 75, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
+    }); else raizH.classList.remove('chega-prox'); }
   const zoom = store.get('rs-zoom'), rotZ = parseFloat(store.get('rs-zoom-rot') || '3') || 3;
   let retorno = null; try { retorno = JSON.parse(store.get('rs-retorno') || 'null'); } catch {}
   // voltar do navegador/teclado/mouse (histórico) também faz a volta animada até o card de origem

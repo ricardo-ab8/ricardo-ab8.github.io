@@ -135,3 +135,16 @@ html:has(body.cu-pg){background:#071029}
   .cu-tela{width:100%;height:auto}
   .cu-comp{width:100%;height:auto}
 }
+
+/* (17/12 s) personagem menor, sem cortar as cartelas, e mais espaço entre a foto e o personagem */
+.cu-real .kl-palco{gap:4.5vw}
+.cu-real .kl-leque{height:80%}
+@media (max-width:999px){
+  .cu-real .kl-palco{gap:0}
+  .cu-foto{height:auto}.cu-foto img{height:auto;width:62%;max-height:36vh;object-fit:contain}
+  .cu-real .cu-chip-flow{margin:34px 0 26px}
+  /* largura da carta = 52% do leque; 3 deslocamentos de 14% → cabe inteira na tela, fechado ou aberto */
+  .cu-real .kl-leque{width:100%;height:auto;aspect-ratio:1/.84;margin:0 auto 8px}
+  .cu-real .kl-leque .c{height:auto;width:46%;left:calc(var(--k) * 13% + 7%)}
+  .cu-real.kl-real:hover .kl-leque .c{left:calc(var(--k) * 16.5% + 2%)}
+}

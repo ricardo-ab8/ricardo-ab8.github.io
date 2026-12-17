@@ -13,10 +13,21 @@
     fetch(prox.href).then((r) => r.text()).then((h) => {
       const d = new DOMParser().parseFromString(h, 'text/html'), h1 = d.querySelector('main h1'), st = (d.body && d.body.getAttribute('style')) || '';
       const or = (st.match(/--or:\s*([^;]+)/) || [])[1], bg = (st.match(/--bg:\s*([^;]+)/) || [])[1], tit = prox.querySelector('.disp');
-      if (h1 && tit) tit.innerHTML = h1.innerHTML.replace(/<(?!br\b)[^>]*>/gi, '');
+      // (17/12 t) próximo é marca: o título dela é a palavra-logo (imagem) → mostra a mesma palavra-logo
+      const pal = d.querySelector('.marca-head h1 .palavra');
+      if (pal && tit) { const im = document.createElement('img'); im.className = 'pc-pal'; im.src = new URL(pal.getAttribute('src'), prox.href).href; im.alt = pal.alt || ''; tit.textContent = ''; tit.appendChild(im); }
+      else if (h1 && tit) tit.innerHTML = h1.innerHTML.replace(/<(?!br\b)[^>]*>/gi, '');
+      if (!pal && !(h1 && h1.textContent.trim()) && tit) tit.textContent = (d.title || '').split('·')[0].trim();
       if (or) prox.style.setProperty('--pn', or.trim()); prox.style.setProperty('--pb', bg ? bg.trim() : getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#02040a');
     }).catch(() => {});
+    // (17/12 t) o bloco ocupa a tela inteira e o título fica na MESMA posição do título no topo de uma página de projeto
+    const meu = document.querySelector('.proj .info h1');
+    if (meu) { const q = meu.getBoundingClientRect(); prox.style.setProperty('--pt', Math.round(q.top + scrollY) + 'px'); prox.style.setProperty('--pl', Math.round(q.left) + 'px'); }
+    addEventListener('touchstart', () => { tocando = true; }, { passive: true });
+    addEventListener('touchend', () => { tocando = false; soltou = performance.now(); }, { passive: true });
+    addEventListener('touchcancel', () => { tocando = false; soltou = performance.now(); }, { passive: true });
   }
+  let tocando = false, soltou = 0, cobriu = 0;
   const desk = matchMedia('(min-width: 1000px)');
   if (desk.matches && window.RS && window.RS.lenis) { window.RS.lenis.destroy(); window.RS.lenis = null; }
   let alvo = 0, x = 0, max = 0, ant = 0, t0 = performance.now(), arr = null, extra = 0, saindo = false, ultimoEmpurrao = 0;
@@ -220,18 +231,11 @@
 
   function sair() {
     saindo = true; if (fill) fill.style.transform = 'scaleX(1)';
-    if (CELP) {   // (17/12) o bloco cobre a tela e o título sobe até a altura do título da próxima página
+    if (CELP) {   // (17/12 t) como na lusion: o bloco já é o topo da próxima página; guarda onde está o título e troca
       prox.style.setProperty('--pp', '1');
-      const r = prox.getBoundingClientRect(), tit = prox.querySelector('.disp'), rt = tit.getBoundingClientRect();
-      const cl = prox.cloneNode(true); cl.classList.add('pc-voa'); cl.removeAttribute('href');
-      cl.style.cssText += `;position:fixed;left:0;top:${r.top}px;width:100vw;height:${r.height}px;margin:0;z-index:300;--pp:1`;
-      document.body.appendChild(cl);
-      const ct = cl.querySelector('.disp'), dy = 198 - rt.top;
-      cl.animate([{ top: r.top + 'px', height: r.height + 'px' }, { top: '0px', height: innerHeight + 'px' }], { duration: 650, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' });
-      const fs0 = parseFloat(getComputedStyle(ct).fontSize), fs1 = Math.min(70.4, Math.max(48, innerWidth * 0.145));   // cresce até o tamanho do título da próxima página
-      ct.animate([{ transform: 'none', fontSize: fs0 + 'px' }, { transform: `translateY(${dy - (0 - r.top)}px)`, fontSize: fs1 + 'px' }], { duration: 650, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' });
-      cl.querySelector('.pc-rod').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' });
-      setTimeout(() => { location.href = prox.href; }, 640);
+      const t = prox.querySelector('.disp'), el = t.querySelector('img') || t, q = el.getBoundingClientRect();
+      try { sessionStorage.setItem('rs-prox', JSON.stringify({ l: q.left, t: q.top, w: q.width, h: q.height })); } catch {}
+      location.href = prox.href;
       return;
     }
     const img = prox && (prox.dataset.img || prox.querySelector('img').src);
@@ -293,7 +297,11 @@
     } else if (fx.style.transform) fx.style.transform = '';
     if (!saindo && performance.now() - ultimoEmpurrao > 700 && extra > 0) extra = Math.max(0, extra - dt * 0.6); // solta: a barra esvazia
     if (fill && !saindo) fill.style.transform = `scaleX(${extra})`;
-    if (CELP && !saindo) prox.style.setProperty('--pp', extra.toFixed(3));
+    if (CELP && !saindo) {   // a linha enche conforme o bloco sobe; cobriu a tela e a pessoa soltou → abre o próximo
+      const top = prox.getBoundingClientRect().top, pp = Math.max(0, Math.min(1, 1 - top / innerHeight));
+      prox.style.setProperty('--pp', Math.max(pp, extra).toFixed(3));
+      if (top <= 2) { if (!cobriu) cobriu = performance.now(); if (!tocando && performance.now() - Math.max(cobriu, soltou) > 260) sair(); } else cobriu = 0;
+    }
     if (barra) barra.classList.toggle('on', extra > 0 || (desk.matches ? alvo >= max - 2 && max > 0 : innerHeight + scrollY >= document.documentElement.scrollHeight - 4));
     requestAnimationFrame(laco);
   };
