@@ -2568,3 +2568,24 @@ html.chega-prox main .it.info > *,html.chega-prox main .marca-head > *{opacity:0
 @keyframes chega-seg{to{opacity:1}}
 /* na chegada pelo próximo projeto o cabeçalho já está lá (é o mesmo da página anterior): sem animação de entrada */
 html.chega-hdr .hdr .logo .lt,html.chega-hdr .hdr .logo .marca,html.chega-hdr .hdr .acts>*{opacity:1!important;transform:none!important;transition:none!important}
+/* (17/12 56) Celular — próximo projeto igual ao vídeo da lusion: faixa clara no fim (título em cinza + "Próximo projeto ——— ↓");
+   puxar no fim enche a linha; cheia, a faixa sobe e cobre a tela, escurece e o título ganha a cor da página seguinte (projeto.js) */
+@media (max-width:760px){
+  html.rs-cel:has(.prox-cel),html.rs-cel:has(.prox-cel) body{overscroll-behavior-y:none}
+  html.rs-cel .it.prox.prox-cel{min-height:0!important;height:auto!important;margin-top:10vh!important;gap:30px;justify-content:flex-start;position:relative;
+    padding:22px var(--pl,15px) max(20px,env(safe-area-inset-bottom,0px))!important;background:#eceef1!important;color:#15171b}
+  html.rs-cel .it.prox.prox-cel>*{position:relative;z-index:1}
+  html.rs-cel .it.prox.prox-cel .disp{color:#b4b8bf!important;opacity:1!important;background:none!important;-webkit-text-fill-color:currentColor}
+  html.rs-cel .it.prox.prox-cel .disp img.pc-pal{position:static!important;inset:auto!important;filter:brightness(0) invert(.74);height:78px!important;object-fit:contain}
+  html.rs-cel .prox-cel .pc-rod{opacity:1!important;padding-right:0!important;color:#15171b;font-size:.7rem;gap:12px}
+  html.rs-cel .prox-cel .pc-rod b{background:#15171b1f}
+  html.rs-cel .prox-cel .pc-rod i{background:var(--pc,#ff5a1f)}
+  html.rs-cel .prox-cel .pc-rod em{width:16px;height:16px}
+  html.rs-cel .it.prox.prox-cel>.pc-tex{position:absolute;inset:0;z-index:0}
+  .pc-tex{display:block!important;background:center/cover no-repeat;filter:grayscale(1);opacity:.1;mix-blend-mode:multiply;pointer-events:none}
+  .pc-capa{position:fixed;left:0;right:0;z-index:46;background:#eceef1;overflow:hidden;pointer-events:none}
+  .pc-capa>.pc-tex{position:absolute;inset:0}
+  .pc-capa-t{position:fixed;z-index:47;margin:0;color:#b4b8bf;pointer-events:none;text-wrap:balance;will-change:transform}
+  img.pc-capa-t{filter:brightness(0) invert(.74);max-width:none}
+  .pc-veu{position:fixed;inset:0;z-index:45;background:#000;pointer-events:none}
+}

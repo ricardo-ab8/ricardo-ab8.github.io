@@ -10,12 +10,16 @@
     prox.classList.add('prox-cel');
     const rod = document.createElement('span'); rod.className = 'pc-rod'; rod.setAttribute('aria-hidden', 'true');
     rod.innerHTML = '<span>Próximo projeto</span><b><i></i></b><em></em>'; prox.appendChild(rod);
+    // (17/12 56) faixa clara da lusion: ao fundo, a imagem do próximo projeto bem apagada (a "textura" da faixa)
+    const tex = document.createElement('span'); tex.className = 'pc-tex'; tex.setAttribute('aria-hidden', 'true');
+    const pim = prox.dataset.img || (prox.querySelector('img') && prox.querySelector('img').getAttribute('src'));
+    if (pim) tex.style.backgroundImage = `url("${new URL(pim, location.href).href}")`; prox.prepend(tex);
     fetch(prox.href).then((r) => r.text()).then((h) => {
       const d = new DOMParser().parseFromString(h, 'text/html'), h1 = d.querySelector('main h1'), st = (d.body && d.body.getAttribute('style')) || '';
       const or = (st.match(/--or:\s*([^;]+)/) || [])[1], bg = (st.match(/--bg:\s*([^;]+)/) || [])[1], tit = prox.querySelector('.disp');
       // (17/12 t) próximo é marca: o título dela é a palavra-logo (imagem) → mostra a mesma palavra-logo
       const pal = d.querySelector('.marca-head h1 .palavra');
-      if (pal && tit) { const im = document.createElement('img'); im.className = 'pc-pal'; im.src = new URL(pal.getAttribute('src'), prox.href).href; im.alt = pal.alt || ''; tit.textContent = ''; tit.appendChild(im); }
+      if (pal && tit) { const im = document.createElement('img'); im.className = 'pc-pal'; im.src = new URL(pal.getAttribute('src'), prox.href).href; im.alt = pal.alt || ''; tit.textContent = ''; tit.appendChild(im); const tx = prox.querySelector('.pc-tex'); if (tx) tx.remove(); }
       else if (h1 && tit) tit.innerHTML = h1.innerHTML.replace(/<(?!br\b)[^>]*>/gi, '');
       if (!pal && !(h1 && h1.textContent.trim()) && tit) tit.textContent = (d.title || '').split('·')[0].trim();
       if (or) prox.style.setProperty('--pn', or.trim()); prox.style.setProperty('--pb', bg ? bg.trim() : getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#02040a');
@@ -39,7 +43,7 @@
   const empurra = (d) => {
     if (saindo) return;
     const noFim = desk.matches ? alvo >= max - 2 : innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
-    if (noFim && d > 0) { extra = Math.min(1, extra + d / (desk.matches ? 900 : 600)); ultimoEmpurrao = performance.now(); }
+    if (noFim && d > 0) { extra = Math.min(1, extra + d / (desk.matches ? 900 : CELP ? 520 : 600)); ultimoEmpurrao = performance.now(); }
     else if (d < 0) extra = Math.max(0, extra + d / 400);
     if (extra >= 1) sair();
   };
@@ -231,11 +235,34 @@
 
   function sair() {
     saindo = true; if (fill) fill.style.transform = 'scaleX(1)';
-    if (CELP) {   // (17/12 t) como na lusion: o bloco já é o topo da próxima página; guarda onde está o título e troca
+    if (CELP) {   // (17/12 56) como na lusion: a faixa clara sobe e cobre a tela, o título vai para o lugar do título da página
+      //   seguinte, o fundo escurece e o título ganha a cor de lá; então troca (a página nova começa igual a este último quadro)
       prox.style.setProperty('--pp', '1');
-      const t = prox.querySelector('.disp'), el = t.querySelector('img') || t, q = el.getBoundingClientRect();
-      try { sessionStorage.setItem('rs-prox', JSON.stringify({ l: q.left, t: q.top, w: q.width, h: q.height })); } catch {}
-      location.href = prox.href;
+      const r = prox.getBoundingClientRect(), t = prox.querySelector('.disp'), el = t.querySelector('img') || t, q = el.getBoundingClientRect();
+      const cs = getComputedStyle(prox), PT = parseFloat(cs.getPropertyValue('--pt')) || 198, PL = parseFloat(cs.getPropertyValue('--pl')) || 15;
+      const pb = cs.getPropertyValue('--pb').trim() || '#0b0c0e', pn = cs.getPropertyValue('--pn').trim() || '#fff';
+      const E = 'cubic-bezier(.76,0,.24,1)';
+      const veu = document.createElement('div'); veu.className = 'pc-veu'; document.body.appendChild(veu);
+      veu.animate([{ opacity: 0 }, { opacity: 0.75 }], { duration: 650, easing: E, fill: 'forwards' });
+      const capa = document.createElement('div'); capa.className = 'pc-capa';
+      const tx = prox.querySelector('.pc-tex'); if (tx) capa.appendChild(tx.cloneNode(true));
+      const ti = el.cloneNode(true); ti.classList.add('pc-capa-t');
+      if (el === t) { const ct = getComputedStyle(t); ti.style.cssText = `font:${ct.fontWeight} ${ct.fontSize}/${ct.lineHeight} ${ct.fontFamily};letter-spacing:${ct.letterSpacing};text-transform:${ct.textTransform};text-shadow:none;width:${Math.ceil(q.width) + 2}px`; }
+      else ti.style.cssText = `height:${q.height}px;width:auto`;
+      capa.style.cssText = `top:${r.top}px;height:${innerHeight - r.top}px`; document.body.appendChild(capa); document.body.appendChild(ti);
+      ti.style.left = q.left + 'px'; ti.style.top = q.top + 'px';
+      const DUR = 700;
+      capa.animate([{ top: r.top + 'px', height: (innerHeight - r.top) + 'px' }, { top: '0px', height: innerHeight + 'px' }], { duration: DUR, easing: E, fill: 'forwards' });
+      ti.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${PL - q.left}px,${PT - q.top}px)` }], { duration: DUR, easing: E, fill: 'forwards' });
+      capa.animate([{ backgroundColor: '#eceef1' }, { backgroundColor: pb }], { duration: 480, delay: DUR - 220, easing: 'ease-in-out', fill: 'forwards' });
+      if (tx) capa.firstChild.animate([{ opacity: 0.1 }, { opacity: 0 }], { duration: 400, delay: DUR - 220, fill: 'forwards' });
+      if (el === t) ti.animate([{ color: '#b4b8bf' }, { color: pn }], { duration: 480, delay: DUR - 220, easing: 'ease-in-out', fill: 'forwards' });
+      else ti.animate([{ filter: 'brightness(0) invert(.74)' }, { filter: 'none' }], { duration: 480, delay: DUR - 220, easing: 'ease-in-out', fill: 'forwards' });
+      setTimeout(() => {
+        const f = ti.getBoundingClientRect();
+        try { sessionStorage.setItem('rs-prox', JSON.stringify({ l: f.left, t: f.top, w: f.width, h: f.height })); } catch {}
+        location.href = prox.href;
+      }, DUR + 300);
       return;
     }
     const img = prox && (prox.dataset.img || prox.querySelector('img').src);
@@ -296,16 +323,17 @@
       someInfo(x);
     } else if (fx.style.transform) fx.style.transform = '';
     if (!saindo && performance.now() - ultimoEmpurrao > 700 && extra > 0) extra = Math.max(0, extra - dt * 0.6); // solta: a barra esvazia
+    if (CELP && !saindo && !tocando && extra > 0) extra = Math.max(0, extra - dt * 2.2);   // (56) celular: soltou antes de encher → a linha recua
     if (fill && !saindo) fill.style.transform = `scaleX(${extra})`;
-    if (CELP && !saindo) {   // a linha enche conforme o bloco sobe; cobriu a tela e a pessoa soltou → abre o próximo
-      const top = prox.getBoundingClientRect().top, pp = Math.max(0, Math.min(1, 1 - top / innerHeight));
-      prox.style.setProperty('--pp', Math.max(pp, extra).toFixed(3));
-      if (top <= 2) { if (!cobriu) cobriu = performance.now(); if (!tocando && performance.now() - Math.max(cobriu, soltou) > 260) sair(); } else cobriu = 0;
-    }
+    if (CELP && !saindo) prox.style.setProperty('--pp', extra.toFixed(3));   // (56) a linha só enche puxando no fim (como na lusion)
     if (barra) barra.classList.toggle('on', extra > 0 || (desk.matches ? alvo >= max - 2 && max > 0 : innerHeight + scrollY >= document.documentElement.scrollHeight - 4));
     requestAnimationFrame(laco);
   };
   requestAnimationFrame(laco);
+  // (56) voltar do telefone depois da passagem: a página anterior volta normal (sem a capa nem a linha cheia)
+  addEventListener('pageshow', (e) => { if (!e.persisted || !CELP) return;
+    document.querySelectorAll('.pc-capa,.pc-capa-t,.pc-veu').forEach((n) => n.remove());
+    saindo = false; extra = 0; tocando = false; prox.style.setProperty('--pp', '0'); });
   window.RS_TRILHO = { info: () => ({ alvo: Math.round(alvo), max, extra: +extra.toFixed(2) }), ouvir: (f) => ouvintes.push(f),
     // botão Início / tecla Home (11/12): volta na hora, sem passar rolando por tudo; um piscar rápido esconde o salto
     inicio: () => {
