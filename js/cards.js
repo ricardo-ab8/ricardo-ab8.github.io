@@ -158,7 +158,7 @@
         cv,
         async preparar(s) {
           const base = s.img.getAttribute('src').replace(/card-[^/]*$/, '');
-          if (!listaNb) listaNb = fetch(base + 'nb3/lista.json?v=1612b').then((r) => r.json()).catch(() => []);
+          if (!listaNb) listaNb = fetch(base + 'nb3/lista.json?v=1612c').then((r) => r.json()).catch(() => []);
           if (!cache[s.slug]) cache[s.slug] = listaNb.then((ln) => { const nb = ln.includes(s.slug), b3 = `${base}nb3/${s.slug}-`;
             return Promise.all([carrega(s.img.currentSrc || s.img.src), carrega(nb ? b3 + 'prof.webp?v=1512c' : s.img.getAttribute('src').replace(/card-([a-z0-9-]+)\.webp.*$/, 'prof-$1.webp?v=0305i')),
               nb ? Promise.all(['fundo', 'prof-fundo', 'recorte', 'luz', 'glow', 'prof-frente'].map((f) => carrega(b3 + f + '.webp?v=1512c'))) : null]); })   // (15/12) camadas em WebP: 25 MB → 2,4 MB

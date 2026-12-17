@@ -2167,3 +2167,87 @@ body.pj-persona .info h1{background:linear-gradient(90deg,#fff 0%,#ffd0e1 55%,#9
   .ox-mega{font-size:clamp(5rem,min(10vw,19vh),13rem)}
 }
 @media (max-width:999px){.ox-lupa .cmp-ab{width:100%}}
+/* (16/12 d) Área de IA: Arara (cerrado) e Comercial motion. Usa os quadrados .ox-q e as ilhas .ox-ilha das páginas da ORAYON */
+body.pj-arara{--bg:#140b06;--card:#24150c;--line:#3d2615;--or:#f2b33d;background:var(--bg)}
+body.pj-cm{--bg:#0d0a1a;--card:#171230;--line:#2c2456;--or:#a98bff;background:var(--bg)}
+body.pj-arara .info h1{background:linear-gradient(90deg,#fff,#ffd98a 55%,#ff9b5c);-webkit-background-clip:text;background-clip:text;color:transparent}
+body.pj-cm .info h1{background:linear-gradient(90deg,#fff,#d8ccff 55%,#a98bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ox-q.c-ouro{background:#f2b33d;color:#2a1500}
+.ox-q.c-ceu{background:#3d8fe0;color:#04172b}
+.ox-q.c-verde{background:#2aa748;color:#03200b}
+.ar-txt{display:flex;flex-direction:column;gap:1.8vh;min-width:0}
+.ar-txt .disp{margin:0;font-size:clamp(1.9rem,min(3.4vw,6.2vh),4rem);line-height:1;text-transform:uppercase}
+.ar-txt > p:not(.eyebrow){margin:0;line-height:1.55;max-width:30em;opacity:.85}
+.ar-txt .eyebrow{color:inherit;opacity:.7}
+.it.ar-story,.it.ar-estudo,.it.ar-cenas,.it.ar-versoes,.it.ar-fim,.it.cm-passes,.it.cm-alfa,.it.cm-fim{position:relative;padding:clamp(24px,3vw,52px);display:grid;column-gap:clamp(24px,3vw,56px);row-gap:3vh;align-items:center;box-sizing:border-box;overflow:hidden}
+.it.ar-story{background:#f3e7cf;color:#2a1708;grid-template-columns:minmax(0,26em) auto}
+.ar-story .p-tags li{background:#fff;color:#2a1708;border:1px solid #2a170822}
+.ar-sb{margin:0;height:calc(100vh - 170px);aspect-ratio:1400/2492;box-shadow:12px 12px 0 #b4471f;border:2px solid #2a1708;background:#fff}
+.ar-sb img{width:100%;height:100%;object-fit:cover;display:block}
+.it.ar-estudo{background:radial-gradient(70% 80% at 30% 40%,#24451f,#0d1a0b);color:#eef5e6;grid-template-columns:auto minmax(0,22em)}
+.ar-estudo figure{margin:0;height:min(70vh,calc(100vh - 200px));aspect-ratio:1400/991;border-radius:14px;overflow:hidden;box-shadow:0 0 0 2px #f2b33d,0 30px 70px #000a}
+.ar-estudo img{width:100%;height:100%;object-fit:cover;display:block}
+.it.ar-cenas{background:#b4471f;color:#fff6ea;grid-template-columns:minmax(0,15em) auto}
+.ar-fila{display:flex;gap:clamp(10px,1vw,16px);align-items:flex-start}
+.ar-c{margin:0;width:calc((min(64vh,100vh - 240px)) * .5625);flex:none}
+.ar-c:nth-child(even){margin-top:6vh}
+.ar-c img{width:100%;aspect-ratio:9/16;object-fit:cover;display:block;border-radius:12px;box-shadow:0 18px 40px #4a1a0866;opacity:0;translate:0 30px;transition:opacity .8s var(--ease),translate 1s var(--ease)}
+.ar-cenas.ent .ar-c img{opacity:1;translate:0 0}
+.ar-cenas.ent .ar-c:nth-child(2) img{transition-delay:.08s}.ar-cenas.ent .ar-c:nth-child(3) img{transition-delay:.16s}.ar-cenas.ent .ar-c:nth-child(4) img{transition-delay:.24s}.ar-cenas.ent .ar-c:nth-child(5) img{transition-delay:.32s}.ar-cenas.ent .ar-c:nth-child(6) img{transition-delay:.4s}
+.ar-c figcaption{display:flex;flex-direction:column;gap:4px;margin-top:10px;font:700 .8rem/1.25 var(--body)}
+.ar-c figcaption b{font:800 .7rem/1 ui-monospace,Consolas,monospace;color:#ffd98a}
+.it.ar-versoes{background:#d6e9fb;color:#06213d;grid-template-columns:minmax(0,20em) auto}
+.ar-vs{display:flex;flex-direction:column;gap:12px}
+.lz{margin:0;position:relative}
+.lz video{display:block;width:100%;height:100%;object-fit:cover;background:#0003;border-radius:12px}
+.lz figcaption{position:absolute;left:10px;bottom:10px;padding:6px 10px;border-radius:99px;font:700 .64rem/1 var(--body);letter-spacing:.12em;text-transform:uppercase;background:#000b;color:#fff}
+.ar-vs .lz{width:min(56vh,calc((74vh - 140px) / 2 * 2.333))}
+.ar-vs .lz video{aspect-ratio:1470/630}
+.it.ar-fim{background:#140b06;color:#fff;align-items:end;grid-template-columns:minmax(0,32em)}
+.ar-fundo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;scale:1.08;transition:scale 2.4s var(--ease)}
+.ar-fim.ent .ar-fundo{scale:1}
+.ar-fim::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,#140b06f0 0%,#140b06a0 40%,transparent 75%),linear-gradient(0deg,#140b06 0%,transparent 45%)}
+.ar-fim-txt{position:relative;z-index:2;display:flex;flex-direction:column;gap:2vh}
+.ar-fim-txt .eyebrow{color:#ffd98a}
+.ar-fim-txt .disp{margin:0;font-size:clamp(2.2rem,min(4.2vw,7.6vh),5rem);line-height:.98;text-transform:uppercase}
+.ar-fim-txt > p:not(.eyebrow){margin:0;color:#f1e3cf;line-height:1.55}
+.ar-fim .p-tags li{background:#ffffff18;color:#fff;border:1px solid #ffffff30}.ar-fim .p-tags li:nth-child(3){background:#f2b33d;color:#2a1500;border:0}
+/* comercial */
+.it.cm-passes{background:#fff;color:#161030;grid-template-columns:minmax(0,22em) auto}
+.cm-grade{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(64vw,calc((100vh - 200px) * 16 / 9 + 12px))}
+.cm-grade .lz video{aspect-ratio:16/9;box-shadow:0 0 0 1px #16103018}
+.cm-grade .lz.verde video{box-shadow:0 0 0 2px #2aa748}.cm-grade .lz.alfa video{box-shadow:0 0 0 2px #161030}
+.it.cm-alfa{background:radial-gradient(70% 80% at 70% 50%,#2a1d63,#0d0a1a);color:#efeaff;grid-template-columns:minmax(0,22em) auto}
+.cm-cmp{aspect-ratio:16/9;height:auto;width:min(60vw,calc((100vh - 200px) * 16 / 9))}
+.cm-mini{margin:.6vh 0 0;width:min(100%,260px)}
+.cm-mini img{width:100%;display:block;border-radius:10px;box-shadow:0 0 0 1px #ffffff30}
+.cm-mini figcaption{margin-top:6px;font:700 .62rem/1 var(--body);letter-spacing:.14em;text-transform:uppercase;opacity:.7}
+.it.cm-fim{background:#ece6ff;color:#161030;grid-template-columns:minmax(0,30em)}
+.cm-fim .p-tags li{background:#fff;color:#161030;border:1px solid #16103022}.cm-fim .p-tags li:nth-child(3){background:#a98bff;color:#fff;border:0}
+/* notebook: o tablet com a base de teclado embaixo e a câmera em cima */
+.disp-note .nav.tab{aspect-ratio:16/10.2;padding:12px 12px 16px;border-radius:18px 18px 6px 6px;background:#0b0b0e;box-shadow:0 0 0 1.5px #44474f,0 0 0 3px #1b1c21,0 40px 80px -10px #000a}
+.disp-note .nav.tab::before{top:5px;left:50%;margin:0 0 0 -2px}
+.disp-note .nav.tab::after{content:"";position:absolute;left:-9%;right:-9%;top:100%;height:clamp(12px,1.6vw,22px);border-radius:2px 2px 18px 18px;background:linear-gradient(180deg,#d7d9df 0%,#a9acb4 55%,#7d8089 100%);box-shadow:0 18px 30px -8px #000c;clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}
+.disp-note .nav.tab .tela{inset:12px 12px 16px;border-radius:6px}
+@media (min-width:1000px){
+  body.pg-proj .faixa > .it.ar-story,body.pg-proj .faixa > .it.ar-estudo,body.pg-proj .faixa > .it.ar-cenas,body.pg-proj .faixa > .it.ar-fim,body.pg-proj .faixa > .it.cm-passes,body.pg-proj .faixa > .it.cm-alfa{width:max-content;height:100vh;margin-block:-13vh;border-radius:0!important;padding-top:max(11vh,84px);padding-bottom:5vh}
+  body.pg-proj .faixa > .it.ar-fim{width:min(170vh,104vw);padding-bottom:10vh}
+  body.pg-proj .faixa > .it.ar-versoes.ox-ilha,body.pg-proj .faixa > .it.cm-fim.ox-ilha{width:max-content;height:auto;align-self:stretch;margin-block:0;border-radius:28px!important}
+  body.pg-proj .faixa > .it.cm-fim.ox-ilha{width:min(60vh,36vw);align-content:center}
+  .it.disp-note .nav.tab{width:min(60vw,calc((74vh - 40px) * 16 / 10.2))}
+  .it.disp-note{padding-bottom:3vh}
+}
+@media (max-width:999px){
+  .it.ar-story,.it.ar-estudo,.it.ar-cenas,.it.ar-versoes,.it.cm-passes,.it.cm-alfa,.it.cm-fim{grid-template-columns:minmax(0,1fr)}
+  .ar-sb{height:auto;width:100%}.ar-estudo figure{height:auto;width:100%}
+  .ar-fila{overflow-x:auto;padding-bottom:8px}.ar-c{width:42vw}.ar-c:nth-child(even){margin-top:4vh}
+  .ar-vs .lz,.cm-grade,.cm-cmp{width:100%}
+  .it.ar-fim{min-height:80vh}
+  .it.ox-ilha{border-radius:24px}
+  .disp-note .nav.tab::after{left:-5%;right:-5%}
+  .it.disp-note{padding-bottom:22px}
+}
+/* (16/12 e) Arara: storyboard deitado no creme e a folha das 6 cenas (alta) no verde */
+.ar-sb{height:auto;width:min(58vw,calc((100vh - 200px) * 1400 / 991));aspect-ratio:1400/991}
+.ar-estudo figure{height:calc(100vh - 170px);aspect-ratio:1400/2492}
+@media (max-width:999px){.ar-sb{width:100%}.ar-estudo figure{height:auto;width:100%}}

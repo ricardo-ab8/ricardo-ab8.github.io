@@ -21,4 +21,12 @@
       requestAnimationFrame(anda);
     });
   });
+  // (16/12 b) vídeos de apoio (Arara e Comercial): só carregam quando o bloco entra e pausam quando sai
+  document.querySelectorAll('video[data-src]').forEach((v) => {
+    const bloco = v.closest('.it') || v;
+    quandoEnt(bloco, (ent) => {
+      if (ent) { if (!v.src) { v.src = v.dataset.src; v.load(); } if (!calmo) v.play().catch(() => {}); }
+      else if (v.src) v.pause();
+    });
+  });
 })();
