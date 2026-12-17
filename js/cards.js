@@ -461,11 +461,12 @@
   const ease = 'cubic-bezier(.7,0,.25,1)';
   // (15/12) passou o mouse no card: a página dele já começa a baixar, para o preto entre as páginas durar menos
   const pre = new Set();
-  cards.forEach((a) => a.addEventListener('pointerenter', () => { const h = a.href; if (pre.has(h)) return; pre.add(h);
+  cards.forEach((a) => a.addEventListener('pointerenter', () => { const h = a.href; if (!h) return; if (pre.has(h)) return; pre.add(h);
     const l = document.createElement('link'); l.rel = 'prefetch'; l.href = h; document.head.appendChild(l); }, { passive: true }));
   cards.forEach((a) => a.addEventListener('click', (e) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
     e.preventDefault(); e.stopPropagation();
+    if (a.classList.contains('em-breve')) { a.classList.remove('treme'); void a.offsetWidth; a.classList.add('treme'); return; }   // (16/12) em produção: sem acesso por enquanto
     const img = a.querySelector('.img img'), r = img.parentElement.getBoundingClientRect();
     const src = img.currentSrc || img.src, dur = 550;   // (16/12) 900 → 550 ms
     const pai = a.parentElement.getBoundingClientRect(), lado = r.left + r.width / 2 < pai.left + pai.width / 2 ? 1 : -1;

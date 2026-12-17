@@ -44,6 +44,14 @@
   addEventListener('touchstart', (e) => { ty = e.touches[0].clientY; }, { passive: true });
   addEventListener('touchmove', (e) => { if (ty == null || desk.matches) return; const y = e.touches[0].clientY; empurra((ty - y) * 1.4); ty = y; }, { passive: true });
 
+  // (16/12) página em produção: aberta pelo endereço, mostra o aviso por cima e volta para a marca
+  if (document.body.hasAttribute('data-em-breve')) {
+    const vt = document.querySelector('.info .voltar'), dest = vt ? vt.getAttribute('href') : '../trabalhos.html';
+    const veu = document.createElement('div'); veu.className = 'em-breve-veu'; veu.setAttribute('role', 'dialog'); veu.setAttribute('aria-label', 'Projeto em produção');
+    veu.innerHTML = `<i aria-hidden="true"></i><b>Em produção</b><p>Este projeto ainda está sendo preparado. Volte em breve.</p><a class="pill" href="${dest}"><span class="dot"></span>Voltar</a>`;
+    document.body.appendChild(veu);
+    document.querySelectorAll('main video').forEach((v) => { v.pause(); v.preload = 'none'; v.removeAttribute('autoplay'); });
+  }
   // (16/12) player de celular: vídeo inteiro (sem corte), barra de progresso com busca, play/pausa e volume
   //   (botões − / + na tela e nas laterais do aparelho; o volume começa no meio, 50%)
   function celPlayer(f, v) {
@@ -289,7 +297,7 @@
 
   // (16/12) encaixe na altura da tela (notebook): o bloco de texto que não cabe na altura encolhe por inteiro, na proporção
   // (zoom nas peças de texto; vídeo, canvas e iframe ficam no tamanho). Refaz ao mudar o tamanho da janela.
-  const PULA = '.disp-cel,.disp-nav,.prox,.kit3d,.camadas,.marca-mural,.cp-inova,.mx-motion,.mx-cota,.jd-linha,.jd-fim,.jc-parada,.jc-antes,.jc-plaqueta';
+  const PULA = '.disp-cel,.disp-nav,.prox,.kit3d,.camadas,.marca-mural,.cp-inova,.mx-motion,.mx-cota,.jd-linha,.jd-fim,.jc-parada,.jc-antes,.jc-plaqueta,.cl-espelho,.cl-receita,.cl-dlss,.cl-dois,.ps-ficha,.ps-cartela,.ps-cena,.ps-dlss,.ps-fim';
   const midia = (c) => c.matches('iframe,canvas,video') || !!c.querySelector('iframe,canvas,video');
   const encaixe = () => {
     fx.querySelectorAll(':scope > .it').forEach((b) => {
