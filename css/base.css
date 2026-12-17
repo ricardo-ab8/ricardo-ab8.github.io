@@ -2443,3 +2443,21 @@ html.rs-cel .menu nav a{font:500 clamp(1.55rem,7.4vw,2.1rem)/1.1 var(--body)!imp
   .reel .linha-cruz .marq b{font-size:inherit!important;line-height:inherit!important;display:inline-flex!important;align-items:center;opacity:1!important;transform:none!important;color:inherit!important;white-space:nowrap}
 }
 @media (max-width:760px){.reel .linha-cruz .marq{transform:none!important}}
+
+/* (17/12 k) Celular: fim da página de projeto no formato da lusion — só o título do próximo projeto, grande, na cor da marca;
+   embaixo "Próximo projeto ——— ↓" (a linha enche ao puxar). O título do projeto no topo fica do mesmo tamanho, para emendar. */
+html.rs-cel .proj .info h1{font-size:clamp(3rem,14.5vw,4.4rem)!important;line-height:.98!important;letter-spacing:-.04em}
+html.rs-cel .it.prox.prox-cel{--pn:var(--pc);--pb:#0b0c0e;--pp:0;aspect-ratio:auto!important;min-height:82svh!important;height:auto!important;width:100vw!important;max-width:none!important;margin:6vh calc(50% - 50vw) 0!important;border-radius:0!important;
+  display:flex;flex-direction:column;justify-content:space-between;padding:96px 22px max(30px,env(safe-area-inset-bottom,0px))!important;box-sizing:border-box;color:#f4f1ea;
+  background:linear-gradient(180deg,var(--pb) 0%,color-mix(in srgb,var(--pn) 20%,var(--pb)) 100%)!important;box-shadow:none!important;overflow:hidden}
+html.rs-cel .it.prox.prox-cel img,html.rs-cel .it.prox.prox-cel>.eyebrow{display:none!important}
+html.rs-cel .it.prox.prox-cel::before,html.rs-cel .it.prox.prox-cel::after{display:none!important}
+html.rs-cel .it.prox.prox-cel .disp{font:500 clamp(3rem,14.5vw,4.4rem)/.98 var(--body)!important;letter-spacing:-.04em;text-transform:none;text-shadow:none!important;color:var(--pn);opacity:calc(.32 + .68 * var(--pp));text-wrap:balance;will-change:transform}
+html.rs-cel .prox-cel .pc-rod{display:flex;align-items:center;gap:16px;font:500 .95rem/1 var(--body);letter-spacing:.02em;text-transform:uppercase;color:#f4f1ea}
+html.rs-cel .prox-cel .pc-rod b{flex:1;height:2px;border-radius:2px;background:#ffffff30;overflow:hidden}
+html.rs-cel .prox-cel .pc-rod i{display:block;height:100%;background:var(--pn);transform-origin:left;transform:scaleX(var(--pp))}
+html.rs-cel .prox-cel .pc-rod em{width:22px;height:22px;flex:none;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2'%3E%3Cpath d='M12 3v17M5 13l7 7 7-7'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2'%3E%3Cpath d='M12 3v17M5 13l7 7 7-7'/%3E%3C/svg%3E") center/contain no-repeat}
+html.rs-cel .pg-proj .prox-barra{display:none!important}
+html.rs-cel .trilho:has(.prox-cel){padding-bottom:0!important}

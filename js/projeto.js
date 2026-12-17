@@ -3,6 +3,20 @@
   const tr = document.getElementById('trilho'); if (!tr) return;
   const fx = tr.querySelector('.faixa'), barra = document.querySelector('.prox-barra'), fill = barra && barra.querySelector('i');
   const prox = fx.querySelector('.it.prox');
+  // (17/12) celular, no formato da lusion: o fim é só o título do próximo projeto, grande, na cor da marca dele,
+  //   com "Próximo projeto ——— ↓" embaixo. Puxando no fim, a linha enche e o título sobe até virar o título da página seguinte.
+  const CELP = document.documentElement.classList.contains('rs-cel') && !!prox;
+  if (CELP) {
+    prox.classList.add('prox-cel');
+    const rod = document.createElement('span'); rod.className = 'pc-rod'; rod.setAttribute('aria-hidden', 'true');
+    rod.innerHTML = '<span>Próximo projeto</span><b><i></i></b><em></em>'; prox.appendChild(rod);
+    fetch(prox.href).then((r) => r.text()).then((h) => {
+      const d = new DOMParser().parseFromString(h, 'text/html'), h1 = d.querySelector('main h1'), st = (d.body && d.body.getAttribute('style')) || '';
+      const or = (st.match(/--or:\s*([^;]+)/) || [])[1], bg = (st.match(/--bg:\s*([^;]+)/) || [])[1], tit = prox.querySelector('.disp');
+      if (h1 && tit) tit.innerHTML = h1.innerHTML.replace(/<(?!br\b)[^>]*>/gi, '');
+      if (or) prox.style.setProperty('--pn', or.trim()); prox.style.setProperty('--pb', bg ? bg.trim() : getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#02040a');
+    }).catch(() => {});
+  }
   const desk = matchMedia('(min-width: 1000px)');
   if (desk.matches && window.RS && window.RS.lenis) { window.RS.lenis.destroy(); window.RS.lenis = null; }
   let alvo = 0, x = 0, max = 0, ant = 0, t0 = performance.now(), arr = null, extra = 0, saindo = false, ultimoEmpurrao = 0;
@@ -206,6 +220,19 @@
 
   function sair() {
     saindo = true; if (fill) fill.style.transform = 'scaleX(1)';
+    if (CELP) {   // (17/12) o bloco cobre a tela e o título sobe até a altura do título da próxima página
+      prox.style.setProperty('--pp', '1');
+      const r = prox.getBoundingClientRect(), tit = prox.querySelector('.disp'), rt = tit.getBoundingClientRect();
+      const cl = prox.cloneNode(true); cl.classList.add('pc-voa'); cl.removeAttribute('href');
+      cl.style.cssText += `;position:fixed;left:0;top:${r.top}px;width:100vw;height:${r.height}px;margin:0;z-index:300;--pp:1`;
+      document.body.appendChild(cl);
+      const ct = cl.querySelector('.disp'), dy = 198 - rt.top;
+      cl.animate([{ top: r.top + 'px', height: r.height + 'px' }, { top: '0px', height: innerHeight + 'px' }], { duration: 650, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' });
+      ct.animate([{ transform: 'none' }, { transform: `translateY(${dy - (0 - r.top)}px)` }], { duration: 650, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'forwards' });
+      cl.querySelector('.pc-rod').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' });
+      setTimeout(() => { location.href = prox.href; }, 640);
+      return;
+    }
     const img = prox && (prox.dataset.img || prox.querySelector('img').src);
     try { sessionStorage.setItem('rs-zoom', new URL(img, location.href).href); } catch {}
     const r = prox.getBoundingClientRect(), cl = document.createElement('div');
@@ -265,6 +292,7 @@
     } else if (fx.style.transform) fx.style.transform = '';
     if (!saindo && performance.now() - ultimoEmpurrao > 700 && extra > 0) extra = Math.max(0, extra - dt * 0.6); // solta: a barra esvazia
     if (fill && !saindo) fill.style.transform = `scaleX(${extra})`;
+    if (CELP && !saindo) prox.style.setProperty('--pp', extra.toFixed(3));
     if (barra) barra.classList.toggle('on', extra > 0 || (desk.matches ? alvo >= max - 2 && max > 0 : innerHeight + scrollY >= document.documentElement.scrollHeight - 4));
     requestAnimationFrame(laco);
   };
