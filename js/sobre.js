@@ -20,8 +20,7 @@
   // (17/12 c) celular: o rosto é uma imagem única (PNG/WebP com fundo transparente, tirada do próprio 3D), menor e sem paralaxe.
   //   Sem WebGL aqui: a página inicial fica bem mais leve no telefone.
   if (document.documentElement.classList.contains('rs-cel') || innerWidth < 760) {
-    const im = new Image(); im.className = 'sb-rosto-cel'; im.alt = ''; im.setAttribute('aria-hidden', 'true'); im.decoding = 'async'; im.loading = 'lazy';
-    im.src = 'assets/img/sobre-rosto-cel.webp?v=1712a'; cv.replaceWith(im); sec.classList.add('sb-cel');
+    cv.remove(); sec.classList.add('sb-cel', 'sb-sem-rosto');   // (17/12 h) a pedido: sem a foto no celular (a imagem sobre-rosto-cel fica guardada nos assets)
     window.RS_SOBRE = { nivel: () => 'imagem', pontos: () => 0, letras: () => 0 }; return;
   }
 

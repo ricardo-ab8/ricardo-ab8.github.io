@@ -2527,3 +2527,28 @@ html.rs-cel .hero .intro-cel{max-width:calc(100vw - 2*var(--px,16px))!important;
   html.rs-cel .cp-peca:nth-child(4) img{max-width:80%;max-height:68%}
 }
 @media (max-width:760px){html.rs-cel .cp-peca:first-child img{scale:none}html.rs-cel .cp-peca:first-child .ft{height:210px!important}}
+/* (17/12 p) Impressos da Media Portal: botões de zoom só no celular */
+.mk-ver-ctl .zm-mais,.mk-ver-ctl .zm-menos{display:none}
+@media (max-width:760px){
+  /* foto parada (sem WebGL) andando com o giroscópio/rolagem; o desfoque de foco volta leve */
+  html.rs-cel .mk-foto-box.mk-cel .mk-foto{visibility:visible!important;will-change:transform;transition:none}
+  html.rs-cel .mk-palco .mk-foto-box{transition:filter .45s ease}
+  html.rs-cel .mk-palco.vendo .mk-foto-box{filter:blur(7px) brightness(.55)}
+  /* "Toque para ver de perto" sempre à vista, pequeno, embaixo no meio */
+  html.rs-cel .mk-palco .mk-dica{opacity:1;left:50%;right:auto;bottom:2.6cqw;translate:-50% 0;font-size:10.5px;padding:.6em 1em;white-space:nowrap;letter-spacing:.02em}
+  html.rs-cel .mk-palco.vendo .mk-dica{opacity:0}
+  /* controles nas laterais, pequenos e redondos: + e − à esquerda; virar e ✕ à direita */
+  html.rs-cel .mk-palco .mk-ver-ctl{top:0;bottom:0;left:0;right:0;transform:none!important;display:block}
+  html.rs-cel .mk-palco.vendo .mk-ver-ctl{pointer-events:none}
+  html.rs-cel .mk-ver-ctl button{position:absolute;display:grid;place-items:center;width:34px;height:34px;padding:0!important;border-radius:50%;font:600 16px/1 var(--body);pointer-events:auto;background:#0b1a3acc}
+  html.rs-cel .mk-ver-ctl button span{display:none}
+  html.rs-cel .mk-ver-ctl .zm-mais{display:grid;left:8px;top:calc(50% - 40px)}
+  html.rs-cel .mk-ver-ctl .zm-menos{display:grid;left:8px;top:calc(50% + 6px)}
+  html.rs-cel .mk-ver-ctl .vira{right:8px;top:calc(50% - 40px)}
+  html.rs-cel .mk-ver-ctl .fecha{right:8px;top:calc(50% + 6px)}
+}
+@media (max-width:760px){
+  .ambiente .sobre.sb-sem-rosto .sb-txt{margin-top:150px!important}   /* (17/12 h) sem o rosto: o texto sobe para logo abaixo dos + */
+  .ambiente .sobre.sb-sem-rosto .sb-alvo{display:none}
+}
+.reel .linha-cruz:last-of-type .marq span{animation-direction:reverse!important}   /* (17/12 q) as faixas PLAY REEL andam em sentidos opostos (em cima →, embaixo ←) */

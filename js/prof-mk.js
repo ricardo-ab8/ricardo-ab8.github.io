@@ -8,6 +8,35 @@
 (() => {
   const els = [...document.querySelectorAll('[data-prof]')];
   if (!els.length) return;
+  // (17/12 g) celular: sem o WebGL (o efeito líquido pesava e, com o desfoque do "ver de perto" por cima, travava).
+  //   A foto anda inteira (transform, leve) com o giroscópio e com a rolagem; o perfume segue pelo rsDesl.
+  if (document.documentElement.classList.contains('rs-cel') || innerWidth < 760) {
+    const calmoC = matchMedia('(prefers-reduced-motion: reduce)').matches, vis = new Set();
+    const itens = els.map((el) => {
+      const foto = el.querySelector('img.mk-foto'), palco = el.closest('.mk-palco') || el, f = parseFloat(el.dataset.forca) || 1;
+      const it = { el, foto, palco, f, m: [0, 0], dx: 0, dy: 0 };
+      el.classList.add('nb3-ok', 'mk-cel'); el.rsDesl = () => [it.dx, it.dy];
+      new IntersectionObserver(([en]) => { en.isIntersecting ? vis.add(it) : vis.delete(it); liga(); }).observe(el);
+      return it;
+    });
+    let rod = false;
+    const liga = () => { if (!rod && vis.size) { rod = true; requestAnimationFrame(q); } };
+    const q = (t) => {
+      if (!vis.size) { rod = false; return; }
+      const G = window.RS_GIRO, g = G && G.ativo;
+      for (const it of vis) {
+        const r = it.el.getBoundingClientRect(), rol = ((r.top + r.height / 2) / innerHeight - 0.5) * 2;   // -1 em cima … 1 embaixo
+        const a = calmoC ? [0, 0] : g ? [Math.max(-1, Math.min(1, G.x * 1.3)), Math.max(-1, Math.min(1, G.y * 1.3)) * 0.6 + rol * 0.5]
+          : [Math.sin(t / 2600) * 0.35, rol * 0.6];
+        it.m = [it.m[0] + (a[0] - it.m[0]) * 0.1, it.m[1] + (a[1] - it.m[1]) * 0.1];
+        it.dx = -it.m[0] * r.width * 0.035 * it.f; it.dy = -it.m[1] * r.height * 0.035 * it.f;
+        if (it.foto) it.foto.style.transform = `translate3d(${it.dx.toFixed(1)}px,${it.dy.toFixed(1)}px,0) scale(1.12)`;
+        it.palco.style.setProperty('--mx', it.m[0].toFixed(2)); it.palco.style.setProperty('--my', it.m[1].toFixed(2));
+      }
+      requestAnimationFrame(q);
+    };
+    return;
+  }
   const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fraco = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
   const VS = 'attribute vec2 p;varying vec2 u;void main(){u=p*.5+.5;u.y=1.-u.y;gl_Position=vec4(p,0.,1.);}';

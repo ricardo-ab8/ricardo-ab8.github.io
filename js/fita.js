@@ -12,8 +12,7 @@ if (card && alvo && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     sec.classList.add('pronto', 'sem-gel');
     let foi = false; const uma = () => { if (foi) return; foi = true; removeEventListener('scroll', uma); removeEventListener('touchstart', uma); vai(); };
     addEventListener('scroll', uma, { passive: true }); addEventListener('touchstart', uma, { passive: true });
-    const espera = () => (document.body.classList.contains('entrou') ? setTimeout(() => (window.requestIdleCallback || setTimeout)(uma, { timeout: 1500 }), 900) : setTimeout(espera, 200));
-    espera();
+    // (17/12 i) sem relógio: montar logo depois da entrada caía bem na queda das peças da capa e travava. Só no 1º toque/rolagem.
   } else vai();
 }
 

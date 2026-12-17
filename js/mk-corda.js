@@ -57,8 +57,8 @@
   // "Virar" (ou clicar nela) mostra o outro lado; clicar fora, no ✕ ou Esc devolve ao retrovisor
   let vendo = false, vp = 0, z = 1, zm = 1, yawAlvo = 0, inc = [0, 0], incM = [0, 0];
   const ctl = document.createElement('div'); ctl.className = 'mk-ver-ctl';
-  ctl.innerHTML = '<button type="button" class="vira">↻ Virar</button><button type="button" class="fecha" aria-label="Fechar">✕</button>';
-  const dica = document.createElement('div'); dica.className = 'mk-dica'; dica.textContent = 'Clique para ver de perto';
+  ctl.innerHTML = '<button type="button" class="vira" aria-label="Virar">↻<span> Virar</span></button><button type="button" class="zm-mais" aria-label="Aproximar">+</button><button type="button" class="zm-menos" aria-label="Afastar">−</button><button type="button" class="fecha" aria-label="Fechar">✕</button>';
+  const dica = document.createElement('div'); dica.className = 'mk-dica'; dica.textContent = matchMedia('(pointer: coarse)').matches ? 'Toque para ver de perto' : 'Clique para ver de perto';
   pend.append(ctl, dica);
   const perto = (y, base) => base + Math.round((y - base) / (Math.PI * 2)) * Math.PI * 2;   // o lado pedido, pelo caminho mais curto
   const abre = () => { const r = cordas[0]; if (!r || vendo) return; vendo = true; yawAlvo = perto(r.yaw, 0); palco.classList.add('vendo'); palco.setAttribute('data-lenis-prevent-wheel', ''); };
@@ -77,10 +77,23 @@
   palco.addEventListener('click', (e) => {
     if (e.target.closest('.vira')) return vira();
     if (e.target.closest('.fecha')) return fecha();
+    if (e.target.closest('.zm-mais,.zm-menos')) return;
     if (!vendo) return abre();
     if (e.target.closest('.mk-tag')) return vira();
     fecha();
   });
+
+  // (17/12 g) celular: zoom com os botões + / − e com a pinça (dois dedos) na peça aberta
+  {
+    const ZMAX = 3, mais = ctl.querySelector('.zm-mais'), menos = ctl.querySelector('.zm-menos');
+    const poe = (v) => { z = Math.min(ZMAX, Math.max(1, v));  };
+    mais && mais.addEventListener('click', (e) => { e.stopPropagation(); poe(z * 1.4); });
+    menos && menos.addEventListener('click', (e) => { e.stopPropagation(); poe(z / 1.4); });
+    let d0 = 0, z0 = 1; const dist = (ts) => Math.hypot(ts[0].clientX - ts[1].clientX, ts[0].clientY - ts[1].clientY);
+    palco.addEventListener('touchstart', (e) => { if (vendo && e.touches.length === 2) { d0 = dist(e.touches); z0 = z; } }, { passive: true });
+    palco.addEventListener('touchmove', (e) => { if (!vendo) return; if (e.touches.length === 2 && d0) { e.preventDefault(); poe(z0 * dist(e.touches) / d0); } else if (z > 1.02) e.preventDefault(); }, { passive: false });
+    palco.addEventListener('touchend', (e) => { if (e.touches.length < 2) d0 = 0; }, { passive: true });
+  }
   // Esc/Backspace com a etiqueta na mão só a devolve (não aciona o Voltar da página)
   addEventListener('keydown', (e) => { if (vendo && (e.key === 'Escape' || e.key === 'Backspace')) { e.preventDefault(); e.stopImmediatePropagation(); fecha(); } }, true);
   // rodinha com a etiqueta na mão = zoom suave (1× a 2.2×), sem rolar a página

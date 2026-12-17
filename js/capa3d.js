@@ -264,7 +264,7 @@ function iniciar() {
     for (const nome of Object.keys(GEO).concat('cruz')) { const f = fazForma(nome, MAT[k++ % MAT.length]); f.scale.setScalar(0.001); f.position.set(0, 0, 0); g.add(f); }
     scene.add(g); desenhar(); scene.remove(g); };
   const ociosoCapa = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 3000 }) : setTimeout(f, 1500));
-  const depois = () => setTimeout(() => ociosoCapa(aquece), 2500);
+  const depois = () => setTimeout(() => ociosoCapa(aquece), cel ? 7000 : 2500);   // (17/12 i) celular: bem depois da queda das peças
   if (document.readyState === 'complete') depois(); else addEventListener('load', depois, { once: true });
   window.RS_CAPA = { giroMax: () => Math.max(...corpos.map((c) => c.w.length())), giro: () => corpos.reduce((s, c) => s + c.w.length(), 0) / corpos.length, corpos: () => corpos.length, mexeu: () => mexeu };
 }

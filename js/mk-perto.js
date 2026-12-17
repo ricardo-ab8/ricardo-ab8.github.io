@@ -19,8 +19,8 @@
     const [fr, vs] = palco.dataset.perto.split('|');
     const camada = document.createElement('div'); camada.className = 'mk-perto';
     camada.innerHTML = '<div class="carta"><div class="face fr"><img alt="Frente"></div><div class="face ve"><img alt="Verso"></div></div>'
-      + '<div class="mk-ver-ctl"><button type="button" class="vira">↻ Virar</button><button type="button" class="fecha" aria-label="Fechar">✕</button></div>'
-      + '<div class="mk-dica">Clique para ver de perto</div>';
+      + '<div class="mk-ver-ctl"><button type="button" class="vira" aria-label="Virar">↻<span> Virar</span></button><button type="button" class="zm-mais" aria-label="Aproximar">+</button><button type="button" class="zm-menos" aria-label="Afastar">−</button><button type="button" class="fecha" aria-label="Fechar">✕</button></div>'
+      + '<div class="mk-dica">' + (matchMedia('(pointer: coarse)').matches ? 'Toque para ver de perto' : 'Clique para ver de perto') + '</div>';
     palco.append(camada);
     const carta = camada.querySelector('.carta'), [iF, iV] = camada.querySelectorAll('img');
     let aberto = false, p = 0, z = 1, zm = 1, yaw = 0, yawAlvo = 0, inc = [0, 0], incM = [0, 0], rodando = false, tAnt = 0;
@@ -54,9 +54,22 @@
     const fecha = () => { if (!aberto) return; aberto = false; z = 1; palco.classList.remove('vendo'); palco.removeAttribute('data-lenis-prevent-wheel'); anima(); };
     const vira = () => { yawAlvo += 180; anima(); };
     carta.style.visibility = 'hidden';
+    const ctl = camada.querySelector('.mk-ver-ctl');
+  // (17/12 g) celular: zoom com os botões + / − e com a pinça (dois dedos) na peça aberta
+  {
+    const ZMAX = 3, mais = ctl.querySelector('.zm-mais'), menos = ctl.querySelector('.zm-menos');
+    const poe = (v) => { z = Math.min(ZMAX, Math.max(1, v)); anima(); };
+    mais && mais.addEventListener('click', (e) => { e.stopPropagation(); poe(z * 1.4); });
+    menos && menos.addEventListener('click', (e) => { e.stopPropagation(); poe(z / 1.4); });
+    let d0 = 0, z0 = 1; const dist = (ts) => Math.hypot(ts[0].clientX - ts[1].clientX, ts[0].clientY - ts[1].clientY);
+    palco.addEventListener('touchstart', (e) => { if (aberto && e.touches.length === 2) { d0 = dist(e.touches); z0 = z; } }, { passive: true });
+    palco.addEventListener('touchmove', (e) => { if (!aberto) return; if (e.touches.length === 2 && d0) { e.preventDefault(); poe(z0 * dist(e.touches) / d0); } else if (z > 1.02) e.preventDefault(); }, { passive: false });
+    palco.addEventListener('touchend', (e) => { if (e.touches.length < 2) d0 = 0; }, { passive: true });
+  }
     palco.addEventListener('click', (e) => {
       if (e.target.closest('.vira')) return vira();
       if (e.target.closest('.fecha')) return fecha();
+      if (e.target.closest('.zm-mais,.zm-menos')) return;
       if (!aberto) return abre();
       if (e.target.closest('.carta')) return vira();
       fecha();
