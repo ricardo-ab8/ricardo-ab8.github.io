@@ -307,6 +307,19 @@
       celAtual = s; s.alvo = 1.04; if (s.prof && gl3) gl3.entrar(s);
     };
     if (giroCel) estado.forEach((s) => s.a.addEventListener('touchstart', () => celLiga(s), { passive: true }));
+    // (18/12 65) celular: o foco de câmera liga sozinho no card que para perto do meio da tela (antes só com o dedo no card)
+    if (giroCel) {
+      let tAuto = 0;
+      const auto = () => {
+        if (document.documentElement.classList.contains('menu-cel')) return;
+        let melhor = null, dm = innerHeight * 0.3;
+        for (const s of estado) { const b = s.img.parentElement.getBoundingClientRect(); if (b.bottom < 0 || b.top > innerHeight) continue;
+          const d = Math.abs(b.top + b.height / 2 - innerHeight / 2); if (d < dm) { dm = d; melhor = s; } }
+        if (melhor) celLiga(melhor);
+      };
+      addEventListener('scroll', () => { clearTimeout(tAuto); tAuto = setTimeout(auto, 220); }, { passive: true });
+      addEventListener('load', () => setTimeout(auto, 600), { once: true });
+    }
     window.RS_CEL_PARA = () => { if (celAtual) { const s = celAtual; celAtual = null; s.alvo = 1; s.mx = 0; s.my = 0; if (s.prof && gl3) gl3.sair(s); } };   // (17/12 f) o zoom do clique desliga o 3D do card
     const celEscolhe = (t) => {
       if (!celAtual || t - celT < 200) return; celT = t;

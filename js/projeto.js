@@ -186,7 +186,7 @@
     // (18/12 64) celular: os botões somem sozinhos e voltam com um toque na tela; o som fica num ícone sempre visível no canto
     const CELPL = document.documentElement.classList.contains('rs-cel');
     let tPl = 0;
-    const escondeDepois = () => { clearTimeout(tPl); tPl = setTimeout(() => { if (!v.paused && !arrasta) f.classList.remove('pl-vis'); }, 2500); };
+    const escondeDepois = () => { clearTimeout(tPl); tPl = setTimeout(() => { if (!v.paused && !arrasta) f.classList.remove('pl-vis'); }, 3000); };   // (18/12 67) 3 s sem toque
     const mostraPl = () => { f.classList.add('pl-vis'); escondeDepois(); };
     if (CELPL) {
       const mu = document.createElement('button'); mu.type = 'button'; mu.className = 'pl-mudo'; mu.setAttribute('aria-label', 'Ligar ou desligar o som');
@@ -196,6 +196,7 @@
       mu.addEventListener('click', (e) => { e.stopPropagation(); v.muted = !v.muted; if (!v.muted && vol <= 0) vol = 0.5; v.volume = Math.max(vol, 0.0001); somEstado(); if (v.paused && !f._pausou) v.play().catch(() => {}); });
       pl.addEventListener('pointerdown', mostraPl); pl.addEventListener('click', mostraPl);
       v.addEventListener('click', () => { if (f.classList.contains('pl-vis')) { clearTimeout(tPl); f.classList.remove('pl-vis'); } else mostraPl(); });
+      document.addEventListener('fullscreenchange', mostraPl); document.addEventListener('webkitfullscreenchange', mostraPl);   // (18/12 67) entrou/saiu da tela cheia: mostra e some em 3 s
       v.addEventListener('play', escondeDepois); v.addEventListener('pause', () => { clearTimeout(tPl); f.classList.add('pl-vis'); });
     } else
     // tocar na imagem liga/desliga o som (como antes)

@@ -2637,8 +2637,8 @@ html.chega-hdr .hdr .voltar-topo,html.chega-hdr .hdr .inicio-topo{opacity:1!impo
   html.rs-cel .mp-som .mp-marcas span{font-size:.72rem}
   html.rs-cel .mp-som .mp-agulha{bottom:150px;width:3px}
 }
-/* (18/12 64) Celular — player dos vídeos: botões somem sozinhos (voltam com um toque na tela); ícone de som fixo no canto */
-@media (max-width:760px){
+/* (18/12 64) Celular — player dos vídeos: botões somem sozinhos (voltam com um toque na tela); ícone de som fixo no canto
+   (18/12 67) fora do @media: deitado em tela cheia o celular passa de 760 px e a regra do desktop deixava os botões sempre à mostra */
   html.rs-cel .disp-tab .pl,html.rs-cel .disp-cel .pl{opacity:0!important;pointer-events:none;transition:opacity .35s}
   html.rs-cel .disp-tab.pl-vis .pl,html.rs-cel .disp-cel.pl-vis .pl,html.rs-cel .disp-tab.buscando .pl,html.rs-cel .disp-cel.buscando .pl{opacity:1!important;pointer-events:auto}
   html.rs-cel .tela .pl-mudo{position:absolute;right:8px;top:8px;z-index:6;width:30px;height:30px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;
@@ -2649,4 +2649,3 @@ html.chega-hdr .hdr .voltar-topo,html.chega-hdr .hdr .inicio-topo{opacity:1!impo
   html.rs-cel .com-som .tela .pl-mudo .ic-som{display:block}
   html.rs-cel .com-som .tela .pl-mudo .ic-mudo{display:none}
   html.rs-cel .tela .som-vid{display:none!important}
-}

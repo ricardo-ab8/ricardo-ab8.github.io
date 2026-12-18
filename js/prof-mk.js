@@ -8,35 +8,11 @@
 (() => {
   const els = [...document.querySelectorAll('[data-prof]')];
   if (!els.length) return;
-  // (17/12 g) celular: sem o WebGL (o efeito líquido pesava e, com o desfoque do "ver de perto" por cima, travava).
-  //   A foto anda inteira (transform, leve) com o giroscópio e com a rolagem; o perfume segue pelo rsDesl.
-  if (document.documentElement.classList.contains('rs-cel') || innerWidth < 760) {
-    const calmoC = matchMedia('(prefers-reduced-motion: reduce)').matches, vis = new Set();
-    const itens = els.map((el) => {
-      const foto = el.querySelector('img.mk-foto'), palco = el.closest('.mk-palco') || el, f = parseFloat(el.dataset.forca) || 1;
-      const it = { el, foto, palco, f, m: [0, 0], dx: 0, dy: 0 };
-      el.classList.add('nb3-ok', 'mk-cel'); el.rsDesl = () => [it.dx, it.dy];
-      new IntersectionObserver(([en]) => { en.isIntersecting ? vis.add(it) : vis.delete(it); liga(); }).observe(el);
-      return it;
-    });
-    let rod = false;
-    const liga = () => { if (!rod && vis.size) { rod = true; requestAnimationFrame(q); } };
-    const q = (t) => {
-      if (!vis.size) { rod = false; return; }
-      const G = window.RS_GIRO, g = G && G.ativo;
-      for (const it of vis) {
-        const r = it.el.getBoundingClientRect(), rol = ((r.top + r.height / 2) / innerHeight - 0.5) * 2;   // -1 em cima … 1 embaixo
-        const a = calmoC ? [0, 0] : g ? [Math.max(-1, Math.min(1, G.x * 1.3)), Math.max(-1, Math.min(1, G.y * 1.3)) * 0.6 + rol * 0.5]
-          : [Math.sin(t / 2600) * 0.35, rol * 0.6];
-        it.m = [it.m[0] + (a[0] - it.m[0]) * 0.1, it.m[1] + (a[1] - it.m[1]) * 0.1];
-        it.dx = -it.m[0] * r.width * 0.035 * it.f; it.dy = -it.m[1] * r.height * 0.035 * it.f;
-        if (it.foto) it.foto.style.transform = `translate3d(${it.dx.toFixed(1)}px,${it.dy.toFixed(1)}px,0) scale(1.12)`;
-        it.palco.style.setProperty('--mx', it.m[0].toFixed(2)); it.palco.style.setProperty('--my', it.m[1].toFixed(2));
-      }
-      requestAnimationFrame(q);
-    };
-    return;
-  }
+  // (18/12 65) celular: volta o WebGL das camadas de profundidade (como na Pavoni), guiado pela rolagem e pelo giroscópio.
+  //   O que travava era o laço antigo do celular gravando --mx/--my no palco a cada quadro (recalculava o estilo de tudo dentro).
+  //   Agora no celular nada de estilo é gravado por quadro: só o desenho na tela 3D.
+  const CEL = document.documentElement.classList.contains('rs-cel') || innerWidth < 760;
+  let ultRol = 0; if (CEL) addEventListener('scroll', () => { ultRol = performance.now(); }, { passive: true });
   const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fraco = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
   const VS = 'attribute vec2 p;varying vec2 u;void main(){u=p*.5+.5;u.y=1.-u.y;gl_Position=vec4(p,0.,1.);}';
@@ -82,12 +58,16 @@
     let U = {}, iw = 16, ih = 9, pv = 0.5, dep = null, sc = [1, 1], kf = 3 * forca;
     let alvo = [0, 0], m = [0, 0], lp = [0.5, 0.5], dentro = false, visivel = false, pronto = false;
     const palco = el.closest('.mk-palco') || el;
-    palco.addEventListener('pointermove', (e) => { const r = el.getBoundingClientRect(); dentro = true;
+    palco.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; const r = el.getBoundingClientRect(); dentro = true;
       alvo = [((e.clientX - r.left) / r.width - 0.5) * 2, ((e.clientY - r.top) / r.height - 0.5) * 2]; lp = [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; liga(); });
-    palco.addEventListener('pointerleave', () => { dentro = false; liga(); });
+    palco.addEventListener('pointerleave', (e) => { if (e.pointerType === 'touch') return; dentro = false; liga(); });
+    el.rsM = () => m;   // a corda do perfume lê daqui (sem passar por estilo)
+    // celular: posição do quadro na página guardada (sem ler a caixa a cada quadro)
+    let topo = 0, alt = 1; const mede = () => { const r = el.getBoundingClientRect(); topo = r.top + scrollY; alt = r.height || 1; };
+    if (CEL) { new ResizeObserver(mede).observe(document.body); addEventListener('scroll', () => { if (visivel) liga(); }, { passive: true }); }
     let rodando = false, pedido = false;
     const liga = () => { if (pronto && visivel && !rodando) { rodando = true; requestAnimationFrame(quadro); } };
-    new IntersectionObserver(([en]) => { visivel = en.isIntersecting; liga(); }).observe(el);
+    new IntersectionObserver(([en]) => { visivel = en.isIntersecting; if (CEL && visivel) mede(); liga(); }).observe(el);
     const monta = async (nb) => {
       const pr = programa(nb ? FS_NB : FS_1); if (!pr) throw new Error('shader');
       gl.useProgram(pr); const ap = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 2, gl.FLOAT, false, 0, 0);
@@ -112,7 +92,7 @@
     const perto = new IntersectionObserver(([en]) => { if (en.isIntersecting) { prepara(); perto.disconnect(); } }, { rootMargin: '1400px 0px' }); perto.observe(el);
     // (15/12 b) com a página carregada e o navegador ocioso, já prepara (antes de a pessoa rolar até aqui)
     const cedo = () => setTimeout(() => ocioso().then(() => { prepara(); perto.disconnect(); }), 1500);
-    if (document.readyState === 'complete') cedo(); else addEventListener('load', cedo, { once: true });
+    if (!CEL) { if (document.readyState === 'complete') cedo(); else addEventListener('load', cedo, { once: true }); }   // celular: só perto da tela (memória)
     // deslocamento atual (px) do ponto da frente que está em (ux,uy) do quadro: a corda do perfume se prende no retrovisor
     el.rsDesl = (ux, uy) => { if (!dep) return [0, 0];
       const qx = (ux - 0.5) * sc[0] * 0.95 + 0.5, qy = (uy - 0.5) * sc[1] * 0.95 + 0.5;
@@ -125,10 +105,16 @@
     new ResizeObserver(([en]) => { bw = en.contentRect.width; bh = en.contentRect.height; liga(); }).observe(el);
     const quadro = (t) => {
       if (!pronto || !visivel) { rodando = false; return; }
-      if (!dentro && t - tUlt < 32) { requestAnimationFrame(quadro); return; }   // respirando sozinho: 30 quadros/s bastam
+      const G = CEL && window.RS_GIRO, giro = G && G.ativo, rolando = CEL && t - ultRol < 400;
+      if (!dentro && !giro && !rolando && t - tUlt < 32) { requestAnimationFrame(quadro); return; }   // respirando sozinho: 30 quadros/s bastam
       tUlt = t;
-      const a = dentro ? alvo : calmo ? [0, 0] : [Math.sin(t / 2600) * 0.45, Math.cos(t / 3400) * 0.25];
-      const m0 = m; m = [m[0] + (a[0] - m[0]) * 0.08, m[1] + (a[1] - m[1]) * 0.08];
+      let a;
+      if (CEL) {   // rolagem: a cena "olha" de cima ao entrar e de baixo ao sair; giroscópio inclina
+        const rol = Math.max(-1.2, Math.min(1.2, ((topo + alt / 2 - scrollY) / innerHeight - 0.5) * 2));
+        a = calmo ? [0, 0] : giro ? [Math.max(-1, Math.min(1, G.x * 1.3)), Math.max(-1, Math.min(1, G.y * 1.3)) * 0.6 + rol * 0.7]
+          : [Math.sin(t / 2600) * 0.4, rol * 0.9];
+      } else a = dentro ? alvo : calmo ? [0, 0] : [Math.sin(t / 2600) * 0.45, Math.cos(t / 3400) * 0.25];
+      const m0 = m; const ka = CEL ? 0.14 : 0.08; m = [m[0] + (a[0] - m[0]) * ka, m[1] + (a[1] - m[1]) * ka];
       const parado = Math.abs(m[0] - m0[0]) + Math.abs(m[1] - m0[1]) < 0.0004 && (dentro || calmo);
       const w = bw || 16, h = bh || 10, dpr = Math.min(devicePixelRatio, fraco ? 1 : 1.25), cw = Math.round(w * dpr), ch = Math.round(h * dpr);
       if (cw !== W || ch !== H) { W = cw; H = ch; cv.width = W; cv.height = H; gl.viewport(0, 0, W, H); }
@@ -137,7 +123,7 @@
       if (U.ai) gl.uniform1f(U.ai, ae); if (U.lp) gl.uniform2f(U.lp, dentro ? lp[0] : 0.5 + m[0] * 0.3, dentro ? lp[1] : 0.4 + m[1] * 0.2);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       const nx = m[0].toFixed(2), ny = m[1].toFixed(2);   // só mexe no estilo quando muda de verdade
-      if (nx !== sx || ny !== sy) { sx = nx; sy = ny; palco.style.setProperty('--mx', nx); palco.style.setProperty('--my', ny); }
+      if (!CEL && (nx !== sx || ny !== sy)) { sx = nx; sy = ny; palco.style.setProperty('--mx', nx); palco.style.setProperty('--my', ny); }
       if (parado) { rodando = false; return; }   // mouse parado em cima (ou movimento reduzido): para até o próximo movimento
       requestAnimationFrame(quadro);
     };

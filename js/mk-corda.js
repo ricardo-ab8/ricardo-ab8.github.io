@@ -7,6 +7,7 @@
   const palco = document.querySelector('.mk-perfume .mk-palco'); if (!palco) return;
   const pend = palco.querySelector('.mk-penduricalho'), box = palco.querySelector('[data-prof]'); if (!pend || !box) return;
   const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const CELC = innerWidth < 760;   // (18/12 65) celular: física mais leve (2 passos × 8 ajustes)
   // em cqw (1/100 da largura do quadro): ponto de amarração no retrovisor, comprimento da corda até o furo, escala da etiqueta
   // (08/12 b) uma etiqueta só, no centro (haste do retrovisor), frente e verso girando devagar em volta da corda
   const CFG = [...pend.querySelectorAll('.mk-tag')].slice(0, 1).map((el) => ({ el, ax: 50, ay: 7.5, L: 10, s: 1, f: 1 }));
@@ -32,7 +33,7 @@
   let W = 0, H = 0, cq = 1, cordas = [];
   const monta = () => {
     W = palco.clientWidth; H = palco.clientHeight; cq = W / 100; CFG.forEach((c) => { c.ow = 0; });   // (15/12) largura da etiqueta lida uma vez (ler a cada quadro forçava o layout)
-    const dpr = Math.min(devicePixelRatio, 1.5); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const dpr = Math.min(devicePixelRatio, innerWidth < 760 ? 1.25 : 1.5); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     cordas = CFG.filter((c) => c.el).map((c) => {
       const ax = c.ax * cq, ay = c.ay * cq, seg = (c.L * cq * 1.03) / N;   // 3% de folga: a corda nunca fica reta como um arame
       const p = []; for (let i = 0; i <= N; i++) p.push({ x: ax, y: ay + (c.L * cq * i) / N, ox: ax, oy: ay + (c.L * cq * i) / N, w: i === 0 ? 0 : i === N ? 0.08 : 1 });
@@ -104,7 +105,7 @@
     requestAnimationFrame(quadro);
     if (!visivel || !cordas.length) return;
     const dtq = Math.min(0.05, tAnt ? (t - tAnt) / 1000 : 1 / 60); tAnt = t;
-    const st = palco.style, m = [parseFloat(st.getPropertyValue('--mx')) || 0, parseFloat(st.getPropertyValue('--my')) || 0];
+    const st = palco.style, m = box.rsM ? box.rsM().slice() : [parseFloat(st.getPropertyValue('--mx')) || 0, parseFloat(st.getPropertyValue('--my')) || 0];   // (18/12 65) direto do prof-mk
     // o retrovisor na foto anda (mx, .6·my)·(d-piv)·k/.95 da largura/altura (mesma conta do shader)
     // (15/12) com as camadas NB3 o prof-mk.js diz quanto o retrovisor andou (a frente anda pela própria profundidade)
     const r0 = cordas[0], desl = box.rsDesl && box.classList.contains('nb3-ok') ? box.rsDesl(r0.ax / W, r0.ay / H - 0.03) : [m[0] * (dAnc - piv) * k / 0.95 * W, 0.6 * m[1] * (dAnc - piv) * k / 0.95 * H];
@@ -113,7 +114,7 @@
     if (!dentro || vendo) { v[0] = 0; v[1] = 0; }
     const lim = (x) => Math.max(-1.2, Math.min(1.2, x));   // (10/12) balanço leve: o empurrão do mouse tem teto
     vAnt = [vAnt[0] + (lim(v[0]) - vAnt[0]) * 0.15, vAnt[1] + (lim(v[1]) - vAnt[1]) * 0.15];
-    const g = 1500 * cq / 6.93, sub = 3, dt = dtq / sub;
+    const g = 1500 * cq / 6.93, sub = CELC ? 2 : 3, dt = dtq / sub;
     const vento = calmo ? 0 : (Math.sin(t / 1900) * 0.012 + Math.sin(t / 830) * 0.004) * g;
     for (const r of cordas) {
       const fx = calmo ? 0 : (-vAnt[0] * 0.06 * W * r.c.f + vento * r.c.f), fy = calmo ? 0 : -vAnt[1] * 0.006 * H;
@@ -126,7 +127,7 @@
           q.x += vx + fx * leve * dt * dt; q.y += vy + (g + fy * leve) * dt * dt;
         }
         r.p[0].x = r.ax + desl[0]; r.p[0].y = r.ay + desl[1];
-        for (let it = 0; it < 14; it++) {
+        for (let it = 0; it < (CELC ? 8 : 14); it++) {
           for (let i = 0; i < N; i++) prende(r.p[i], r.p[i + 1], r.seg, true);
           prende(r.p[N], r.b, CM * cq * r.c.s, false);
           r.p[0].x = r.ax + desl[0]; r.p[0].y = r.ay + desl[1];
@@ -146,7 +147,7 @@
       const x = L(h.x, hx), y = L(h.y, hy), rz = L(-ang * 180 / Math.PI, (-5 + incM[0] * 2) / zm), sc = L(r.c.s, esc);
       const ry = r.yaw * 180 / Math.PI + a * (12 + incM[0] * 10), rx = a * (7 - incM[1] * 8);
       const cs2 = Math.cos(r.yaw); r.cos = cs2;
-      r.c.el.style.setProperty('--sombra', ((1 - Math.abs(cs2)) * 0.45 * (1 - e)).toFixed(3));
+      { const sv = ((1 - Math.abs(cs2)) * 0.45 * (1 - e)).toFixed(2); if (sv !== r.sv) { r.sv = sv; r.c.el.style.setProperty('--sombra', sv); } }   // (18/12 65) só quando muda
       r.c.el.style.transform = `translate(${(x - (r.c.ow || (r.c.ow = r.c.el.offsetWidth)) / 2).toFixed(2)}px,${(y - FURO * BASE * cq).toFixed(2)}px) rotate(${rz.toFixed(2)}deg) perspective(${(90 * cq).toFixed(0)}px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) scale(${(sc / BASE).toFixed(4)})`;
     }
     // cordinhas: curva suave pelos pontos, escura com um brilho fino, nó no retrovisor e laço no furo
