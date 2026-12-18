@@ -34,6 +34,9 @@ function iniciar() {
   const passos = [...palco.querySelectorAll('.k3-passo')], barra = palco.querySelector('.k3-barra i'), caixaRot = palco.querySelector('.k3-rots');
   const base = bloco.dataset.base, desk = matchMedia('(min-width: 1000px)');
   const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // (18/12) no celular o palco fica preso pelo CSS (sticky), sem transform por quadro, que tremia na rolagem do Android
+  const CELK = document.documentElement.classList.contains('rs-cel');
+  if (CELK) bloco.classList.add('k3-cola');
 
   const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
   r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.outputColorSpace = THREE.SRGBColorSpace;
@@ -143,7 +146,7 @@ function iniciar() {
   };
   const trilhoOk = !!(window.RS_TRILHO && window.RS_TRILHO.ouvir && tr && tr.contains(bloco));
   if (trilhoOk) window.RS_TRILHO.ouvir(prende);
-  const mede = () => { const w = palco.clientWidth, h = palco.clientHeight; if (!w || !h) return; if (w !== W || h !== H) { W = w; H = h; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); } };
+  const mede = () => { const w = palco.clientWidth, h = palco.clientHeight; if (!w || !h) return; if (w !== W || h !== H) { W = w; H = h; r.setSize(w, h, false); cam.aspect = w / h; if (cam.view) cam.clearViewOffset(); cam.updateProjectionMatrix(); } };
   new ResizeObserver(mede).observe(palco); mede();
   new IntersectionObserver(([e]) => { vis = e.isIntersecting; if (!vis) vids.forEach(({ v }) => v.pause()); }, { rootMargin: '0px 30% 0px 30%' }).observe(bloco);
 
@@ -154,9 +157,10 @@ function iniciar() {
     const dt = Math.min(0.05, (now - t0) / 1000); t0 = now; relogio += dt;
     if (desk.matches) { if (!trilhoOk) prende(null, 0); }
     else {
-      const b = bloco.getBoundingClientRect(), off = clamp(-b.top, 0, Math.max(0, b.height - innerHeight));
-      palco.style.transform = `translate3d(0,${off}px,0)`;
-      prog = b.height > innerHeight ? off / (b.height - innerHeight) : 0; ent = clamp((innerHeight - b.top) / (innerHeight * 0.85));
+      const VH = CELK && H ? H : innerHeight;
+      const b = bloco.getBoundingClientRect(), off = clamp(-b.top, 0, Math.max(0, b.height - VH));
+      if (!CELK) palco.style.transform = `translate3d(0,${off}px,0)`;
+      prog = b.height > VH ? off / (b.height - VH) : 0; ent = clamp((VH - b.top) / (VH * 0.85));
     }
     if (!vis) return;
     pSuave += (prog - pSuave) * (1 - Math.exp(-7 * dt));
@@ -208,15 +212,16 @@ function iniciar() {
 
     grupo.rotation.set(0.1 * abre + mx.sy * 0.12, -0.72 * abre - (1 - e) * 0.9 + Math.sin(relogio * 0.45) * 0.05 * abre + mx.sx * 0.25, 0);
     grupo.scale.setScalar(0.6 + 0.4 * e);
-    grupo.position.set(desk.matches ? 1.25 : 0, -(1 - e) * 1.2, 0);
+    grupo.position.set(desk.matches ? 1.25 : CELK ? -0.3 * abre : 0, -(1 - e) * 1.2, 0);
     sombra.position.set(grupo.position.x, grupo.position.y - PH / 2 * grupo.scale.x - 0.05, 0);
     sombra.scale.set(PW * 1.7 * grupo.scale.x, (0.8 + 2.6 * abre) * grupo.scale.x, 1);
     sombra.material.uniforms.op.value = 0.6 + 0.4 * abre;
     sombra.material.uniforms.c.value.set(CENAS[cur].cor);
 
-    const dist = (desk.matches ? 11 : 12.5) + 1.3 * abre;
+    const dist = ((desk.matches ? 11 : 12.5) + 1.3 * abre) * (CELK ? 1.2 : 1);
     alvo.set(grupo.position.x - (desk.matches ? 0.2 : 0), grupo.position.y, 0);
     cam.position.set(alvo.x, alvo.y + 0.25, dist); cam.lookAt(alvo);
+    if (CELK && W && !cam.view) { cam.setViewOffset(W, H, 0, -H * 0.1, W, H); cam.updateProjectionMatrix(); }
 
     // rótulos: canto direito de cada camada, alturas escalonadas
     grupo.updateMatrixWorld();
@@ -226,7 +231,8 @@ function iniciar() {
         const ordem = [...M[ci]].sort((a, b) => a.z - b.z).indexOf(L);
         const ay = PH / 2 - 0.35 - ordem * (PH - 0.9) / Math.max(1, n - 1);
         tmp.set(PW / 2, ay, 0).applyMatrix4(L.o.matrixWorld).project(cam);
-        L.el.style.transform = `translate(${((tmp.x + 1) / 2 * W).toFixed(1)}px,${((1 - tmp.y) / 2 * H).toFixed(1)}px)`;
+        let lx = (tmp.x + 1) / 2 * W; if (CELK) { if (!L.el._w) L.el._w = L.el.offsetWidth; if (L.el._w) lx = Math.max(10, Math.min(lx, W - 10 - L.el._w)); }
+        L.el.style.transform = `translate(${lx.toFixed(1)}px,${((1 - tmp.y) / 2 * H).toFixed(1)}px)`;
         L.el.style.opacity = (clamp(abre * 1.6 - 0.5) * clamp(pesos[ci] * 2 - 1)).toFixed(3);
       }
     }
