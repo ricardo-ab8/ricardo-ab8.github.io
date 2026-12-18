@@ -32,11 +32,13 @@ const PILHA = { fundo: false, grafico: true, recorte: true, fogo: true };
 function iniciar() {
   const palco = bloco.querySelector('.k3-palco'), cv = palco.querySelector('canvas');
   const passos = [...palco.querySelectorAll('.k3-passo')], barra = palco.querySelector('.k3-barra i'), caixaRot = palco.querySelector('.k3-rots');
-  const base = bloco.dataset.base, desk = matchMedia('(min-width: 1000px)');
+  let base = bloco.dataset.base; const desk = matchMedia('(min-width: 1000px)');
   const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // (18/12) no celular o palco fica preso pelo CSS (sticky), sem transform por quadro, que tremia na rolagem do Android
   const CELK = document.documentElement.classList.contains('rs-cel');
   if (CELK) bloco.classList.add('k3-cola');
+  // (18/12) no celular as camadas vêm de cel/ (2/3 da resolução, ~2,4 MB no total em vez de 12 MB)
+  const fotoBase = base; if (CELK) base += 'cel/';
 
   const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
   r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.outputColorSpace = THREE.SRGBColorSpace;
@@ -90,19 +92,31 @@ function iniciar() {
     const o = new THREE.Mesh(geo, m); o.renderOrder = Math.round((z + 1) * 10) + ci; grupo.add(o);
     return { o, m, z, v, tipo, rot, ae, li };
   }));
+  // ---------- (18/12) foto de cada cena (X-final.jpg, ~80 KB) aparece na hora, enquanto as camadas da cena baixam
+  const FOTO = CENAS.map((c, ci) => { const m = mat(null, false); const o = new THREE.Mesh(geo, m); o.renderOrder = 5 + ci; o.visible = false; grupo.add(o); return { o, m }; });
+  let fotosPedidas = false;
+  const carregaFotos = () => { if (fotosPedidas) return; fotosPedidas = true; const ld = new THREE.TextureLoader();
+    CENAS.forEach((c, ci) => ld.load(fotoBase + c.k + '-final.jpg', (t) => { t.colorSpace = THREE.NoColorSpace; FOTO[ci].m.uniforms.map.value = t; FOTO[ci].ok = true; })); };
   // ---------- (16/12) carga em fila: cena por cena; uma cena só toca quando TODAS as camadas dela já têm dados para tocar sem parar
   const pronta = CENAS.map(() => false), pedida = CENAS.map(() => false);
-  const espera = (v) => new Promise((ok) => { if (v.readyState >= 4) return ok();
-    const f = () => { v.removeEventListener('canplaythrough', f); clearTimeout(t); ok(); }; const t = setTimeout(f, 12000); v.addEventListener('canplaythrough', f); });
-  const carregaCena = (ci) => { if (pedida[ci]) return filaCarga; pedida[ci] = true;
-    const vs = M[ci].map((L) => L.v);
-    return (filaCarga = filaCarga.then(() => { vs.forEach((v) => { v.preload = 'auto'; v.src = v.dataset.src; v.load(); }); return Promise.all(vs.map(espera)); }).then(() => { pronta[ci] = true; })); };
+  // no celular basta poder começar a tocar (canplay): o Android quase nunca dispara canplaythrough sem tocar
+  const EV = CELK ? 'canplay' : 'canplaythrough', RS = CELK ? 3 : 4;
+  const espera = (v) => new Promise((ok) => { if (v.readyState >= RS) return ok();
+    const f = () => { v.removeEventListener(EV, f); clearTimeout(t); ok(); }; const t = setTimeout(f, 12000); v.addEventListener(EV, f); });
+  const comecou = CENAS.map(() => null);
+  const baixa = (ci) => { if (comecou[ci]) return comecou[ci]; const vs = M[ci].map((L) => L.v);
+    vs.forEach((v) => { v.preload = 'auto'; v.src = v.dataset.src; v.load(); });
+    return (comecou[ci] = Promise.all(vs.map(espera)).then(() => { pronta[ci] = true; })); };
+  const carregaCena = (ci, ja) => {
+    if (ja) { baixa(ci); return filaCarga; }   // a cena que está na tela fura a fila (mesmo já estando na fila)
+    if (pedida[ci]) return filaCarga; pedida[ci] = true;
+    return (filaCarga = filaCarga.then(() => baixa(ci))); };
   let filaCarga = Promise.resolve(), cargaIniciada = false;
   const iniciaCarga = () => { if (cargaIniciada) return; cargaIniciada = true; for (let i = 0; i < CENAS.length; i++) carregaCena(i); };
   // espera o vídeo principal da página carregar antes (ou 6 s, ou o bloco chegar perto)
   { const vp = document.querySelector('.disp-cel video, .disp-tab video');
     if (vp && !vp.dataset.baixado) { vp.addEventListener('rs-baixado', iniciaCarga, { once: true }); setTimeout(iniciaCarga, 30000); } else iniciaCarga();
-    new IntersectionObserver(([e]) => { if (e.isIntersecting) iniciaCarga(); }, { rootMargin: '0px 60% 0px 60%' }).observe(bloco); }
+    new IntersectionObserver(([e]) => { if (e.isIntersecting) { if (CELK) carregaFotos(); iniciaCarga(); } }, { rootMargin: CELK ? '150% 0px 150% 0px' : '0px 60% 0px 60%' }).observe(bloco); }
   window.RS_JD = { estado: () => M.map((c, ci) => ({ pronta: pronta[ci], tocando: c.filter((L) => !L.v.paused).length, rs: c.map((L) => L.v.readyState).join(''), t: c.map((L) => L.v.currentTime.toFixed(2)).join('/') })) };
   // sombra suave embaixo
   const sombra = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false,
@@ -188,7 +202,7 @@ function iniciar() {
     // (16/12) só toca a cena que está na tela (e a vizinha durante a troca), e só quando já carregou; as camadas começam juntas
     for (let ci = 0; ci < N; ci++) {
       const quer = pesos[ci] > 0.001 && pronta[ci], vs = M[ci];
-      if (pesos[ci] > 0.001 && !pronta[ci] && cargaIniciada) carregaCena(ci);
+      if (pesos[ci] > 0.001 && !pronta[ci]) { if (CELK) { if (!cargaIniciada) iniciaCarga(); carregaCena(ci, true); } else if (cargaIniciada) carregaCena(ci); }
       if (quer && vs[0].v.paused) { vs.forEach((L) => { L.v.currentTime = 0; }); vs.forEach((L) => L.v.play().catch(() => {})); }
       else if (!quer && !vs[0].v.paused) vs.forEach((L) => L.v.pause());
       if (quer) {   // mantém as camadas no mesmo quadro do recorte: ajuste fino na velocidade, salto só se escorregar muito
@@ -207,8 +221,10 @@ function iniciar() {
       const resp = Math.sin(relogio * 1.3 + L.li * 1.7 + ci) * 0.07 * abre;   // as camadas respiram
       L.o.position.set(0, resp * 0.6, L.z * gap + resp);
       const u = L.m.uniforms; u.op.value = pesos[ci]; u.borda.value = abre; u.t.value = relogio; u.gl.value = pesos[ci] > 0.001 ? gl : 0;
-      L.o.visible = pesos[ci] > 0.001;
+      L.o.visible = pesos[ci] > 0.001 && pronta[ci];
     }
+    for (let ci = 0; ci < N; ci++) { const F = FOTO[ci], vf = pesos[ci] > 0.001 && !pronta[ci] && F.ok;
+      F.o.visible = vf; if (vf) { const u = F.m.uniforms; u.op.value = pesos[ci]; u.borda.value = abre; u.t.value = relogio; u.gl.value = gl; F.o.position.set(0, 0, 0); } }
 
     grupo.rotation.set(0.1 * abre + mx.sy * 0.12, -0.72 * abre - (1 - e) * 0.9 + Math.sin(relogio * 0.45) * 0.05 * abre + mx.sx * 0.25, 0);
     grupo.scale.setScalar(0.6 + 0.4 * e);
