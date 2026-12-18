@@ -12,6 +12,7 @@ if (bloco) iniciar();
 function iniciar() {
   const palco = bloco.querySelector('.k3-palco'), cv = palco.querySelector('canvas'), cota = palco.querySelector('.k3-cota');
   const passos = [...palco.querySelectorAll('.k3-passo')], barra = palco.querySelector('.k3-barra i');
+  const CELK = innerWidth < 760; if (CELK) bloco.classList.add('k3-cola');   // (18/12 72) celular: palco preso por CSS (sticky), sem tremor
   const desk = matchMedia('(min-width: 1000px)'), leve = innerWidth < 760 || matchMedia('(pointer: coarse)').matches;
   const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -78,7 +79,7 @@ function iniciar() {
   const seg = (p, a, b) => ease(clamp((p - a) / (b - a)));
   let W = 0, H = 0, vis = false, ent = 0, prog = 0, pSuave = 0, t0 = performance.now(), passoAt = -1;
   const mede = () => { const w = palco.clientWidth, h = palco.clientHeight; if (!w || !h) return;
-    if (w !== W || h !== H) { W = w; H = h; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); } };
+    if (w !== W || h !== H) { W = w; H = h; r.setSize(w, h, false); cam.aspect = w / h; if (CELK) cam.setViewOffset(w, h, 0, -h * 0.12, w, h); cam.updateProjectionMatrix(); } };   // (18/12 72) celular: o 3D desce para baixo do texto
   new ResizeObserver(mede).observe(palco); mede();
   new IntersectionObserver(([e]) => { vis = e.isIntersecting; }, { rootMargin: '0px 30% 0px 30%' }).observe(bloco);
   const tr = document.getElementById('trilho');
@@ -98,8 +99,9 @@ function iniciar() {
     const dt = Math.min(0.05, (now - t0) / 1000); t0 = now;
     const b = bloco.getBoundingClientRect();
     if (desk.matches) { if (!trilhoOk) prende(null, 0); }
-    else { const off = clamp(-b.top, 0, Math.max(0, b.height - innerHeight)); palco.style.transform = `translate3d(0,${off}px,0)`;
-      prog = b.height > innerHeight ? off / (b.height - innerHeight) : 0; ent = clamp((innerHeight - b.top) / (innerHeight * 0.85)); }
+    else { const VH = CELK && H ? H : innerHeight;   // (18/12 72) altura fixa do palco: a barra do navegador não faz o progresso pular
+      const off = clamp(-b.top, 0, Math.max(0, b.height - VH)); if (!CELK) palco.style.transform = `translate3d(0,${off}px,0)`;
+      prog = b.height > VH ? off / (b.height - VH) : 0; ent = clamp((VH - b.top) / (VH * 0.85)); }
     if (!vis || !pronto) return;
     pSuave += (prog - pSuave) * (1 - Math.exp(-7 * dt));
     const p = reduz ? prog : pSuave, e = ease(ent), t = now / 1000;
@@ -114,14 +116,14 @@ function iniciar() {
     const larga = meiaL * 2.3, justa = meiaL + 0.22, meia = larga + (justa - larga) * fecha;
     pE.position.x = -meia - ESP / 2; pD.position.x = meia + ESP / 2;
     // máquina: entra andando pelo corredor e para no meio; gira 360° no lugar
-    const anda = (1 - seg(p, 0, 0.26)) * 4 + (1 - e) * 3;
+    const anda = ((1 - seg(p, 0, 0.26)) * 4 + (1 - e) * 3) * (CELK ? 0.55 : 1);   // (18/12 72) celular: entra mais perto do meio (não sai da tela)
     const ox = desk.matches ? 2.1 : 0;
     maq.position.set(0, 0, anda); maq.rotation.y = 0;
     const grupoX = ox; pE.position.x += grupoX; pD.position.x += grupoX; maq.position.x = grupoX;
     chao.position.y = 0;
 
     // câmera: 3/4 de cima; no "perto" desce e chega
-    const dist = (desk.matches ? 16.5 : Math.max(21, 8 / (0.536 * Math.min(cam.aspect, 1)))) - 8 * perto;
+    const dist = (desk.matches ? 16.5 : Math.max(21, 8 / (0.536 * Math.min(cam.aspect, 1))) * (CELK ? 1.3 : 1)) - (CELK ? 5 : 8) * perto;   // (18/12 72) celular: mais longe (cabe tudo)
     alvo.set(grupoX - (desk.matches ? 1.9 - 1.3 * perto : 0), 1.0, 0.4);
     // volta da câmera em torno da máquina (a máquina não gira: com as paredes justas ela atravessaria a parede)
     const ang = 0.56 - 0.2 * perto + gira * Math.PI * 2, hz = Math.hypot(0.5, 0.8) * dist;
