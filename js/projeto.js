@@ -183,6 +183,21 @@
     const fim = () => { arrasta = false; f.classList.remove('buscando'); };
     barra.addEventListener('pointerup', fim); barra.addEventListener('pointercancel', fim);
     barra.addEventListener('keydown', (e) => { const k = { ArrowRight: 5, ArrowLeft: -5 }[e.key]; if (k && v.duration) { e.preventDefault(); e.stopPropagation(); v.currentTime = Math.min(v.duration, Math.max(0, v.currentTime + k)); } });
+    // (18/12 64) celular: os botões somem sozinhos e voltam com um toque na tela; o som fica num ícone sempre visível no canto
+    const CELPL = document.documentElement.classList.contains('rs-cel');
+    let tPl = 0;
+    const escondeDepois = () => { clearTimeout(tPl); tPl = setTimeout(() => { if (!v.paused && !arrasta) f.classList.remove('pl-vis'); }, 2500); };
+    const mostraPl = () => { f.classList.add('pl-vis'); escondeDepois(); };
+    if (CELPL) {
+      const mu = document.createElement('button'); mu.type = 'button'; mu.className = 'pl-mudo'; mu.setAttribute('aria-label', 'Ligar ou desligar o som');
+      mu.innerHTML = '<svg viewBox="0 0 24 24" class="ic-mudo"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9.5l5 5M21 9.5l-5 5" class="tr"/></svg><svg viewBox="0 0 24 24" class="ic-som"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4 4 0 0 1 0 6M18.8 6.5a7.5 7.5 0 0 1 0 11" class="tr"/></svg>';
+      tela.appendChild(mu);
+      mu.addEventListener('pointerdown', para);
+      mu.addEventListener('click', (e) => { e.stopPropagation(); v.muted = !v.muted; if (!v.muted && vol <= 0) vol = 0.5; v.volume = Math.max(vol, 0.0001); somEstado(); if (v.paused && !f._pausou) v.play().catch(() => {}); });
+      pl.addEventListener('pointerdown', mostraPl); pl.addEventListener('click', mostraPl);
+      v.addEventListener('click', () => { if (f.classList.contains('pl-vis')) { clearTimeout(tPl); f.classList.remove('pl-vis'); } else mostraPl(); });
+      v.addEventListener('play', escondeDepois); v.addEventListener('pause', () => { clearTimeout(tPl); f.classList.add('pl-vis'); });
+    } else
     // tocar na imagem liga/desliga o som (como antes)
     v.addEventListener('click', () => { v.muted = !v.muted; if (!v.muted && vol <= 0) vol = 0.5; v.volume = vol; somEstado(); mostraHud(); });
     somEstado();
