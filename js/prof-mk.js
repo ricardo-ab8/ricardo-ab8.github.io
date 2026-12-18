@@ -17,13 +17,14 @@
   const fraco = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
   const VS = 'attribute vec2 p;varying vec2 u;void main(){u=p*.5+.5;u.y=1.-u.y;gl_Position=vec4(p,0.,1.);}';
   // camadas NB3 (mesma conta do cards.js, sem o desfoque de foco nem o clique)
-  const FS_NB = `precision mediump float;varying vec2 u;uniform sampler2D cor,fundo,mp,luz,glo;uniform vec2 m,sc,lp;uniform float pv,ai,li,kf;
+  const FS_NB = `precision mediump float;varying vec2 u;uniform sampler2D cor,fundo,mp,luz,glo;uniform vec2 m,sc,lp;uniform float pv,ai,li,kf,fo,bo;
+    vec3 bl3(sampler2D s,vec2 t,float r){vec3 c=texture2D(s,t).rgb;if(r<.0004)return c;float w=1.;for(int i=0;i<16;i++){float fi=float(i);float an=fi*2.39996;vec2 o=vec2(cos(an),sin(an)*ai)*sqrt((fi+.5)/16.)*r;c+=texture2D(s,clamp(t+o,.001,.999)).rgb;w+=1.;}return c/w;}
     void main(){vec2 q=(u-.5)*sc*.95+.5;
       vec2 mm=m*(1.-.35*abs(m)); mm.y*=mm.y>0.?.55:.3; vec2 d=mm*.024*kf;
       float hb=texture2D(mp,q).g-pv; vec2 tb=clamp(q+d*hb/(1.+1.5*abs(hb)),.001,.999);
       vec2 tf=q; for(int i=0;i<5;i++){float hh=texture2D(mp,tf).r-pv;hh=hh/(1.+1.5*abs(hh));tf=q+d*hh;} tf=clamp(tf,.001,.999);
       float a=texture2D(mp,tf).b;
-      vec3 c=mix(texture2D(fundo,tb).rgb+texture2D(glo,tf).rgb,texture2D(cor,tf).rgb,a);
+      vec3 c=mix(bl3(fundo,tb,bo*abs(texture2D(mp,tb).g-fo))+texture2D(glo,tf).rgb,bl3(cor,tf,bo*abs(texture2D(mp,tf).r-fo)),a);
       vec2 dl=(lp-u)*vec2(ai,1.); float dd=dot(dl,dl);
       vec3 n=normalize(mix(vec3(0.,0.,1.),texture2D(luz,tf).rgb*2.-1.,a)), L=normalize(vec3(dl,.35));
       c+=vec3(1.,.97,.9)*li*(max(dot(n,L),0.)*.5+pow(max(dot(n,normalize(L+vec3(0.,0.,1.))),0.),30.)*.8)*a/(1.+dd*9.);
@@ -34,7 +35,7 @@
       for(int i=0;i<6;i++){float h=texture2D(pfr,q).r;q=mix(q,b+d*(h-pv),.6);}
       gl_FragColor=texture2D(cor,clamp(q,.001,.999));}`;
   const carrega = (src) => (window.createImageBitmap
-    ? fetch(src).then((r) => { if (!r.ok) throw new Error(src); return r.blob(); }).then((bl) => createImageBitmap(bl, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))
+    ? fetch(src).then((r) => { if (!r.ok) throw new Error(src); return r.blob(); }).then((bl) => createImageBitmap(bl, CEL ? { premultiplyAlpha: 'none', colorSpaceConversion: 'none', resizeWidth: 1024, resizeQuality: 'medium' } : { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))
     : new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = erro; i.src = src; }));
   // (15/12 b) cada envio de textura num momento ocioso (antes: um por quadro, e caía no meio da rolagem)
   const ocioso = () => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(() => r(), { timeout: 600 }) : setTimeout(r, 30)));
@@ -68,10 +69,13 @@
     let rodando = false, pedido = false;
     const liga = () => { if (pronto && visivel && !rodando) { rodando = true; requestAnimationFrame(quadro); } };
     new IntersectionObserver(([en]) => { visivel = en.isIntersecting; if (CEL && visivel) mede(); liga(); }).observe(el);
+    if (CEL) new IntersectionObserver(([en]) => { if (en.isIntersecting && pronto) { ent = performance.now(); liga(); } }, { threshold: 0.4 }).observe(el);
+    // (18/12 68) celular: foco de câmera na entrada, como nos cards da Pavoni: começa focado no fundo (frente borrada) e puxa para o objeto
+    let ent = -1, fz = [0.3, 0.7];
     const monta = async (nb) => {
       const pr = programa(nb ? FS_NB : FS_1); if (!pr) throw new Error('shader');
       gl.useProgram(pr); const ap = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 2, gl.FLOAT, false, 0, 0);
-      U = {}; ['m', 'sc', 'lp', 'pv', 'ai', 'li', 'kf'].forEach((k) => { U[k] = gl.getUniformLocation(pr, k); });
+      U = {}; ['m', 'sc', 'lp', 'pv', 'ai', 'li', 'kf', 'fo', 'bo'].forEach((k) => { U[k] = gl.getUniformLocation(pr, k); });
       const nomes = nb ? ['cor', 'fundo', 'luz', 'glo', 'mp'] : ['cor', 'pfr'];   // (15/12 b) mp = profundidades da frente (R) e do fundo (G) + recorte (B) numa textura só
       const fontes = nb ? [nb3.replace(/-$/, '') + '.webp?v=1512e', ...['fundo', 'luz-meia', 'glow-meia', 'mapas'].map((n) => `${nb3}${n}.webp?v=1512e`)]
         : [foto.currentSrc || foto.src, el.dataset.prof];
@@ -83,16 +87,16 @@
       // pivô = perto do objeto da frente (ele fica firme e o fundo anda), como nos cards
       const s = Array.from(dep).sort((a, b) => a - b), perto = s[Math.floor(s.length * 0.93)], longe = s[Math.floor(s.length * 0.15)];
       pv = nb ? longe + (perto - longe) * 0.75 : (parseFloat(el.dataset.piv) || 0.45); if (!nb) kf = 3 * forca;
-      gl.uniform1f(U.pv, pv); gl.uniform1f(U.kf, kf); if (U.li) gl.uniform1f(U.li, 0.15);
+      fz = [longe, perto]; gl.uniform1f(U.pv, pv); gl.uniform1f(U.kf, kf); if (U.li) gl.uniform1f(U.li, 0.15);
     };
     const prepara = () => { if (pedido) return; pedido = true;
       fila = fila.then(() => (nb3 ? monta(true).then(() => el.classList.add('nb3-ok')).catch(() => monta(false)) : monta(false))).then(() => {
-        el.append(cv); pronto = true; el.classList.add('com-gl'); liga();
+        el.append(cv); pronto = true; if (CEL && visivel) ent = performance.now(); el.classList.add('com-gl'); liga();
       }).catch(() => {}); };
     const perto = new IntersectionObserver(([en]) => { if (en.isIntersecting) { prepara(); perto.disconnect(); } }, { rootMargin: '1400px 0px' }); perto.observe(el);
     // (15/12 b) com a página carregada e o navegador ocioso, já prepara (antes de a pessoa rolar até aqui)
     const cedo = () => setTimeout(() => ocioso().then(() => { prepara(); perto.disconnect(); }), 1500);
-    if (!CEL) { if (document.readyState === 'complete') cedo(); else addEventListener('load', cedo, { once: true }); }   // celular: só perto da tela (memória)
+    if (document.readyState === 'complete') cedo(); else addEventListener('load', cedo, { once: true });   // (18/12 68) celular também: camadas menores (1024 px) preparadas antes de chegar na seção
     // deslocamento atual (px) do ponto da frente que está em (ux,uy) do quadro: a corda do perfume se prende no retrovisor
     el.rsDesl = (ux, uy) => { if (!dep) return [0, 0];
       const qx = (ux - 0.5) * sc[0] * 0.95 + 0.5, qy = (uy - 0.5) * sc[1] * 0.95 + 0.5;
@@ -105,7 +109,7 @@
     new ResizeObserver(([en]) => { bw = en.contentRect.width; bh = en.contentRect.height; liga(); }).observe(el);
     const quadro = (t) => {
       if (!pronto || !visivel) { rodando = false; return; }
-      const G = CEL && window.RS_GIRO, giro = G && G.ativo, rolando = CEL && t - ultRol < 400;
+      const G = CEL && window.RS_GIRO, giro = G && G.ativo, rolando = CEL && (t - ultRol < 400 || ent >= 0);
       if (!dentro && !giro && !rolando && t - tUlt < 32) { requestAnimationFrame(quadro); return; }   // respirando sozinho: 30 quadros/s bastam
       tUlt = t;
       let a;
@@ -121,6 +125,11 @@
       const ae = w / h, ai = iw / ih; sc = [ae < ai ? ae / ai : 1, ae < ai ? 1 : ai / ae];   // "cover"
       gl.uniform2f(U.sc, sc[0], sc[1]); gl.uniform2f(U.m, m[0] * 0.5, m[1] * 0.5);
       if (U.ai) gl.uniform1f(U.ai, ae); if (U.lp) gl.uniform2f(U.lp, dentro ? lp[0] : 0.5 + m[0] * 0.3, dentro ? lp[1] : 0.4 + m[1] * 0.2);
+      if (CEL && U.bo) {
+        let bo = 0, fo = fz[1];
+        if (ent >= 0) { const k = Math.min(1, (performance.now() - ent) / 1000), e = k * k * (3 - 2 * k); fo = fz[0] + (fz[1] - fz[0]) * e; bo = 0.035 * (1 - e); if (k >= 1) ent = -1; }
+        gl.uniform1f(U.fo, fo); gl.uniform1f(U.bo, bo);
+      }
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       const nx = m[0].toFixed(2), ny = m[1].toFixed(2);   // só mexe no estilo quando muda de verdade
       if (!CEL && (nx !== sx || ny !== sy)) { sx = nx; sy = ny; palco.style.setProperty('--mx', nx); palco.style.setProperty('--my', ny); }
