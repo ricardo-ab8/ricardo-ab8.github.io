@@ -30,7 +30,7 @@
     if (meu) { const q = meu.getBoundingClientRect(); prox.style.setProperty('--pt', Math.round(q.top + scrollY) + 'px'); prox.style.setProperty('--pl', Math.round(q.left) + 'px'); }
     addEventListener('touchstart', () => { tocando = true; }, { passive: true });
     // (58) soltou com a linha passando da metade → completa sozinho (não precisa puxar até o topo do telefone)
-    addEventListener('touchend', () => { tocando = false; soltou = performance.now(); if (!saindo && extra >= 0.5) sair(); }, { passive: true });
+    addEventListener('touchend', () => { tocando = false; soltou = performance.now(); if (!saindo && extra >= 0.35) sair(); }, { passive: true });
     addEventListener('touchcancel', () => { tocando = false; soltou = performance.now(); }, { passive: true });
   }
   let tocando = false, soltou = 0, cobriu = 0, proxCls = [];
@@ -44,8 +44,11 @@
   // empurrar além do fim enche a barra do próximo projeto
   const empurra = (d) => {
     if (saindo) return;
-    const noFim = desk.matches ? alvo >= max - 2 : innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
-    if (noFim && d > 0) { extra = Math.min(1, extra + d / (desk.matches ? 900 : CELP ? 210 : 600)); ultimoEmpurrao = performance.now(); }
+    // (59) celular: "no fim" = a faixa do próximo já está quase toda na tela (tolerante à barra de endereço que some/aparece
+    //   e a arredondamentos do telefone); antes exigia o último pixel da página, e no telefone real a puxada não começava a contar
+    const noFim = desk.matches ? alvo >= max - 2 : CELP ? prox.getBoundingClientRect().bottom <= (window.visualViewport ? visualViewport.height : innerHeight) + 60
+      : innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+    if (noFim && d > 0) { extra = Math.min(1, extra + d / (desk.matches ? 900 : CELP ? 150 : 600)); ultimoEmpurrao = performance.now(); }
     else if (d < 0) extra = Math.max(0, extra + d / 400);
     if (extra >= 1) sair();
   };
