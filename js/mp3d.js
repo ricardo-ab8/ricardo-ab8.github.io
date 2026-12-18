@@ -13,6 +13,10 @@ function iniciar() {
   const passos = [...palco.querySelectorAll('.k3-passo')], rots = [...palco.querySelectorAll('.k3-rot')], barra = palco.querySelector('.k3-barra i');
   const base = bloco.dataset.base, desk = matchMedia('(min-width: 1000px)'), leve = innerWidth < 760 || matchMedia('(pointer: coarse)').matches;
   const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // (18/12) celular: palco preso por CSS (sticky), como no kit da Pavoni — sem o script mover o palco a cada quadro
+  //   (chegava um quadro atrasado em relação à rolagem do telefone = tremor/piscada); símbolo afastado e centrado para caber em pé
+  const CELK = innerWidth < 760; if (CELK) bloco.classList.add('k3-cola');
+  let cx0 = 0;
 
   const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance' });
   r.setPixelRatio(Math.min(devicePixelRatio, leve ? 1.25 : 2));
@@ -78,6 +82,7 @@ function iniciar() {
       pecas.push({ o, c: c.clone().setZ(0), i });
     });
     const d = pecas[2]; d.o.add(halo); halo.position.z = 0.35;
+    const bx = new THREE.Box3(); pecas.forEach((q) => bx.expandByObject(q.o)); cx0 = (bx.min.x + bx.max.x) / 2;   // centro do símbolo montado
   });
 
   // ---------- rolagem → progresso (o trilho avisa a posição no mesmo quadro: sem tremor)
@@ -100,7 +105,7 @@ function iniciar() {
   };
   const trilhoOk = !!(window.RS_TRILHO && window.RS_TRILHO.ouvir && tr && tr.contains(bloco));
   if (trilhoOk) window.RS_TRILHO.ouvir(prende);
-  const mede = () => { const w = palco.clientWidth, h = palco.clientHeight; if (!w || !h) return; if (w !== W || h !== H) { W = w; H = h; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); } };
+  const mede = () => { const w = palco.clientWidth, h = palco.clientHeight; if (!w || !h) return; if (w !== W || h !== H) { W = w; H = h; r.setSize(w, h, false); cam.aspect = w / h; if (CELK) cam.setViewOffset(w, h, 0, -h * 0.1, w, h); cam.updateProjectionMatrix(); } };   // celular: o 3D desce um pouco (abaixo do texto)
   new ResizeObserver(mede).observe(palco); mede();
   new IntersectionObserver(([e]) => { vis = e.isIntersecting; }, { rootMargin: '0px 30% 0px 30%' }).observe(bloco);
 
@@ -112,7 +117,7 @@ function iniciar() {
     if (desk.matches) { if (!trilhoOk) prende(null, 0); }
     else {
       const b = bloco.getBoundingClientRect(), off = clamp(-b.top, 0, Math.max(0, b.height - innerHeight));
-      palco.style.transform = `translate3d(0,${off}px,0)`;
+      if (!CELK) palco.style.transform = `translate3d(0,${off}px,0)`;
       prog = b.height > innerHeight ? off / (b.height - innerHeight) : 0; ent = clamp((innerHeight - b.top) / (innerHeight * 0.85));
     }
     if (!vis) return;
@@ -163,11 +168,11 @@ function iniciar() {
 
     // conjunto: entra girando, mostra a profundidade de lado, termina de frente e flutuando
     simbolo.rotation.set(0.12 * ex + mx.sy * 0.15, -0.85 * ex + (1 - e) * 0.8 + Math.sin(relogio * 0.5) * 0.06 * (1 - ex) + mx.sx * 0.35, 0);
-    simbolo.position.set(0, 0.05 + Math.sin(relogio * 0.9) * 0.04, 0);
+    simbolo.position.set(CELK ? -cx0 : 0, 0.05 + Math.sin(relogio * 0.9) * 0.04, 0);
     raiz.position.set(desk.matches ? 1.9 : 0, -(1 - e) * 1.2, 0);
     raiz.scale.setScalar(0.7 + 0.3 * e);
 
-    const dist = (desk.matches ? 14 : 16) - 0.6 * fim + 0.8 * ex;
+    const dist = (desk.matches ? 14 : CELK ? 16 * Math.max(1, 0.7 / Math.max(0.3, W / Math.max(1, H))) : 16) - 0.6 * fim + 0.8 * ex;   // celular em pé: afasta até o símbolo caber na largura
     alvo.set(raiz.position.x - (desk.matches ? 0.25 : 0), raiz.position.y + 0.1, 0);
     cam.position.set(alvo.x + mx.sx * 0.4, alvo.y + 0.35 - mx.sy * 0.3, dist); cam.lookAt(alvo);
 
@@ -178,7 +183,8 @@ function iniciar() {
       if (!P) continue;
       P.o.geometry.computeBoundingBox(); const bb = P.o.geometry.boundingBox;
       tmp.set(bb.max.x * rx * 2, bb.max.y * ry * 2, bb.max.z).applyMatrix4(P.o.matrixWorld).project(cam);
-      el.style.transform = `translate(${((tmp.x + 1) / 2 * W).toFixed(1)}px,${((1 - tmp.y) / 2 * H).toFixed(1)}px)`;
+      let lx = (tmp.x + 1) / 2 * W; if (CELK) { const lw = el.offsetWidth || 0; lx = Math.max(10, Math.min(W - lw - 10, lx)); }   // celular: a legenda não sai da tela
+      el.style.transform = `translate(${lx.toFixed(1)}px,${((1 - tmp.y) / 2 * H).toFixed(1)}px)`;
       el.style.opacity = clamp(ex * 1.6 - 0.5).toFixed(3);
     }
     r.render(scene, cam);

@@ -2600,3 +2600,40 @@ html.chega-hdr .hdr .voltar-topo,html.chega-hdr .hdr .inicio-topo{opacity:1!impo
   html.rs-cel .faixa.fx-preso{position:sticky}
   html.rs-cel .pc-folga{height:34svh;pointer-events:none}
 }
+/* (18/12 61) Celular, símbolo 3D da Media Portal: sem a máscara das laterais (cortava o texto da esquerda) */
+@media (max-width:760px){body[data-marca="media-portal"] .k3-palco{-webkit-mask-image:none!important;mask-image:none!important}}
+/* (18/12 61) Celular — ajustes da página da Media Portal (valem onde os mesmos blocos aparecem) */
+@media (max-width:760px){
+  /* palco 3D preso ocupa a tela inteira (estava 15 px para a direita, cortando a borda) */
+  html.rs-cel .it.kit3d.k3-cola .k3-palco{width:100vw!important;margin-left:calc(50% - 50vw)}
+  /* bloco final "Sem câmera…" / "32 segundos…": a largura vinha da altura da tela e passava da largura */
+  html.rs-cel .cu-fim{width:auto!important;max-width:100%;box-sizing:border-box}
+  /* som: a linha do tempo vira uma faixa larga que passa sob a agulha, presa no meio da tela (sem rótulos encavalados) */
+  html.rs-cel .mp-som{overflow:hidden}
+  html.rs-cel .mp-som .mp-mesa{width:320%;flex:none;margin:2vh 0 0 50%!important;transform:translateX(calc(var(--h) * -100%));will-change:transform}
+  html.rs-cel .mp-som .mp-voz{height:64px}
+  html.rs-cel .mp-som .mp-voz li:nth-child(odd):not(.rot){top:32px}
+  html.rs-cel .mp-som .mp-voz li{max-width:11em;font-size:.72rem}
+  html.rs-cel .mp-som .mp-marcas{height:104px}
+  html.rs-cel .mp-som .mp-marcas li:nth-child(even){top:52px}
+  html.rs-cel .mp-som .mp-marcas li{width:8.5em}
+  html.rs-cel .mp-som .mp-marcas b{font-size:.72rem}
+  html.rs-cel .mp-som .mp-onda{height:90px}
+  html.rs-cel .mp-som .mp-agulha{bottom:104px}
+  html.rs-cel .mp-som .mp-voz li.rot,html.rs-cel .mp-som .mp-marcas li.rot{display:none}
+}
+/* (18/12 62) Celular — som da Media Portal legível: faixa mais larga, cartões e nomes maiores, onda e filme mais altos */
+@media (max-width:760px){
+  html.rs-cel .mp-som .mp-mesa{width:560%;gap:18px}
+  html.rs-cel .mp-som .mp-voz{height:96px}
+  html.rs-cel .mp-som .mp-voz li{max-width:14em;font-size:.95rem;padding:8px 12px;border-radius:10px}
+  html.rs-cel .mp-som .mp-voz li:nth-child(odd):not(.rot){top:50px}
+  html.rs-cel .mp-som .mp-onda{height:120px;gap:5px}
+  html.rs-cel .mp-som .mp-marcas{height:150px}
+  html.rs-cel .mp-som .mp-marcas li{width:11em;gap:6px}
+  html.rs-cel .mp-som .mp-marcas li:nth-child(even){top:76px}
+  html.rs-cel .mp-som .mp-marcas i{width:16px;height:16px}
+  html.rs-cel .mp-som .mp-marcas b{font-size:.95rem}
+  html.rs-cel .mp-som .mp-marcas span{font-size:.72rem}
+  html.rs-cel .mp-som .mp-agulha{bottom:150px;width:3px}
+}

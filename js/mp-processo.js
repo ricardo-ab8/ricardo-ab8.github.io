@@ -18,10 +18,16 @@
     for (const b of blocos) {
       const r = b.getBoundingClientRect();
       if (r.right < -W || r.left > 2 * W) continue;
-      const p = calmo ? 1 : deitado ? clamp((W - r.left) / (Math.min(r.width, W) * 0.85 + W * 0.15)) : clamp((H - r.top) / (Math.min(r.height, H) * 0.9));
+      // (18/12) celular: no som a agulha anda enquanto o bloco passa pela tela (antes já chegava ao fim quando ele entrava)
+      const p = calmo ? 1 : (W < 761 && b.classList.contains('mp-som')) ? clamp(0.12 + 0.88 * (H * 0.62 - r.top) / Math.max(200, r.height - H * 0.25)) : deitado ? clamp((W - r.left) / (Math.min(r.width, W) * 0.85 + W * 0.15)) : clamp((H - r.top) / (Math.min(r.height, H) * 0.9));
+      // (18/12) celular: cada cartela "fora da paleta" segue a própria posição na tela — começa quando entra por baixo (85%)
+      //   e termina perto do topo (25%): dá para ver a queda acontecendo enquanto rola (antes todas caíam juntas, rápido demais)
+      if (W < 761 && !calmo && b.classList.contains('mp-cor')) b.querySelectorAll('.mp-par').forEach((par) => {
+        const q = clamp((H * 0.85 - par.getBoundingClientRect().top) / (H * 0.6));
+        if (Math.abs((par._q || 0) - q) > 0.001) { par._q = q; par.style.setProperty('--q', q.toFixed(4)); } });
       if (Math.abs((b._p || 0) - p) < 0.001) continue;
       b._p = p; b.style.setProperty('--p', p.toFixed(4));
-      if (b.classList.contains('mp-cor')) b.querySelectorAll('.mp-par').forEach((par, k) => par.style.setProperty('--q', clamp((p - 0.08 - k * 0.12) / 0.62).toFixed(4)));
+      if (b.classList.contains('mp-cor') && !(W < 761 && !calmo)) b.querySelectorAll('.mp-par').forEach((par, k) => par.style.setProperty('--q', clamp((p - 0.08 - k * 0.12) / 0.62).toFixed(4)));
       if (b.classList.contains('mp-som')) {   // a onda acende até a agulha
         const h = clamp((p - 0.12) / 0.8), n = Math.round(h * ondas.length);
         ondas.forEach((o, j) => { o.style.background = j < n ? (j > n - 4 ? '#ffffff' : '#ff7a30') : ''; });
