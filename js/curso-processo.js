@@ -15,10 +15,12 @@
     const rolo = cart.querySelector('.cu-rolo'); let y = 0, ult = 0, vis = false, sobre = false, espera = 0;
     new IntersectionObserver(([en]) => { vis = en.isIntersecting; }, { threshold: 0.1 }).observe(cart);
     cart.addEventListener('pointerenter', () => { sobre = true; }); cart.addEventListener('pointerleave', () => { sobre = false; });
+    // (57) a altura do rolo é medida só quando muda (antes: a cada quadro = layout forçado em toda rolagem)
+    let max = 0; const mede = () => { max = Math.max(0, rolo.offsetHeight - cart.clientHeight); };
+    mede(); new ResizeObserver(mede).observe(rolo); new ResizeObserver(mede).observe(cart);
     const anda = (now) => {
       const dt = ult ? Math.min(0.1, (now - ult) / 1000) : 0; ult = now;
       if (vis && !sobre) {
-        const max = Math.max(0, rolo.offsetHeight - cart.clientHeight);
         if (espera > 0) espera -= dt;
         else { y += dt * 38; if (y >= max) { y = max; espera = 2; } }
         if (espera <= 0 && y >= max) { y = 0; }
@@ -36,15 +38,17 @@
     let mao = null, saiu = -1e9, p = 50, ult = 0, fase = 0;
     comp.addEventListener('pointermove', (e) => { const r = comp.getBoundingClientRect(); mao = Math.max(0, Math.min(100, ((e.clientX - r.left) / r.width) * 100)); });
     comp.addEventListener('pointerleave', () => { mao = null; saiu = performance.now(); fase = Math.asin(Math.max(-1, Math.min(1, (p - 50) / 28))); });
-    let t0 = 0;
+    let t0 = 0, visC = false, pAnt = '';
+    new IntersectionObserver(([en]) => { visC = en.isIntersecting; }).observe(comp);   // (57) fora da tela não balança (antes: layout a cada quadro na página inteira)
     const vai = (now) => {
       const dt = ult ? Math.min(0.1, (now - ult) / 1000) : 0; ult = now;
+      if (!visC && mao == null) { requestAnimationFrame(vai); return; }
       if (mao != null) p += (mao - p) * (1 - Math.exp(-30 * dt));
       else if (now - saiu > 1600) {   // espera 1,6 s parada e retoma o balanço de onde ficou
         t0 += dt; const alvo = 50 + 28 * Math.sin(fase + t0 / 1.5);
         p += (alvo - p) * (1 - Math.exp(-2.5 * dt));
       } else t0 = 0;
-      comp.style.setProperty('--p', p.toFixed(2) + '%');
+      const pv = p.toFixed(1) + '%'; if (pv !== pAnt) { pAnt = pv; comp.style.setProperty('--p', pv); }
       requestAnimationFrame(vai);
     };
     requestAnimationFrame(vai);

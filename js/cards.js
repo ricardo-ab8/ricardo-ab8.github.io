@@ -444,10 +444,11 @@
   };
   let vel = 0; if (lenis) lenis.on('scroll', (e) => { vel = e.velocity || 0; });
   let tp = performance.now();
+  const CELG = matchMedia('(max-width: 760px)').matches;
   const gel = (t) => {
     const T = Math.min(0.05, Math.max(0.001, (t - tp) / 1000)); tp = t;
     vel *= Math.exp(-T * 9);
-    const alvo = Math.max(-0.16, Math.min(0.16, vel * 0.0045));
+    const alvo = CELG ? 0 : Math.max(-0.16, Math.min(0.16, vel * 0.0045));   // (17/12 57) celular: sem a borracha na rolagem (só a entrada)
     for (const g of geleia) {
       if (!g.el || !g.na) continue;                                // fora da tela: não calcula nada
       const quer = g.a.classList.contains('vis') ? 1 : 0.6;

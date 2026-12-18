@@ -22,16 +22,18 @@
       if (pal && tit) { const im = document.createElement('img'); im.className = 'pc-pal'; im.src = new URL(pal.getAttribute('src'), prox.href).href; im.alt = pal.alt || ''; tit.textContent = ''; tit.appendChild(im); const tx = prox.querySelector('.pc-tex'); if (tx) tx.remove(); }
       else if (h1 && tit) tit.innerHTML = h1.innerHTML.replace(/<(?!br\b)[^>]*>/gi, '');
       if (!pal && !(h1 && h1.textContent.trim()) && tit) tit.textContent = (d.title || '').split('·')[0].trim();
+      if (d.body) proxCls = [...d.body.classList];
       if (or) prox.style.setProperty('--pn', or.trim()); prox.style.setProperty('--pb', bg ? bg.trim() : getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#02040a');
     }).catch(() => {});
     // (17/12 t) o bloco ocupa a tela inteira e o título fica na MESMA posição do título no topo de uma página de projeto
     const meu = document.querySelector('.proj .info h1');
     if (meu) { const q = meu.getBoundingClientRect(); prox.style.setProperty('--pt', Math.round(q.top + scrollY) + 'px'); prox.style.setProperty('--pl', Math.round(q.left) + 'px'); }
     addEventListener('touchstart', () => { tocando = true; }, { passive: true });
-    addEventListener('touchend', () => { tocando = false; soltou = performance.now(); }, { passive: true });
+    // (58) soltou com a linha passando da metade → completa sozinho (não precisa puxar até o topo do telefone)
+    addEventListener('touchend', () => { tocando = false; soltou = performance.now(); if (!saindo && extra >= 0.5) sair(); }, { passive: true });
     addEventListener('touchcancel', () => { tocando = false; soltou = performance.now(); }, { passive: true });
   }
-  let tocando = false, soltou = 0, cobriu = 0;
+  let tocando = false, soltou = 0, cobriu = 0, proxCls = [];
   const desk = matchMedia('(min-width: 1000px)');
   if (desk.matches && window.RS && window.RS.lenis) { window.RS.lenis.destroy(); window.RS.lenis = null; }
   let alvo = 0, x = 0, max = 0, ant = 0, t0 = performance.now(), arr = null, extra = 0, saindo = false, ultimoEmpurrao = 0;
@@ -43,7 +45,7 @@
   const empurra = (d) => {
     if (saindo) return;
     const noFim = desk.matches ? alvo >= max - 2 : innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
-    if (noFim && d > 0) { extra = Math.min(1, extra + d / (desk.matches ? 900 : CELP ? 520 : 600)); ultimoEmpurrao = performance.now(); }
+    if (noFim && d > 0) { extra = Math.min(1, extra + d / (desk.matches ? 900 : CELP ? 210 : 600)); ultimoEmpurrao = performance.now(); }
     else if (d < 0) extra = Math.max(0, extra + d / 400);
     if (extra >= 1) sair();
   };
@@ -242,6 +244,11 @@
       const cs = getComputedStyle(prox), PT = parseFloat(cs.getPropertyValue('--pt')) || 198, PL = parseFloat(cs.getPropertyValue('--pl')) || 15;
       const pb = cs.getPropertyValue('--pb').trim() || '#0b0c0e', pn = cs.getPropertyValue('--pn').trim() || '#fff';
       const E = 'cubic-bezier(.76,0,.24,1)';
+      // (58) ponte na casca: as fontes do site já ficam prontas lá, para a cópia do último quadro sair idêntica
+      let P = null; try { if (window.parent !== window && window.parent.document) P = window.parent; } catch {}
+      if (P && !P.__rsFontes) { try { P.__rsFontes = 1; const css = (document.querySelector('link[href*="base.css"]') || {}).href || location.href;
+        [['Satoshi', 'satoshi-light', 300], ['Satoshi', 'satoshi-regular', 400], ['Satoshi', 'satoshi-medium', 500], ['Satoshi', 'satoshi-bold', 700], ['Uni Sans', 'unisans-heavy', 900]].forEach(([fa, ar, w]) => {
+          const ff = new P.FontFace(fa, `url(${new URL('../fonts/' + ar + '.woff2', css).href})`, { weight: String(w) }); P.document.fonts.add(ff); ff.load().catch(() => {}); }); } catch {} }
       const veu = document.createElement('div'); veu.className = 'pc-veu'; document.body.appendChild(veu);
       veu.animate([{ opacity: 0 }, { opacity: 0.75 }], { duration: 650, easing: E, fill: 'forwards' });
       const capa = document.createElement('div'); capa.className = 'pc-capa';
@@ -256,11 +263,41 @@
       ti.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${PL - q.left}px,${PT - q.top}px)` }], { duration: DUR, easing: E, fill: 'forwards' });
       capa.animate([{ backgroundColor: '#eceef1' }, { backgroundColor: pb }], { duration: 480, delay: DUR - 220, easing: 'ease-in-out', fill: 'forwards' });
       if (tx) capa.firstChild.animate([{ opacity: 0.1 }, { opacity: 0 }], { duration: 400, delay: DUR - 220, fill: 'forwards' });
-      if (el === t) ti.animate([{ color: '#b4b8bf' }, { color: pn }], { duration: 480, delay: DUR - 220, easing: 'ease-in-out', fill: 'forwards' });
+      if (el === t) {   // (58) o título termina com o MESMO visual do título de lá (cor ou degradê): sem troca de cor na chegada
+        let est = null;
+        try { for (const sh of document.styleSheets) { let rs; try { rs = sh.cssRules; } catch { continue; }
+          for (const ru of rs) { const sel = ru.selectorText || ''; if (!/\.info h1$/.test(sel.trim())) continue;
+            if (proxCls.some((c) => sel.includes('body.' + c + ' '))) { const bi = ru.style.backgroundImage || (ru.style.background || '').match(/(linear|radial)-gradient\(.*\)/)?.[0]; if (bi) est = { bi }; else if (ru.style.color) est = { cor: ru.style.color }; } } } } catch {}
+        const fin = ti.cloneNode(true); fin.classList.add('pc-capa-fim'); fin.style.left = ti.style.left; fin.style.top = ti.style.top; fin.style.opacity = '0';
+        if (est && est.bi) { fin.style.backgroundImage = est.bi; fin.style.webkitBackgroundClip = 'text'; fin.style.backgroundClip = 'text'; fin.style.color = 'transparent'; fin.style.webkitTextFillColor = 'transparent'; }
+        else fin.style.color = (est && est.cor && !/var\(/.test(est.cor)) ? est.cor : pn;
+        document.body.appendChild(fin);
+        fin.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${PL - q.left}px,${PT - q.top}px)` }], { duration: DUR, easing: E, fill: 'forwards' });
+        fin.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 480, delay: DUR - 220, easing: 'ease-in-out', fill: 'forwards' });
+        ti.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 480, delay: DUR - 220, easing: 'ease-in-out', fill: 'forwards' });
+      }
       else ti.animate([{ filter: 'brightness(0) invert(.74)' }, { filter: 'none' }], { duration: 480, delay: DUR - 220, easing: 'ease-in-out', fill: 'forwards' });
       setTimeout(() => {
         const f = ti.getBoundingClientRect();
         try { sessionStorage.setItem('rs-prox', JSON.stringify({ l: f.left, t: f.top, w: f.width, h: f.height })); } catch {}
+        // (58) sem piscada na troca: a casca segura uma cópia exata deste último quadro (fundo, cabeçalho e título) por cima
+        //   do iframe; a página nova, que começa igual, tira a cópia assim que pinta (main.js) — 4 s no máximo, por segurança
+        if (P) try {
+          const pd = P.document, br = pd.createElement('div'); br.id = 'rs-ponte';
+          br.style.cssText = `position:fixed;inset:0;z-index:2147483000;pointer-events:none;background:${pb}`;
+          const copia = (el) => { const c = el.cloneNode(true), a = [el, ...el.querySelectorAll('*')], b = [c, ...c.querySelectorAll('*')];
+            a.forEach((x, i) => { const cs = getComputedStyle(x); let tx = ''; for (const k of cs) tx += `${k}:${cs.getPropertyValue(k)};`; b[i].setAttribute('style', tx); b[i].removeAttribute('id');
+              if (x.src && b[i].setAttribute) b[i].setAttribute('src', x.src); if (x.tagName === 'A') b[i].removeAttribute('href');
+              if (x instanceof HTMLElement) ['::before', '::after'].forEach((ps) => { const pc = getComputedStyle(x, ps); if (!pc.content || pc.content === 'none' || pc.content === 'normal' || pc.display === 'none') return;
+                const sp = document.createElement('span'); let st = ''; for (const k of pc) if (k !== 'content') st += `${k}:${pc.getPropertyValue(k)};`; sp.setAttribute('style', st);
+                const m = pc.content.match(/^"(.*)"$/); if (m) sp.textContent = m[1]; if (ps === '::before') b[i].prepend(sp); else b[i].append(sp); }); });
+            return c; };
+          const hdr = document.querySelector('.hdr'); if (hdr) br.appendChild(copia(hdr));
+          document.querySelectorAll('.pc-capa-fim').forEach((n) => br.appendChild(copia(n)));
+          if (!document.querySelector('.pc-capa-fim')) br.appendChild(copia(ti));
+          const velha = pd.getElementById('rs-ponte'); if (velha) velha.remove();
+          pd.body.appendChild(br); P.setTimeout(() => br.remove(), 4000);
+        } catch {}
         location.href = prox.href;
       }, DUR + 300);
       return;
@@ -312,6 +349,7 @@
   };
 
   const ouvintes = [];
+  let extraAnt = -1, barraOn = null;
   const laco = (t) => {
     const dt = Math.min(0.05, (t - t0) / 1000); t0 = t;
     if (desk.matches) {
@@ -323,16 +361,17 @@
       someInfo(x);
     } else if (fx.style.transform) fx.style.transform = '';
     if (!saindo && performance.now() - ultimoEmpurrao > 700 && extra > 0) extra = Math.max(0, extra - dt * 0.6); // solta: a barra esvazia
-    if (CELP && !saindo && !tocando && extra > 0) extra = Math.max(0, extra - dt * 2.2);   // (56) celular: soltou antes de encher → a linha recua
-    if (fill && !saindo) fill.style.transform = `scaleX(${extra})`;
-    if (CELP && !saindo) prox.style.setProperty('--pp', extra.toFixed(3));   // (56) a linha só enche puxando no fim (como na lusion)
-    if (barra) barra.classList.toggle('on', extra > 0 || (desk.matches ? alvo >= max - 2 && max > 0 : innerHeight + scrollY >= document.documentElement.scrollHeight - 4));
+    if (CELP && !saindo && !tocando && extra > 0) extra = Math.max(0, extra - dt * 1.4);   // (56) celular: soltou antes de encher → a linha recua
+    // (57) só escreve quando muda e não lê a altura da página a cada quadro no celular (forçava recalcular o layout
+    //   em todo quadro da rolagem = rolagem travada); a barra de baixo nem aparece no celular
+    if (!saindo && extra !== extraAnt) { extraAnt = extra; if (fill) fill.style.transform = `scaleX(${extra})`; if (CELP) prox.style.setProperty('--pp', extra.toFixed(3)); }
+    if (barra && !CELP) { const on = extra > 0 || (desk.matches ? alvo >= max - 2 && max > 0 : innerHeight + scrollY >= document.documentElement.scrollHeight - 4); if (on !== barraOn) { barraOn = on; barra.classList.toggle('on', on); } }
     requestAnimationFrame(laco);
   };
   requestAnimationFrame(laco);
   // (56) voltar do telefone depois da passagem: a página anterior volta normal (sem a capa nem a linha cheia)
   addEventListener('pageshow', (e) => { if (!e.persisted || !CELP) return;
-    document.querySelectorAll('.pc-capa,.pc-capa-t,.pc-veu').forEach((n) => n.remove());
+    document.querySelectorAll('.pc-capa,.pc-capa-t,.pc-capa-fim,.pc-veu').forEach((n) => n.remove()); try { const pt = window.parent.document.getElementById('rs-ponte'); if (pt) pt.remove(); } catch {}
     saindo = false; extra = 0; tocando = false; prox.style.setProperty('--pp', '0'); });
   window.RS_TRILHO = { info: () => ({ alvo: Math.round(alvo), max, extra: +extra.toFixed(2) }), ouvir: (f) => ouvintes.push(f),
     // botão Início / tecla Home (11/12): volta na hora, sem passar rolando por tudo; um piscar rápido esconde o salto

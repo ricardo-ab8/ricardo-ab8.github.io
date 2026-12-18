@@ -5,6 +5,7 @@
 (() => {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const lenis = window.RS && window.RS.lenis; if (!lenis) return;
+  if (matchMedia('(max-width: 760px)').matches) return;   // (17/12 57) celular: rolagem nativa lisa, sem a borracha (atrasava o conteúdo em relação ao dedo)
   const TH = 0.62;                 // meia-abertura do cilindro (rad) na altura da tela
   const MAXV = 0.16;               // curvatura máxima (mesma escala da mola dos cards)
   let blocos = [];

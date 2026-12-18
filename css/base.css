@@ -2589,3 +2589,8 @@ html.chega-hdr .hdr .logo .lt,html.chega-hdr .hdr .logo .marca,html.chega-hdr .h
   img.pc-capa-t{filter:brightness(0) invert(.74);max-width:none}
   .pc-veu{position:fixed;inset:0;z-index:45;background:#000;pointer-events:none}
 }
+/* (17/12 58) chegada pelo próximo projeto sem piscar: o título já nasce visível no lugar (a capa da página anterior terminou
+   exatamente nele); só os outros textos esperam o script. O Voltar do meio do cabeçalho também não refaz a entrada. */
+html.chega-prox main .it.info > h1,html.chega-prox main .marca-head > h1{opacity:1!important;animation:none!important;transform:none!important;transition:none!important}
+html.chega-prox main .it.info > h1 *,html.chega-prox main .marca-head > h1 *{opacity:1!important;transform:none!important;transition:none!important}
+html.chega-hdr .hdr .voltar-topo,html.chega-hdr .hdr .inicio-topo{opacity:1!important;transform:none!important;transition:none!important}

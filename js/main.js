@@ -139,7 +139,8 @@
   addEventListener('scroll', () => { const y = lenis ? lenis.animatedScroll : scrollY; direcao(y - ultimoY);   /* (16/12) lenis guarda a posição: ler scrollY aqui forçava recalcular a página a cada quadro */ ultimoY = y; if (hdr.classList.contains('topo') !== (y < 40)) hdr.classList.toggle('topo', y < 40); }, { passive: true });
   // (16/12) rolando: a página não responde ao mouse (sem teste de "o que está sob o cursor" e sem hover dos cards a cada quadro); volta 160 ms depois de parar
   { const alvoPE = document.querySelector('main'); let tRol = 0, rol = false;
-    if (alvoPE) addEventListener('scroll', () => { if (!rol) { rol = true; alvoPE.style.pointerEvents = 'none'; } clearTimeout(tRol); tRol = setTimeout(() => { rol = false; alvoPE.style.pointerEvents = ''; }, 160); }, { passive: true }); }
+    // (17/12 57) só com mouse: no toque não há hover, e trocar o pointer-events do <main> recalculava ~380 elementos a cada início/fim de rolagem (travava)
+    if (alvoPE && matchMedia('(hover: hover) and (pointer: fine)').matches) addEventListener('scroll', () => { if (!rol) { rol = true; alvoPE.style.pointerEvents = 'none'; } clearTimeout(tRol); tRol = setTimeout(() => { rol = false; alvoPE.style.pointerEvents = ''; }, 160); }, { passive: true }); }
   addEventListener('wheel', (e) => { if (document.body.classList.contains('pg-proj')) direcao(e.deltaY + e.deltaX); }, { passive: true });
   hdr.classList.add('topo');
   // páginas de projeto/marca: botão "Voltar" no centro do cabeçalho (faz o mesmo que o Voltar da página, com a volta animada)
@@ -168,6 +169,10 @@
   let lenis = null;
   if (!reduz && window.Lenis) {
     lenis = new Lenis({ lerp: 0.1, wheelMultiplier: 1 });
+    // (17/12 57) a Lenis reescrevia as classes do <html> (lenis-scrolling) a cada início/fim de rolagem → o navegador recalculava
+    //   a página inteira (~380 elementos) toda vez = rolagem travada no celular. Só "lenis-smooth" é usada no CSS: mexe só nela, e só quando muda
+    if (typeof lenis.updateClassName === 'function') { const rz = lenis.rootElement || document.documentElement; rz.classList.add('lenis');
+      lenis.updateClassName = function () { rz.classList.toggle('lenis-smooth', this.isScrolling === 'smooth'); }; }
     if (window.gsap) { gsap.ticker.add((t) => lenis.raf(t * 1000)); gsap.ticker.lagSmoothing(0); lenis.on('scroll', () => window.ScrollTrigger && ScrollTrigger.update()); }
     else { const raf = (t) => { lenis.raf(t); requestAnimationFrame(raf); }; requestAnimationFrame(raf); }
   }
@@ -282,6 +287,9 @@
   // (17/12 t) CHEGADA pelo "Próximo projeto" (celular): o fim da página anterior já era o topo desta. O título começa
   //   exatamente onde estava e desliza ao lugar dele; os outros textos do topo surgem um a um.
   { let pj = null; try { pj = JSON.parse(store.get('rs-prox') || 'null'); } catch {} store.del('rs-prox');
+    // (58) tira a cópia do último quadro da página anterior (fica na casca) depois que esta página já pintou
+    const tiraPonte = () => { try { const pt = window.parent !== window && window.parent.document.getElementById('rs-ponte'); if (pt) pt.remove(); } catch {} };
+    requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(tiraPonte)));
     const raizH = document.documentElement;
     if (pj && innerWidth < 760) requestAnimationFrame(() => {
       const h1 = document.querySelector('main .it.info h1, main .marca-head h1');
