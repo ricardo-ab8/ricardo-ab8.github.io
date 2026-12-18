@@ -5,6 +5,10 @@
   const prox = fx.querySelector('.it.prox');
   // (17/12) celular, no formato da lusion: o fim é só o título do próximo projeto, grande, na cor da marca dele,
   //   com "Próximo projeto ——— ↓" embaixo. Puxando no fim, a linha enche e o título sobe até virar o título da página seguinte.
+  let tocando = false, soltou = 0, cobriu = 0, proxCls = [], folga = null, folH = 1, restY = 0, pCel = 0, mexeu = false, tFim = 0;
+  // parou de rolar (e sem dedo na tela): passou de 25% → completa; senão a folga volta sozinha
+  const agFim = () => { clearTimeout(tFim); tFim = setTimeout(() => { if (saindo || tocando || !folga) return;
+    if (pCel >= 0.25 && mexeu) sair(); else if (pCel > 0.002) scrollTo({ top: restY, behavior: 'smooth' }); }, 160); };
   const CELP = document.documentElement.classList.contains('rs-cel') && !!prox;
   if (CELP) {
     prox.classList.add('prox-cel');
@@ -28,12 +32,22 @@
     // (17/12 t) o bloco ocupa a tela inteira e o título fica na MESMA posição do título no topo de uma página de projeto
     const meu = document.querySelector('.proj .info h1');
     if (meu) { const q = meu.getBoundingClientRect(); prox.style.setProperty('--pt', Math.round(q.top + scrollY) + 'px'); prox.style.setProperty('--pl', Math.round(q.left) + 'px'); }
-    addEventListener('touchstart', () => { tocando = true; }, { passive: true });
+    addEventListener('touchstart', () => { tocando = true; mexeu = true; clearTimeout(tFim); }, { passive: true });
+    // (60) no Android a puxada pelo dedo não funcionava (no fim da página o navegador quase não entrega os movimentos do dedo).
+    //   Agora é rolagem de verdade, como na lusion: depois da faixa há uma folga; o conteúdo fica preso (sticky) e rolar a folga
+    //   — com o dedo ou no embalo — enche a linha. Chegou ao fim, abre; soltou passando de 35%, completa; antes disso, volta.
+    folga = document.createElement('div'); folga.className = 'pc-folga'; folga.setAttribute('aria-hidden', 'true'); tr.appendChild(folga);
+    fx.classList.add('fx-preso');
+    const medeFolga = () => { const H = fx.offsetHeight; fx.style.top = Math.round(innerHeight - H) + 'px'; folH = folga.offsetHeight || 1;
+      restY = Math.max(0, document.documentElement.scrollHeight - innerHeight - folH); };
+    medeFolga(); addEventListener('resize', medeFolga); new ResizeObserver(medeFolga).observe(fx);
+    addEventListener('load', () => { medeFolga(); if (scrollY > restY + 1) scrollTo({ top: restY, behavior: 'instant' }); });
+    addEventListener('scroll', () => { pCel = Math.max(0, Math.min(1, (scrollY - restY) / folH));
+      if (pCel >= 0.99 && mexeu && !saindo) sair(); else agFim(); }, { passive: true });
     // (58) soltou com a linha passando da metade → completa sozinho (não precisa puxar até o topo do telefone)
-    addEventListener('touchend', () => { tocando = false; soltou = performance.now(); if (!saindo && extra >= 0.35) sair(); }, { passive: true });
+    addEventListener('touchend', () => { tocando = false; soltou = performance.now(); agFim(); }, { passive: true });
     addEventListener('touchcancel', () => { tocando = false; soltou = performance.now(); }, { passive: true });
   }
-  let tocando = false, soltou = 0, cobriu = 0, proxCls = [];
   const desk = matchMedia('(min-width: 1000px)');
   if (desk.matches && window.RS && window.RS.lenis) { window.RS.lenis.destroy(); window.RS.lenis = null; }
   let alvo = 0, x = 0, max = 0, ant = 0, t0 = performance.now(), arr = null, extra = 0, saindo = false, ultimoEmpurrao = 0;
@@ -43,7 +57,7 @@
 
   // empurrar além do fim enche a barra do próximo projeto
   const empurra = (d) => {
-    if (saindo) return;
+    if (saindo || CELP) return;   // (60) celular: a linha segue a rolagem da folga
     // (59) celular: "no fim" = a faixa do próximo já está quase toda na tela (tolerante à barra de endereço que some/aparece
     //   e a arredondamentos do telefone); antes exigia o último pixel da página, e no telefone real a puxada não começava a contar
     const noFim = desk.matches ? alvo >= max - 2 : CELP ? prox.getBoundingClientRect().bottom <= (window.visualViewport ? visualViewport.height : innerHeight) + 60
@@ -364,7 +378,7 @@
       someInfo(x);
     } else if (fx.style.transform) fx.style.transform = '';
     if (!saindo && performance.now() - ultimoEmpurrao > 700 && extra > 0) extra = Math.max(0, extra - dt * 0.6); // solta: a barra esvazia
-    if (CELP && !saindo && !tocando && extra > 0) extra = Math.max(0, extra - dt * 1.4);   // (56) celular: soltou antes de encher → a linha recua
+    if (CELP && !saindo) extra = pCel;   // (60) a linha = quanto da folga já rolou
     // (57) só escreve quando muda e não lê a altura da página a cada quadro no celular (forçava recalcular o layout
     //   em todo quadro da rolagem = rolagem travada); a barra de baixo nem aparece no celular
     if (!saindo && extra !== extraAnt) { extraAnt = extra; if (fill) fill.style.transform = `scaleX(${extra})`; if (CELP) prox.style.setProperty('--pp', extra.toFixed(3)); }
@@ -375,7 +389,7 @@
   // (56) voltar do telefone depois da passagem: a página anterior volta normal (sem a capa nem a linha cheia)
   addEventListener('pageshow', (e) => { if (!e.persisted || !CELP) return;
     document.querySelectorAll('.pc-capa,.pc-capa-t,.pc-capa-fim,.pc-veu').forEach((n) => n.remove()); try { const pt = window.parent.document.getElementById('rs-ponte'); if (pt) pt.remove(); } catch {}
-    saindo = false; extra = 0; tocando = false; prox.style.setProperty('--pp', '0'); });
+    saindo = false; extra = 0; tocando = false; pCel = 0; mexeu = false; prox.style.setProperty('--pp', '0'); scrollTo({ top: restY, behavior: 'instant' }); });
   window.RS_TRILHO = { info: () => ({ alvo: Math.round(alvo), max, extra: +extra.toFixed(2) }), ouvir: (f) => ouvintes.push(f),
     // botão Início / tecla Home (11/12): volta na hora, sem passar rolando por tudo; um piscar rápido esconde o salto
     inicio: () => {

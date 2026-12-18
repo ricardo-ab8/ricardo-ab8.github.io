@@ -2594,3 +2594,9 @@ html.chega-hdr .hdr .logo .lt,html.chega-hdr .hdr .logo .marca,html.chega-hdr .h
 html.chega-prox main .it.info > h1,html.chega-prox main .marca-head > h1{opacity:1!important;animation:none!important;transform:none!important;transition:none!important}
 html.chega-prox main .it.info > h1 *,html.chega-prox main .marca-head > h1 *{opacity:1!important;transform:none!important;transition:none!important}
 html.chega-hdr .hdr .voltar-topo,html.chega-hdr .hdr .inicio-topo{opacity:1!important;transform:none!important;transition:none!important}
+/* (17/12 60) Celular: folga de rolagem depois da faixa do próximo projeto; o conteúdo fica preso (sticky, sem script por quadro)
+   enquanto a folga rola, e a linha enche com a rolagem (projeto.js) */
+@media (max-width:760px){
+  html.rs-cel .faixa.fx-preso{position:sticky}
+  html.rs-cel .pc-folga{height:34svh;pointer-events:none}
+}
