@@ -12,6 +12,7 @@ if (bloco) iniciar();
 function iniciar() {
   const palco = bloco.querySelector('.k3-palco'), cv = palco.querySelector('canvas');
   const passos = [...palco.querySelectorAll('.k3-passo')], rots = [...palco.querySelectorAll('.k3-rot')], barra = palco.querySelector('.k3-barra i');
+  const CELK = innerWidth < 760; if (CELK) bloco.classList.add('k3-cola');   // (18/12 70) celular: palco preso por CSS (sticky), sem tremor
   const desk = matchMedia('(min-width: 1000px)'), leve = innerWidth < 760 || matchMedia('(pointer: coarse)').matches;
   const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -90,10 +91,11 @@ function iniciar() {
     const b = bloco.getBoundingClientRect();
     if (desk.matches) { if (!trilhoOk) prende(null, 0); }
     else {
-      const off = clamp(-b.top, 0, Math.max(0, b.height - innerHeight));
-      palco.style.transform = `translate3d(0,${off}px,0)`;
-      prog = b.height > innerHeight ? off / (b.height - innerHeight) : 0;
-      ent = clamp((innerHeight - b.top) / (innerHeight * 0.85));
+      const VH = CELK && H ? H : innerHeight;   // (18/12 70) altura fixa do palco: a barra do navegador não faz o progresso pular
+      const off = clamp(-b.top, 0, Math.max(0, b.height - VH));
+      if (!CELK) palco.style.transform = `translate3d(0,${off}px,0)`;
+      prog = b.height > VH ? off / (b.height - VH) : 0;
+      ent = clamp((VH - b.top) / (VH * 0.85));
     }
     if (!vis || !pronto) return;
     pSuave += (prog - pSuave) * (1 - Math.exp(-7 * dt));
@@ -112,7 +114,7 @@ function iniciar() {
     peca.position.set(px, py, 0);
     chao.position.y = py - meia.y * peca.scale.x - 0.9;
 
-    const dist = (desk.matches ? 13.5 : Math.max(15, 6.2 / (0.536 * Math.min(cam.aspect, 1)))) - 2.6 * perto;   // celular em pé: afasta até a peça caber na largura
+    const dist = (desk.matches ? 13.5 : Math.max(15, 6.2 / (0.536 * Math.min(cam.aspect, 1)))) - (CELK ? 0.6 : 2.6) * perto;   // (18/12 70) celular: no foco chega menos perto (a peça não corta nas laterais)   // celular em pé: afasta até a peça caber na largura
     alvo.set(px - (desk.matches ? 0.2 + 0.9 * perto : 0), py + 0.1, 0);
     cam.position.set(alvo.x + 0.3, alvo.y + 1.6 - 0.5 * perto, dist); cam.lookAt(alvo);
 
@@ -121,7 +123,9 @@ function iniciar() {
     const vr = clamp(perto * 1.5 - 0.3);
     for (const el of rots) {
       const a = ancora[el.dataset.p]; tmp.set(a[0] * meia.x, a[1] * meia.y, a[2] * meia.z).applyMatrix4(peca.matrixWorld).project(cam);
-      el.style.transform = `translate(${((tmp.x + 1) / 2 * W).toFixed(1)}px,${((1 - tmp.y) / 2 * H).toFixed(1)}px)`;
+      let lx = (tmp.x + 1) / 2 * W;
+      if (CELK) { if (!el._w) el._w = el.offsetWidth; lx = Math.max(10, Math.min(lx, W - 10 - (el._w || 0))); }   // (18/12 70) nome nunca sai da tela
+      el.style.transform = `translate(${lx.toFixed(1)}px,${((1 - tmp.y) / 2 * H).toFixed(1)}px)`;
       el.style.opacity = (tmp.z < 1 ? vr : 0).toFixed(3);
     }
     r.render(scene, cam);

@@ -110,10 +110,10 @@ function iniciar() {
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
   const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
   const seg = (p, a, b) => ease(clamp((p - a) / (b - a)));
-  let W = 0, H = 0, vis = false, ent = 0, prog = 0, pSuave = 0, t0 = performance.now(), passoAt = -1;
+  let vo = '', W = 0, H = 0, vis = false, ent = 0, prog = 0, pSuave = 0, t0 = performance.now(), passoAt = -1;
   const mede = () => {
     const w = palco.clientWidth, h = palco.clientHeight; if (!w || !h) return;
-    if (w !== W || h !== H) { W = w; H = h; r.setSize(w, h, false); cam.aspect = w / h; if (CELK) cam.setViewOffset(w, h, w * 0.17, -h * 0.16, w, h); cam.updateProjectionMatrix(); }   // celular: o 3D desce 13% (fica abaixo do texto)
+    if (w !== W || h !== H) { W = w; H = h; r.setSize(w, h, false); cam.aspect = w / h; vo = ''; cam.updateProjectionMatrix(); }   // celular: o 3D desce 13% (fica abaixo do texto)
   };
   new ResizeObserver(mede).observe(palco); mede();
   new IntersectionObserver(([e]) => { vis = e.isIntersecting; }, { rootMargin: '0px 30% 0px 30%' }).observe(bloco);
@@ -143,10 +143,13 @@ function iniciar() {
     if (desk.matches) {
       if (!trilhoOk) prende(null, 0);   // sem o trilho (não deveria acontecer): mede pela tela
     } else {
-      const off = clamp(-b.top, 0, Math.max(0, b.height - innerHeight));
+      // (18/12 69) celular: altura fixa do palco (100svh) no lugar de innerHeight, que muda quando a barra do navegador some/volta
+      //   (o progresso pulava uns 3% e a câmera sacudia)
+      const VH = CELK && H ? H : innerHeight;
+      const off = clamp(-b.top, 0, Math.max(0, b.height - VH));
       if (!CELK) palco.style.transform = `translate3d(0,${off}px,0)`;
-      prog = b.height > innerHeight ? off / (b.height - innerHeight) : 0;
-      ent = clamp((innerHeight - b.top) / (innerHeight * 0.85));
+      prog = b.height > VH ? off / (b.height - VH) : 0;
+      ent = clamp((VH - b.top) / (VH * 0.85));
     }
     if (!vis) return;
     pSuave += (prog - pSuave) * (1 - Math.exp(-7 * dt));
@@ -172,10 +175,14 @@ function iniciar() {
     chao.position.y = kit.position.y - 1.12 - 1.05 * ex;
 
     // câmera: enquadra o conjunto; explodido sobe e afasta; no foco chega perto do pistão
-    const centroY = 0.72 * ex, dist = (desk.matches ? 9.2 : 11.5) + 4.6 * ex - (CELK ? 1.6 : 4.6) * foco + (CELK ? 1.2 * ex : 0);
+    const centroY = 0.72 * ex, dist = (desk.matches ? 9.2 : 11.5) + 4.6 * ex - (CELK ? 0.9 : 4.6) * foco + (CELK ? 1.2 * ex : 0);
     alvo.set(kit.position.x - (desk.matches ? 0.15 : 0), kit.position.y + centroY * kit.scale.x - (CELK ? 0.35 : 1.55) * foco, 0);
     camPos.set(alvo.x + 0.4, alvo.y + 0.9 - 0.3 * foco, dist);
     cam.position.copy(camPos); cam.lookAt(alvo);
+    // (18/12 69) celular: centrado; só na vista explodida a cena vai um pouco para a esquerda (espaço dos nomes à direita)
+    //   e desce abaixo do texto do topo (mais no foco, quando a câmera chega perto)
+    if (CELK && W) { const k = `${(W * 0.13 * ex).toFixed(0)}|${(-H * (0.13 + 0.05 * foco + 0.03 * ex)).toFixed(0)}`;
+      if (k !== vo) { vo = k; const [ox, oy] = k.split('|').map(Number); cam.setViewOffset(W, H, ox, oy, W, H); cam.updateProjectionMatrix(); } }
 
     // corte da camisa: um plano de frente para a câmera avança e abre metade do cilindro
     dir.copy(cam.position).sub(kit.position).normalize();
@@ -187,7 +194,9 @@ function iniciar() {
     const vr = clamp(ex * 1.6 - 0.6) * (1 - foco * 0.65);
     for (const el of rots) {
       const a = ancora[el.dataset.p]; tmp.set(a[0], a[1], 0).applyMatrix4(kit.matrixWorld).project(cam);
-      el.style.transform = `translate(${((tmp.x + 1) / 2 * W).toFixed(1)}px,${((1 - tmp.y) / 2 * H).toFixed(1)}px)`;
+      let lx = (tmp.x + 1) / 2 * W;
+      if (CELK) { if (!el._w) el._w = el.offsetWidth; lx = Math.min(lx, W - 10 - (el._w || 0)); }   // (18/12 69) nome nunca sai da tela
+      el.style.transform = `translate(${lx.toFixed(1)}px,${((1 - tmp.y) / 2 * H).toFixed(1)}px)`;
       el.style.opacity = vr.toFixed(3);
     }
     r.render(scene, cam);
